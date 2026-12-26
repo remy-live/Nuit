@@ -13,11 +13,13 @@ Ouvrir `index.html` dans un navigateur. Il n'y a rien à installer ni à compile
 | Marcher, courir | ← → (ou Q D) | ‹ › |
 | Sauter, grimper | Espace, ↑ (ou Z) | ↑ |
 | S'accroupir, lâcher prise | ↓ (ou S) | ⌄ |
-| Ouvrir ou fermer la lanterne | E | bouton jaune |
-| Utiliser le décor, accrocher la lanterne, lancer une fusée | F, Entrée | bouton rouge |
+| Agir : le décor d'abord, sinon l'objet en main | F (ou E, Entrée) | bouton jaune |
+| Ouvrir la sacoche, puis choisir avec ← → et relâcher | F tenu | bouton jaune tenu |
 | Pause | Échap, P | ⏸ |
 
 Une manette standard est aussi prise en charge. Ce qui peut s'utiliser scintille à l'approche.
+
+Il n'y a qu'une touche d'action. Un appui court fait ce que le lieu permet (prendre, tirer, tourner, accrocher). Sans rien à portée, il sert l'objet en main : ouvrir ou fermer la lanterne, lancer une fusée ou le harpon. Tenue, la touche ouvre la sacoche et ralentit le temps. Prendre la lanterne l'ouvre ; prendre autre chose la ferme.
 
 La pause permet de choisir l'image : 320 × 200, ou les mêmes polygones lissés en 1280 × 800. La progression est gardée dans le navigateur, tableau par tableau.
 
@@ -51,6 +53,7 @@ Tout tient dans `index.html`, sans image ni fichier son. Seules les polices de l
 | Formes | bateaux, rochers, coraux, phare, relief |
 | Tableaux | `SC`, la description des 21 tableaux |
 | Son | musique et bruitages synthétisés avec Web Audio |
+| La sacoche | objets possédés (`objets()`), objet en main (`P.obj`), choix au ralenti |
 | Oriane, Les guetteurs | déplacements, poses et dessin des personnages |
 | Pièges, eau, lumière | bassins, geysers, fusées, halos |
 | Cinématiques | un plan = une fonction du temps |
