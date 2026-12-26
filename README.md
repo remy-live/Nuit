@@ -34,7 +34,8 @@ La pause permet de choisir l'image : 320 × 200, ou les mêmes polygones lissés
 Pause, puis **Debug**, ou directement `index.html#debug`. La sauvegarde du joueur n'est jamais modifiée.
 
 - **Tableaux** et **Cinématiques** : une vignette par écran, un appui pour y aller ou la lire.
-- **Essai** : prototypes jouables, hors du jeu. Aujourd'hui, la montée du phare : un escalier déroulé, enroulé sur un cylindre qui tourne, avec la mer qui monte.
+- **Remarques** : le crayon, en haut de l'écran, note une remarque avec l'image et la position du moment. La liste est dans la page Debug, avec « Copier le bilan ». Elles sont gardées dans le navigateur, et dans la base de l'artifact quand le jeu est ouvert sur claude.ai.
+- **Essai** : prototypes jouables, hors du jeu. Aujourd'hui, la montée du phare : un escalier déroulé, enroulé sur un cylindre qui tourne, avec la mer qui monte, deux échelles et une grille dont le levier est plus bas.
 - **Repères** : relief, blocs, zones d'usage, crochets, zones de danger, niveaux d'eau, position et images par seconde.
 - **Invincible** : rien ne tue Oriane.
 - En jeu, `‹ ›` (ou Page précédente et Page suivante) changent de tableau, et R affiche ou masque les repères.
