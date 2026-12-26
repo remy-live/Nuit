@@ -1,10 +1,10 @@
 # La nuit sans mer
 
-La mer suit la lumière. Le soir où la lampe du phare s'éteint, elle s'en va. Oriane, la gardienne, descend sur le fond mis à nu chercher l'huile qui manque.
+La mer suit la lumière. Le soir où la lampe du phare s'éteint, elle s'en va. Oriane, la gardienne, descend sur le fond mis à nu chercher l'ampoule neuve.
 
 Un jeu d'aventure cinématique original de Rémy DEVODDERE, sans un mot, dessiné en polygones pleins, 16 couleurs par lieu, dans l'esprit des jeux vectoriels du début des années 90. Le scénario complet, 8 niveaux et 27 tableaux, est dans [SCENARIO.md](SCENARIO.md).
 
-Le jeu est jouable du début à la fin : 8 niveaux, 27 tableaux, une quarantaine de cinématiques.
+Le jeu est jouable du début à la fin : 8 niveaux, 28 tableaux, une quarantaine de cinématiques.
 
 ## Jouer
 
@@ -41,7 +41,7 @@ Une seule loi impossible : **la mer suit la lumière**. Tout le reste en découl
 - **Le harpon** est un outil : il décroche, hale et libère. Il ne blesse personne.
 - **Les caisses** : marcher contre pousse, ↑ grimpe. Une caisse de bois flotte.
 - **Les méduses** éclairent et piquent. Les coques retournées gardent de l'air.
-- **Au retour, la flamme est précieuse** : plus d'allumettes, Oriane tient la lanterne au-dessus de l'eau.
+- **La flamme est précieuse** : plus d'allumettes. L'eau éteint la lanterne ; un poêle ou une torche la rallume. Au retour, Oriane la tient au-dessus de l'eau.
 
 ## Zone de debug
 
@@ -63,7 +63,7 @@ Tout tient dans `index.html`, sans image ni fichier son. Seules les polices de l
 | Moteur de polygones | `poly()` est la seule fonction qui écrit dans l'écran, un tableau d'octets (une couleur de 0 à 15 par point) |
 | Fils d'exécution | pièges et scènes sont des générateurs qui avancent d'une image à la fois |
 | Formes | bateaux, rochers, coraux, phare, relief |
-| Tableaux | `SC`, la description des 27 écrans du jeu, dans l'ordre |
+| Tableaux | `SC`, la description des 28 écrans du jeu, dans l'ordre |
 | Son | musique et bruitages synthétisés avec Web Audio |
 | La sacoche | objets possédés (`objets()`), objet en main (`P.obj`), choix au ralenti |
 | Modules | `PLAINE`, `MAREE`, `BALEINE` (vus de haut), `FOSSE` (puits qui défile), `ALGUES` (sous l'eau), `TOUR` (escalier enroulé), `FLOTTE` (vue de derrière, en vraie perspective : `pr()` projette, `face()` et `trait()` dessinent) : chacun a son `debut()`, son `tick()` et son `draw()` |
