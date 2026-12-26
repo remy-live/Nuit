@@ -4,7 +4,7 @@ La mer suit la lumière. Le soir où la lampe du phare s'éteint, elle s'en va. 
 
 Un jeu d'aventure cinématique original de Rémy DEVODDERE, sans un mot, dessiné en polygones pleins, 16 couleurs par lieu, dans l'esprit des jeux vectoriels du début des années 90. Le scénario complet, 8 niveaux et 24 tableaux, est dans [SCENARIO.md](SCENARIO.md).
 
-**En reconstruction.** Les niveaux 1 à 3 (8 tableaux) sont jouables. Les niveaux 4 à 8 arrivent.
+**En reconstruction.** Les niveaux 1 à 5 (15 tableaux) sont jouables. Les niveaux 6 à 8 arrivent.
 
 ## Jouer
 
