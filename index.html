@@ -62,6 +62,7 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
     <h2>Debug</h2>
     <p>Touche un tableau pour y aller. Ta vraie partie n’est pas modifiée.</p>
     <div class="row"><button class="go" id="bdfin">Revenir à ma partie</button><button class="go alt" id="brep" aria-pressed="false">Repères</button><button class="go alt" id="binv" aria-pressed="false">Invincible</button></div>
+    <h3>Essai</h3><div class="grille" id="gessai"></div>
     <h3>Tableaux</h3><div class="grille" id="gtab"></div>
     <h3>Cinématiques</h3><div class="grille" id="gfilm"></div>
   </div>
@@ -141,6 +142,7 @@ function show(pal,dim=1,mix,q=0){const t=[];for(let i=0;i<16;i++){let c=pal[i];i
 /* 16 couleurs par lieu, 4 bits par composante : 0 nuit · 1-2 roche · 3-4 lointain · 5 os, peau · 6 ciré · 7 corail, puis les mêmes éclairées */
 const PAL={
  veille:P12('101 213 424 125 247 a87 b71 943 212 543 a64 36a 8be fdb fd4 f75'),
+ tour:P12('012 124 247 135 258 a98 a71 943 233 654 b96 368 8bd fec fd4 f75'),
  gorge:P12('012 124 247 235 357 9a9 a71 a43 122 455 9a7 579 9bd eef fd4 f75'),
  cote:P12('012 123 245 134 367 a87 a71 943 122 543 985 455 9a8 fda fd4 f75'),
  epave:P12('102 213 435 424 935 a87 a71 a32 212 634 b86 945 e95 fdb fd5 f64'),
@@ -780,28 +782,121 @@ mortVague.sfx=()=>Fx.wave();
 function*intro(){A.mood='calm';yield*film([[10.500,retrait,'mer'],[5.600,reflux,'mer']]);if(A.x?.state!=='running')tip('Un appui pour le son')}
 reflux.sfx=()=>{Fx.drain()};allumette.sfx=()=>{setTimeout(()=>hiss({f:2500,f2:5000,d:.4,v:.25}),500);setTimeout(()=>Fx.on(),1950)};
 
+/* ═════════════ ESSAI : LA MONTÉE DU PHARE ═════════════
+   Oriane reste au centre, c'est la tour qui tourne. Le jeu se passe sur un escalier déroulé (s = distance, h = hauteur) ;
+   pt() enroule chaque point sur un cylindre : angle s/RP, rayon r, vu légèrement d'en haut. La mer monte derrière elle. */
+let essai=null;
+const TOUR=(()=>{
+  const RP=65,R0=45,R1=88,RM=172,PAS=18,DA=TAU/PAS,L=RP*DA,DH=7,N=72,HAUT=N*DH,PENTE=.17,Y0=118,REPRISE=36;
+  const trous=new Set([14,15,23,24,25,40,41,42,43,44,64,65]),fragiles=new Set([31,32,33,48,49,50]),chutes=[19,54,57,60];
+  let q,mer,cam,morts,fissures,pierres,caisse,fin,palier=0,vague=0;
+  const marche=i=>i>=0&&i<N?!trous.has(i)&&!(fissures[i]>.55):true, haut=i=>cl(i,0,N)*DH;
+  const pt=(r,th,h)=>{const a=th-q.s/RP;return[160+r*Math.sin(a),Y0-(h-cam)+r*Math.cos(a)*PENTE,Math.cos(a)]};
+  function debut(raz){if(raz)palier=0;q={s:(palier+.5)*L,h:haut(palier),vs:0,vh:0,sol:true,co:0,eau:0,mt:0,etourdi:0};mer=palier?haut(palier)-92:-46;cam=q.h;fissures={};pierres=chutes.map(i=>({i,e:0,t:0,h:0}));caisse={s:42.5*L,h:-99};fin=0;
+    water=null;pendue=null;flare=null;crabs=[];petits=[];parts=[];uses=[];cine=null;lock=0;flash=0;shake=0;
+    Object.assign(P,{x:160,mode:'',dead:0,crouch:false,nage:0,push:0,moule:0,lamp:true,f:1,vx:0,vy:0,ground:true,pose:null,land:0,thr:0,near:null,men:0});P.y=Y0+RP*PENTE;P.sc=Array.from({length:5},(_,k)=>({x:160-k*3,y:90,px:160-k*3,py:90}));hand=[165,112];
+    Object.assign(ten,{manteau:true,chapeau:false,echarpe:false,lampe:true,fusees:false,dechire:true});$('tl').classList.remove('off');A.mood='chase';A.step=0;dim=0;dimTo=1;tip('La mer monte derrière toi. Grimpe !')}
+  /* sol sous le point (s,h) : la marche de ce tour, sinon celle d'un tour plus bas */
+  function sol(s,h){const i=Math.floor(s/L);let b={h:-1e9,m:0};for(let m=0;m<5;m++){const j=i-m*PAS;if(marche(j)&&haut(j)<=h+9&&haut(j)>b.h)b={h:haut(j),m,i:j};if(j<0)break}
+    if(Math.abs(s-caisse.s)<14&&caisse.h<=h+9&&caisse.h>b.h)b={h:caisse.h,m:0,c:1};return b}
+  const obstacle=(s,h)=>{const i=Math.floor(s/L);if(i>=0&&i<=N&&marche(i)&&haut(i)>h+8&&haut(i)-9<h+31)return haut(i);if(Math.abs(s-caisse.s)<14&&caisse.h>h+8&&caisse.h-16<h+31)return caisse.h;return null};
+  function noyade(){morts++;P.dead=1;Fx.die();fil(function*(){yield*film([[2,mortVague,'mer']],1);debut()}())}
+  function pas(dt){
+    const d=fin||q.etourdi>0?0:(I.r?1:0)-(I.l?1:0);q.etourdi=Math.max(0,q.etourdi-dt);I.jp=Math.max(0,I.jp-dt);if(d)P.f=d;const s0=q.s,h0=q.h;
+    if(q.g){q.mt+=dt;const u=cl(q.mt/.42,0,1);q.h=lp(q.g.h0,q.g.h1,ease(u/.68));q.s=lp(q.g.s0,q.g.s1,ease((u-.42)/.58));if(u>=1){q.g=null;q.sol=true;q.vh=0;q.vs=d*40}}
+    else{
+      const nage=mer>q.h+15,max=nage?46:99;q.vs+=cl(d*max-q.vs,-(q.sol?800:420)*dt,(q.sol?800:420)*dt);let n=q.s+q.vs*dt;if(n<4){n=4;q.vs=0}
+      const o=q.vs?obstacle(n+Math.sign(q.vs)*5,q.h):null;if(o!=null){if(d&&o-q.h<42&&(q.vh<70||nage)){q.g={s0:q.s,h0:q.h,s1:q.s+d*11,h1:o};q.mt=0;q.vs=0;Fx.grab();return}q.vs=0}else q.s=n;
+      q.co=q.sol?.09:Math.max(0,q.co-dt);
+      if(I.jp&&(q.co>0||nage)){I.jp=0;q.co=0;q.vh=nage?150:212;q.sol=false;Fx.jump()}
+      if(nage&&q.vh<100){q.sol=false;q.vh+=(cl((mer-20-q.h)*7,-40,60)-q.vh)*Math.min(1,dt*6);q.h+=q.vh*dt;const f=sol(q.s,q.h);if(q.h<=f.h&&f.h>mer-14){q.h=f.h;q.sol=true;q.vh=0}}
+      else if(q.sol){const f=sol(q.s,q.h);if(f.h>q.h-9){q.h=f.h;q.s-=f.m*PAS*L;if(f.i>0&&f.i<N&&fragiles.has(f.i)){if(!fissures[f.i])Fx.crack();fissures[f.i]=(fissures[f.i]||0)+dt}}else{q.sol=false;q.vh=0}}
+      else{q.vh-=576*dt*(q.vh>83&&!I.j?2.300:1);q.vh=Math.max(q.vh,-440);const n2=q.h+q.vh*dt;if(q.vh<=0){const f=sol(q.s,q.h);if(n2<=f.h&&f.h<=q.h+9){q.h=f.h;q.s-=f.m*PAS*L;q.sol=true;P.land=q.vh<-260?.32:.14;q.vh=0;Fx.land()}else q.h=n2}else q.h=n2}
+      q.eau=nage?q.eau+dt:Math.max(0,q.eau-dt*2);if(nage&&q.eau>3.400&&!P.dead)noyade()}
+    if(q.s-s0<-L*9){/* tombée d'un tour : même angle, la tour ne bouge pas */P.sc.forEach(c=>{c.px=c.x;c.py=c.y})}
+    P.vx=q.vs;P.vy=-q.vh;P.ground=q.sol;P.nage=mer>q.h+15&&!q.g;if(P.nage){if(P.lamp)setLamp(false);P.moule=3.500}else P.moule=Math.max(0,P.moule-dt);P.mode=q.g?'climb':fin>0&&fin<1.200?'prend':'';P.mt=q.g?q.mt:Math.min(fin,.4);P.cd=.42;P.crouch=q.etourdi>0;
+    const v=cl(q.s-s0,-5,5);for(const c of P.sc){c.x-=v*.8;c.px-=v*.8;c.y+=(q.h-h0)*.25}
+    if(q.sol&&!q.g){const a=P.ph;P.ph+=q.vs*P.f*dt/43;if(Math.floor(a*2+.2)!==Math.floor(P.ph*2+.2)&&Math.abs(q.vs)>14)Fx.step()}else if(P.nage)P.ph+=dt*.9}
+  return{nom:'La montée du phare',debut,etat:()=>({q,mer,caisse,fin,palier}),vue(h,m){cam=h;mer=m;caisse.h=m+9},
+    tick(dt){P.at+=dt;P.land=Math.max(0,P.land-dt);if(P.dead)return;if(I.lp){I.lp=0;if(P.lamp||!(P.moule>0))setLamp(!P.lamp);else Fx.damp()}for(let i=0;i<4;i++)pas(dt/4);
+      // la mer : elle talonne sans rattraper d'un coup
+      const g=q.h-mer;mer=Math.min(HAUT-30,mer+dt*(g>150?44:g>95?27:g>45?18:14));caisse.h=Math.max(-40,mer+9);if((vague-=dt)<0){vague=.8;Fx.wave()}
+      cam=lp(cam,q.h,.16);if(!palier&&q.s>REPRISE*L&&q.sol){palier=REPRISE;Fx.pip()}
+      for(const p of pierres){if(!p.e&&q.s>(p.i-4.500)*L&&q.s<(p.i+1)*L){p.e=1;p.t=.7;shake=4;Fx.crack()}else if(p.e===1&&(p.t-=dt)<0){p.e=2;p.h=haut(p.i)+150;p.v=0}else if(p.e===2){p.v+=520*dt;p.h-=p.v*dt;const c=(p.i+.5)*L;if(!q.etourdi&&Math.abs(q.s-c)<13&&p.h<q.h+34&&p.h>q.h-4){q.etourdi=.9;q.vs=-60;Fx.grab();p.e=3}if(p.h<haut(p.i)){p.e=3;trousTmp(p.i);Fx.smash();shake=6}}}
+      P.near=null;if(q.s>N*L&&q.sol&&!fin){P.near={g:[160,Y0-44]};if(I.fp){fin=.001;q.vs=0;P.ch=P.near;P.pose2='main'}}I.fp=0;
+      if(fin){const a=fin;fin+=dt;if(a<.6&&fin>=.6)hiss({f:2500,f2:5000,d:.4,v:.25});if(a<1.400&&fin>=1.400){flash=.8;Fx.lum();Fx.on();A.mood='dawn';A.step=0;shake=0}if(fin>8)ouvrirDebug()}
+      flash=Math.max(0,flash-dt);A.ten=0;shake=Math.max(0,shake-dt*10);for(const p of parts){p.l-=dt;p.vy+=(p.g||0)*dt;p.x+=p.vx*dt-q.vs*dt*.6;p.y+=p.vy*dt}parts=parts.filter(p=>p.l>0).slice(-90)},
+    draw(){const S1=shake>.3?[(R()-.5)*shake,(R()-.5)*shake]:[0,0];M=[1,0,0,1,...S1];const th=q.s/RP,Yh=h=>Y0-(h-cam),t=time,ym=Yh(mer),lum=fin>1.400?ease((fin-1.400)/1.200):0;
+      rect(0,-6,-6,332,212);
+      // le mur du fond, qui défile à contresens
+      const NP=30,dp=TAU/NP,ph=((th%dp)+dp)%dp,bas=Math.max(-20,cam-130),top=Math.min(HAUT+2,cam+190),mur=(a,h)=>[160+RM*Math.sin(a),Yh(h)+RM*Math.cos(a)*PENTE];
+      for(let i=0;i<NP;i++){const a=i*dp-ph,b=a+dp,c=Math.cos(a+dp/2);if(c>.12)continue;if(top>bas)poly(c<-.72?1:c<-.35?(i+Math.floor(th/dp)&1?1:0):0,[...mur(a,bas),...mur(b,bas),...mur(b,top),...mur(a,top)]);
+        for(let h=Math.ceil(bas/22)*22;h<top;h+=22){poly(c<-.35?0:8,[...mur(a,h),...mur(b,h),...mur(b,h+1.200),...mur(a,h+1.200)]);const m=(h/22&1)?a:a+dp/2;poly(c<-.35?0:8,[...mur(m,h),...mur(m+.012,h),...mur(m+.012,h+22),...mur(m,h+22)])}
+        // la chambre de la lampe, vitrée
+        if(cam>HAUT-150){const h1=HAUT+4,h2=HAUT+82;poly(3,[...mur(a,h1),...mur(b,h1),...mur(b,h2),...mur(a,h2)]);poly(4,[...mur(a,h1),...mur(b,h1),...mur(b,h1+16),...mur(a,h1+16)]);if(i%3===0)poly(5,mur(a+.09,h1+52).concat(mur(a+.1,h1+52),mur(a+.1,h1+53),mur(a+.09,h1+53)));poly(0,[...mur(a,h1),...mur(a+.026,h1),...mur(a+.026,h2),...mur(a,h2)]);poly(0,[...mur(a,h1+38),...mur(b,h1+38),...mur(b,h1+40),...mur(a,h1+40)])}}
+      // fenêtres : dehors, la mer est déjà plus haute
+      for(let k=0;k<8;k++){const w=k*2.300+2.600,h=34+k*60,a=w-th,c=Math.cos(a);if(c>-.25||Math.abs(h-cam)>170)continue;const f=(u,v)=>mur(a+u,h+v),n=cl(mer+46-h,0,38);poly(2,[...f(-.17,-4),...f(.17,-4),...f(.17,34),...f(.1,44),...f(-.1,44),...f(-.17,34)]);poly(3,[...f(-.13,0),...f(.13,0),...f(.13,32),...f(.08,40),...f(-.08,40),...f(-.13,32)]);if(k%3===1)disc(13,...f(-.03,26),5,5,9);
+        if(n>1){poly(4,[...f(-.13,0),...f(.13,0),...f(.13,Math.min(n,32)),...f(0,Math.min(n+Math.sin(t*3+k)*1.500,38)),...f(-.13,Math.min(n,32))]);if(n>10){const[x,y]=f(0,2),l=26+Math.sin(t*9+k)*5;poly(12,[x-3,y,x+3,y,x+7,y+l,x-2,y+l]);if(R()<.4)parts.push({x:x+2,y:y+l,vx:(R()-.5)*40,vy:-R()*30,l:.4,g:260,c:13,r:1.200})}}poly(2,[...f(-.012,0),...f(.012,0),...f(.012,40),...f(-.012,40)]);poly(2,[...f(-.13,18),...f(.13,18),...f(.13,20),...f(-.13,20)])}
+      // surface de l'eau
+      if(ym<230){const e=[],n=22;for(let i=0;i<n;i++){const a=i/n*TAU;e.push(160+Math.sin(a)*RM,ym+Math.cos(a)*RM*PENTE+Math.sin(a*5+t*3)*1.200)}poly(4,e);for(let i=0;i<9;i++){const a=i*.7+t*.25-th,r=70+i*37%90,x=160+Math.sin(a)*r,y=ym+Math.cos(a)*r*PENTE,w=6+i%4*3;poly(i%3?3:12,[x-w,y,x,y-.9,x+w,y,x,y+.9])}}
+      // marches, d'arrière en avant, avec la colonne entre les deux
+      const vis=[];for(let i=Math.floor((cam-125)/DH);i<=Math.min(N+PAS-1,Math.ceil((cam+165)/DH));i++){if(i<-PAS)continue;const h=haut(i);if(i>=0&&i<N&&(trous.has(i)||fissures[i]>1.300))continue;if(i<0&&i<-PAS)continue;if(h<mer-3)continue;vis.push([Math.cos((i+.5)*DA-th),i,h])}
+      vis.sort((a,b)=>a[0]-b[0]);
+      const dalle=([c,i,h])=>{const g=fissures[i]||0,tb=g>.55?(g-.55)**2*300:g?Math.sin(t*60)*.8:0,a0=i*DA,a1=a0+DA,H=h-tb,p=(r,a,z)=>pt(r,a,z).slice(0,2),m=(a0+a1)/2,ep=i>=N||i<0?14:9;
+        poly(1,[...p(R1,a0,H),...p(R1,m,H),...p(R1,a1,H),...p(R1,a1,H-ep),...p(R1,m,H-ep),...p(R1,a0,H-ep)]);poly(0,[...p(R0,a0,H),...p(R1,a0,H),...p(R1,a0,H-ep),...p(R0,a0,H-ep)]);
+        poly(c>.2?5:2,[...p(R0,a0,H),...p(R1,a0,H),...p(R1,m,H),...p(R1,a1,H),...p(R0,a1,H),...p(R0,m,H)]);poly(2,[...p(R0,a0,H),...p(R0+11,a0,H),...p(R0+11,a1,H),...p(R0,a1,H)]);poly(13,[...p(R1-1.500,a0,H),...p(R1,a0,H),...p(R1,a1,H),...p(R1-1.500,a1,H)]);
+        if(fragiles.has(i)){const u=p(R0+8,a0+.1,H),v=p(R1-22,m,H),w=p(R1-4,a1-.09,H);limb(0,...u,.7,...v,.7);limb(0,...v,.7,...w,.6);limb(0,...v,.6,...p(R1-2,a0+.08,H),.5)}
+        if(c<.45&&i>=0&&i<N){const u=p(R1-3,m,H),v=p(R1-3,m,H+20),w=p(R1-3,m+DA,H+DH+20);limb(0,...u,.8,...v,.8);if(marche(i+1))limb(7,...v,.9,...w,.9)}};
+      for(const v of vis)if(v[0]<0)dalle(v);
+      // colonne maçonnée
+      const NC=12,dc=TAU/NC,pc=((th%dc)+dc)%dc,ch=Math.min(HAUT+14,cam+170),cb=Math.max(mer,cam-130),col=(a,h)=>[160+R0*Math.sin(a),Yh(h)+R0*Math.cos(a)*PENTE];
+      for(let i=0;i<NC;i++){let a=i*dc-pc;if(a>Math.PI)a-=TAU;const a0=cl(a,-Math.PI/2,Math.PI/2),a1=cl(a+dc,-Math.PI/2,Math.PI/2);if(a1-a0<.01)continue;const m=(a0+a1)/2;poly(m<-.75?0:m<-.1?1:m<.85?2:1,[...col(a0,cb),...col(a1,cb),...col(a1,ch),...col(a0,ch)]);
+        for(let h=Math.ceil(cb/15)*15;h<ch;h+=15){poly(m<-.1?0:1,[...col(a0,h),...col(a1,h),...col(a1,h+1.100),...col(a0,h+1.100)]);const k=a+((h/15&1)?0:dc/2);if(Math.abs(k)<1.500)poly(m<-.1?0:1,[...col(k,h),...col(k+.035,h),...col(k+.035,Math.min(h+15,ch)),...col(k,Math.min(h+15,ch))])}}
+      for(const v of vis)if(v[0]>-.05&&v[1]>=0&&v[1]<N){const a0=v[1]*DA-th,p=(a,h)=>{const A1=Math.atan2(Math.sin(a),Math.cos(a));return col(cl(A1,-1.570,1.570),h)};if(v[2]-26>mer)poly(17,[...p(a0,v[2]-9),...p(a0+DA,v[2]-9),...p(a0+DA,v[2]-19),...p(a0,v[2]-23)]);poly(0,[...p(a0,v[2]-9),...p(a0+DA,v[2]-9),...p(a0+DA,v[2]-14),...p(a0,v[2]-16)])}
+      // la grande lampe, tout en haut
+      if(cam>HAUT-150){const y=Yh(HAUT+44),a=t*(lum?1.300:.0)+.3,v=[];rect(0,130,y+28,60,6);rect(7,134,y+26,52,3);for(let i=0;i<4;i++)v.push([Math.cos(a+i*TAU/4),Math.sin(a+i*TAU/4)]);v.sort((m,n)=>m[0]-n[0]);disc(lum?14:1,160,y,9,15,10);if(fin>.6&&fin<1.500){const f=Math.sin(t*31);poly(15,[156,y+8,157,y-2,160+f,y-12,163,y-2,164,y+8]);poly(14,[158,y+8,159,y+1,160+f*.6,y-5,161,y+1,162,y+8])}
+        for(const[c,s]of v){if(c<.08)continue;const x=160+s*21;[[27,lum?12:2],[21,lum?13:1],[15,lum?14:2],[9,lum?13:1],[4,lum?14:5]].forEach(([r,k])=>disc(k,x,y,r*.72*c,r,14,0));limb(0,x-19*c,y-27,1.300,x-19*c,y+27,1.300);limb(0,x+19*c,y-27,1.300,x+19*c,y+27,1.300)}poly(0,[128,y-28,192,y-28,176,y-40,160,y-46,144,y-40])}
+      const devant=vis.filter(v=>v[0]>=0);for(const v of devant)dalle(v);
+      // caisse flottante
+      {const a=caisse.s/RP,u=.19,H=caisse.h+Math.sin(t*2)*.8,p=(r,b,h)=>pt(r,b,h).slice(0,2);if(pt(RP,a,H)[2]>-.1&&Math.abs(H-cam)<140){poly(7,[...p(82,a-u,H),...p(82,a+u,H),...p(82,a+u,H-15),...p(82,a-u,H-15)]);poly(1,[...p(82,a-u,H-6),...p(82,a+u,H-6),...p(82,a+u,H-7.500),...p(82,a-u,H-7.500)]);poly(15,[...p(52,a-u,H),...p(82,a-u,H),...p(82,a+u,H),...p(52,a+u,H)]);poly(7,[...p(66,a-u,H),...p(68,a-u,H),...p(68,a+u,H),...p(66,a+u,H)])}}
+      for(const p of pierres){const a=(p.i+.5)*DA;if(p.e===1&&R()<.7){const[x,y]=pt(RP,a,haut(p.i)+70+R()*40);parts.push({x,y,vx:(R()-.5)*14,vy:20,l:.7,g:300,c:5,r:1.500})}if(p.e===2){const[x,y]=pt(RP,a,p.h);poly(1,[x-9,y-2,x-6,y-11,x+3,y-13,x+9,y-6,x+7,y+1,x-3,y+2]);poly(5,[x-6,y-11,x+3,y-13,x+5,y-8,x-3,y-6])}}
+      // Oriane, puis l'eau devant
+      P.x=160;P.y=Yh(q.h)+RP*PENTE;if(lum)rect(16,-6,-6,332,212);else if(P.lamp&&!P.dead){const p=[],w=1+Math.sin(t*13)*.02;for(let i=0;i<30;i++){const a=i/30*TAU,r=(i%2?72:68)*w;p.push(hand[0]+Math.cos(a)*r,hand[1]+Math.sin(a)*r)}poly(16,p)}
+      drawP(1/30);
+      // la partie du corps sous l'eau
+      if(mer>q.h+1&&!P.dead){const y=ym+RP*PENTE,b=ym+RM*PENTE+2;poly(lum?12:4,[134,y+1,150,y-.6+Math.sin(t*5)*.6,172,y-.6,186,y+1,186,b,134,b]);for(let i=0;i<5;i++)disc(13,143+i*8.500+Math.sin(t*4+i)*2,y+Math.sin(t*6+i*2)*.8,4,1.500,6)}
+      if(lum){const a=t*1.300+.3,y=Yh(HAUT+44);for(const o of[0,Math.PI]){const c=Math.cos(a+o),w=10+Math.abs(Math.sin(a+o))*60;masque(11,3,8,9);poly(12,[160,y-3,160+Math.sign(c)*340,y-w,160+Math.sign(c)*340,y+w,160,y+3]);masque()}}
+      if(ym<230){const f=x=>ym+Math.sqrt(Math.max(0,1-((x-160)/RM)**2))*RM*PENTE+Math.sin(x*.07+t*3)*1.300,s=[];for(let x=-8;x<=328;x+=14)s.push(x,f(x));poly(lum?11:3,[...s,328,210,-8,210]);const u=[];for(let x=328;x>=-8;x-=14)u.push(x,f(x)+1.800);poly(13,[...s,...u]);for(let i=0;i<10;i++){const x=(i*37-q.s*.8+t*12+4000)%340-10,y=f(x)+8+i*5%34;poly(12,[x,y,x+7,y-.6,x+14,y+.5,x+6,y+1])}
+        for(let i=0;i<7;i++){const a=-1.400+i*.47,x=160+Math.sin(a)*(R0+3),y=ym+Math.cos(a)*(R0+3)*PENTE;if(mer<HAUT)disc(13,x+Math.sin(t*4+i)*1.500,y,4+Math.sin(t*5+i*2)*1.200,1.800,6)}}
+      for(const p of parts)rect(p.c,p.x-p.r/2,p.y-p.r/2,p.r,p.r);if(P.near)eclat(160,Y0-64,1);M=[1,0,0,1,0,0]}};
+  function trousTmp(i){fissures[i]=2;for(let k=0;k<12;k++)parts.push({x:160+(R()-.5)*30+((i+.5)*L-q.s),y:Y0-(haut(i)-cam)+8,vx:(R()-.5)*120,vy:-R()*90,l:.9,g:420,c:k%2?5:1,r:2+R()*3})}
+})();
+/* accès par la zone de debug */
+function essayer(){audio();dbg.on=true;essai=TOUR;fils=[];view(null);TOUR.debut(1);$('dnom').textContent='Essai : la tour'}
+
 /* ═════════════ BOUCLE : 30 images par seconde ═════════════ */
 function tick(){const dt=1/30;time+=dt;
   if(mode==='film'){cine.t+=dt;dim=Math.min(1,dim+dt*5);if(cine.t>=cine.d||(I.any&&cine.t>.3))finFilm();return}
+  if(essai&&mode==='jeu'){if(cine)cine.t+=dt;else essai.tick(dt);fils=fils.filter(g=>!g.next().done);dim=dimTo>dim?Math.min(dimTo,dim+dt*5):Math.max(dimTo,dim-dt*6);return}
   if(cine){cine.t+=dt}else if(mode==='jeu'){for(let i=0;i<4;i++)stepPlayer(dt/4);if(mode==='jeu')save.t+=dt;if(!P.dead)world(dt)}
   fils=fils.filter(g=>!g.next().done);
   if(mode==='jeu'&&!cine&&!lock&&!P.dead&&P.x>316&&!P.out){P.out=1;dimTo=0}if(P.out&&dim<.05){P.out=0;fails=0;load(si+1,1);dimTo=1;tip('')}
   if(mode==='jeu'&&!cine&&!P.dead&&(stay+=dt)>38&&S.tip&&stay<39)tip(S.tip);
   dim=dimTo>dim?Math.min(dimTo,dim+dt*5):Math.max(dimTo,dim-dt*6)}
-function draw(){if(cine){buf=work;M=[1,0,0,1,0,0];cine.fn(cine.t);show(cine.pal,dim)}else{frame(1/30);show(PAL[S.pal],dim,flash>.02?BLANC:null,Math.min(1,flash))}}
+function draw(){if(cine){buf=work;M=[1,0,0,1,0,0];cine.fn(cine.t);show(cine.pal,dim)}else if(essai){buf=work;essai.draw();show(PAL.tour,dim,flash>.02?BLANC:null,Math.min(1,flash))}else{frame(1/30);show(PAL[S.pal],dim,flash>.02?BLANC:null,Math.min(1,flash))}}
 const BLANC=Array(16).fill([255,250,235]);
 let tipT=0;function tip(s){const e=$('tip');if(!s){e.classList.remove('on');return}const n=NM();e.textContent=s.replace(/\{(\w+)\}/g,(_,k)=>n[k]);e.classList.add('on');clearTimeout(tipT);tipT=setTimeout(()=>e.classList.remove('on'),7000)}
 let last=0,acc=0;
-function loop(t){requestAnimationFrame(loop);const el=Math.min(120,t-last||0);last=t;if(mode==='pause')return;pollPad();acc+=el;let n=0;while(acc>=33.300&&n<3){tick();acc-=33.300;n++}if(n){if(acc>100)acc=0;draw();if(dbg.rep&&mode==='jeu')reperes(el)}if(touch){$('tl').classList.toggle('lit',P.lamp);$('td').classList.toggle('lit',!!I.d);const u=!!P.near;$('tf').classList.toggle('lit',u);$('tf').classList.toggle('off',!u&&!ten.fusees)}}
+function loop(t){requestAnimationFrame(loop);const el=Math.min(120,t-last||0);last=t;if(mode==='pause')return;pollPad();acc+=el;let n=0;while(acc>=33.300&&n<3){tick();acc-=33.300;n++}if(n){if(acc>100)acc=0;draw();if(dbg.rep&&mode==='jeu'&&!essai)reperes(el)}if(touch){$('tl').classList.toggle('lit',P.lamp);$('td').classList.toggle('lit',!!I.d);const u=!!P.near;$('tf').classList.toggle('lit',u);$('tf').classList.toggle('off',!u&&!ten.fusees)}}
 
 /* ═════════════ MENUS ═════════════ */
 function fit(){const r=$('stage').getBoundingClientRect(),d=devicePixelRatio||1;let w=Math.min(r.width,r.height*1.600);const k=Math.floor(w*d/320);if(K===1&&k>=2&&w*d-k*320<w*d*.12)w=k*320/d;cv.style.width=w+'px';cv.style.height=w/1.600+'px';const q=$('rep'),c=cv.getBoundingClientRect();q.style.cssText=`left:${c.left-r.left}px;top:${c.top-r.top}px;width:${c.width}px;height:${c.height}px`;q.width=c.width*d;q.height=c.height*d}
 new ResizeObserver(fit).observe($('stage'));
 function view(id){for(const k of['pause','end','debug'])$(k).hidden=k!==id;$('dbar').hidden=!!id||!dbg.on;$('rep').hidden=!!id||!dbg.rep;$('stage').classList.toggle('t',!!id);const j=!id;$('bpause').hidden=!j;$('pad').classList.toggle('live',j);mode=j?'jeu':id==='end'?'fin':'pause';if(j)document.activeElement?.blur?.();I.l=I.r=I.d=I.j=I.any=0;setTimeout(fit)}
-function start(i,direct){fails=0;P.out=0;dim=0;dimTo=1;P.lamp=false;pendue=null;view(null);load(i);if(!i&&!seen.reveil&&!direct)fils.unshift(intro());else if(A.x?.state!=='running')tip('Un appui pour le son')}
+function start(i,direct){essai=null;fails=0;P.out=0;dim=0;dimTo=1;P.lamp=false;pendue=null;view(null);load(i);if(!i&&!seen.reveil&&!direct)fils.unshift(intro());else if(A.x?.state!=='running')tip('Un appui pour le son')}
 function finir(){A.mood='dawn';const m=Math.floor(save.t/60),n=save.d;$('stats').textContent=`${m} min ${String(Math.floor(save.t%60)).padStart(2,'0')} s, ${n} mort${n>1?'s':''}.`;save.s=0;save.seen={};store();cine={t:9,d:1e9,fn:aube,pal:PAL.aube};dimTo=1;view('end');save.s=0;store()}
 const debut=()=>{audio();dbg.on=dbg.inv=false;save={s:0,d:0,t:0,seen:{}};seen=save.seen;start(0)};$('bagain').onclick=debut;
-$('bback').onclick=()=>{audio();view(null)};$('bret').onclick=()=>{audio();view(null);cine=null;dim=0;dimTo=1;load(si)};$('bquit').onclick=debut;
+$('bback').onclick=()=>{audio();view(null)};$('bret').onclick=()=>{audio();view(null);if(essai){essai.debut(1);return}cine=null;dim=0;dimTo=1;load(si)};$('bquit').onclick=debut;
 function togglePause(){if(mode==='film')finFilm();else if(mode==='jeu'){view('pause');A.x?.suspend?.()}else if(mode==='pause'){audio();view(null)}}$('bpause').onclick=togglePause;
 function labels(){for(const i of[2]){$('bres'+i).textContent=K===1?'Image : 320 × 200':'Image : lisse';$('bsnd'+i).textContent=A.on?'Son : oui':'Son : non'}}
 for(const i of[2]){$('bres'+i).onclick=()=>{setRes(K===1?4:1);paint();draw();fit();labels();try{localStorage.setItem('nuit-image',K)}catch{}};$('bsnd'+i).onclick=()=>{A.on=!A.on;if(A.m)A.m.gain.value=A.on?.85:0;labels()}}
@@ -813,7 +908,9 @@ const FILMS=()=>[['La mer se retire',retrait,10.500,'mer',5.200],['La jetée',re
 function vignette(peindre,pal){const g=[K,BW,BH,buf,M,S];K=1;BW=320;BH=200;buf=new Uint8Array(64000);M=[1,0,0,1,0,0];MK=0;peindre();const d=buf;[K,BW,BH,buf,M,S]=g;const c=document.createElement('canvas');c.width=320;c.height=200;const x=c.getContext('2d'),m=x.createImageData(320,200);for(let i=0;i<64000;i++){const[r,v,b]=pal[d[i]];m.data[i*4]=r;m.data[i*4+1]=v;m.data[i*4+2]=b;m.data[i*4+3]=255}x.putImageData(m,0,0);return c}
 function carte(ou,peindre,pal,texte,clic){const b=document.createElement('button');b.append(vignette(peindre,pal),texte);b.onclick=clic;ou.append(b);return b}
 const titre=i=>`${i+1}. ${{greve:'grève',anemones:'anémones',ecluse:'écluse',vague1:'vague 1',vague2:'vague 2',vague3:'vague 3'}[SC[i].nom]||SC[i].nom}`;
-function ouvrirDebug(){view('debug');const g=$('gtab');if(!g.children.length){SC.forEach((s,i)=>carte(g,()=>{S=s;s.bg();for(const[x,y,w]of s.fl||[])flaque(x,y,w);if(s.nom==='cloche')cloche(160,22,.78,0);s.fg(0)},PAL[s.pal],titre(i),()=>aller(i)));for(const[n,fn,d,pal,t]of FILMS())carte($('gfilm'),()=>fn(t),PAL[pal],n,()=>jouer(fn,d,pal))}
+function ouvrirDebug(){view('debug');const g=$('gtab');if(!g.children.length){
+  {const p={...P},t={...ten},e=[A.mood,A.step,dim,dimTo,0,crabs,petits,parts,uses,water,pendue,flare,lock,cine,flash,shake,hand],n=$('tl').className;TOUR.debut(1);TOUR.etat().q.s=300;TOUR.etat().q.h=91;for(let i=0;i<40;i++){P.at+=.03;}TOUR.vue(91,20);carte($('gessai'),()=>TOUR.draw(),PAL.tour,'La montée du phare',essayer);Object.assign(P,p);Object.assign(ten,t);[A.mood,A.step,dim,dimTo,,crabs,petits,parts,uses,water,pendue,flare,lock,cine,flash,shake,hand]=e;$('tl').className=n;tip('')}
+  SC.forEach((s,i)=>carte(g,()=>{S=s;s.bg();for(const[x,y,w]of s.fl||[])flaque(x,y,w);if(s.nom==='cloche')cloche(160,22,.78,0);s.fg(0)},PAL[s.pal],titre(i),()=>aller(i)));for(const[n,fn,d,pal,t]of FILMS())carte($('gfilm'),()=>fn(t),PAL[pal],n,()=>jouer(fn,d,pal))}
   [...g.children].forEach((b,i)=>b.classList.toggle('ici',i===si))}
 /* ce qu'Oriane a déjà vécu en arrivant au tableau i */
 function etat(i){const a=n=>i>rang(n),s={};if(a('veille'))s.reveil=s.manteau=s.lampe=1;if(a('phare'))s.vide=1;if(a('coque'))s.oeil=1;if(a('petit'))s.petit=s.echarpe=1;if(a('batterie'))s.fusees=s.canon=1;if(a('os'))s.paix=1;return s}
@@ -838,7 +935,7 @@ setRes(k0);seen={...save.seen};setTouch(touch);labels();start(cl(save.s|0,0,SC.l
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({s:dbg.on?save.s:si,seen,play:!dbg.on&&(mode==='jeu'||mode==='pause')}));
 const reprise=d=>{if(d&&d.play){seen=d.seen||{};start(d.s||0);togglePause()}};hot?.ready?hot.ready(reprise):reprise(hot?.data);
 if(location.hash==='#debug')ouvrirDebug();
-window.nuit={dbg,aller,P,I,press,tick,draw,start,load,SC,floorAt,gy,setRes,paint,S:()=>S,si:()=>si,cine:()=>cine,crabs:()=>crabs,flare:()=>flare,water:()=>water,seen:()=>seen,save:()=>save,mode:()=>mode,ten,tenue,uses:()=>uses,pendue:()=>pendue,shot(fn,t,pal){cine={t,d:99,fn,pal:PAL[pal]};dim=1;draw();cine=null},F:{retrait,visage,echarpe,meche,reflux,allumette,oeil,petitPlan,faceAface,clochePlan,vaguePlan,montee,choc,dessous,aube,mortPince,mortNuee,mortChute,mortVague},dim:v=>{dim=dimTo=v}};
+window.nuit={dbg,aller,essayer,TOUR,P,I,press,tick,draw,start,load,SC,floorAt,gy,setRes,paint,S:()=>S,si:()=>si,cine:()=>cine,crabs:()=>crabs,flare:()=>flare,water:()=>water,seen:()=>seen,save:()=>save,mode:()=>mode,ten,tenue,uses:()=>uses,pendue:()=>pendue,shot(fn,t,pal){cine={t,d:99,fn,pal:PAL[pal]};dim=1;draw();cine=null},F:{retrait,visage,echarpe,meche,reflux,allumette,oeil,petitPlan,faceAface,clochePlan,vaguePlan,montee,choc,dessous,aube,mortPince,mortNuee,mortChute,mortVague},dim:v=>{dim=dimTo=v}};
 requestAnimationFrame(loop);
 }
 </script>
