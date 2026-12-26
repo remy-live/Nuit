@@ -54,7 +54,7 @@ Il n’y a pas de méchant. Chacun a une bonne raison d’aller vers la lumière
 
 ## La nuit d’un coup d’œil
 
-Huit niveaux, 25 tableaux, une seule nuit. Chaque niveau a son heure, ses couleurs et un usage nouveau de la même règle.
+Huit niveaux, 27 tableaux, une seule nuit. Chaque niveau a son heure, ses couleurs et un usage nouveau de la même règle.
 
 *Diagram: On descend à sec, on remonte avec la mer (coupe du fond de la mer · 8 niveaux)*
 
@@ -75,7 +75,7 @@ Huit niveaux, 25 tableaux, une seule nuit. Chaque niveau a son heure, ses couleu
 | 4 Le port noyé | Pleine nuit bleue | Au fond de l’écluse et de la chapelle | Les deux plans, le vent, les guetteurs, fabriquer de l’ombre | 5 |
 | 5 La fosse | Noir et vert | Une lueur au loin | Se passer de lumière | 2 |
 | 6 La baleine | Bleu lumineux | Partout | Nager sous l’eau, délivrer | 3 |
-| 7 Le retour | Gris d’avant l’aube | Derrière Oriane | Guider la mer, marcher sur les amarres | 4 |
+| 7 Le retour | Gris d’avant l’aube | Derrière Oriane | Guider la mer, la cire, le vent et le courant, les amarres | 6 |
 | 8 La montée | Aube jaune et rose | Sous ses pieds | Tout ce qu’on a appris | 3 |
 
 ## Les niveaux, tableau par tableau
@@ -135,9 +135,11 @@ Chaque niveau se termine par un rebondissement qui lance le suivant.
 Oriane ne fuit pas la mer, elle la guide. Lanterne ouverte, l’eau accourt. Lanterne fermée, elle ralentit et hésite. On repasse par des lieux connus, que l’eau a changés.
 
 - **7.1 La fosse se remplit.** On monte avec l’eau, de corniche en corniche. Les guetteurs nagent, et ils sont beaux. Quand Oriane reste coincée sous la roche, l’un d’eux la pousse.
-- **7.2 Le port devient des canaux.** On nage à hauteur des toits. À l’écluse, le marin attend sur une barge, le ciré jaune sur les épaules, juste au bord du halo. Il faut faire monter l’eau doucement pour que la barge se lève droite. Il pousse le bidon vers Oriane, dans la lumière, puis rame dans le noir à côté d’elle.
-- **7.3 La flottille, vue de derrière.** Les bateaux du port flottent, amarrés l’un derrière l’autre. Oriane passe de l’un à l’autre en marchant sur les amarres, une rame pour balancier : la lanterne pend à un bout, le petit crabe fait contrepoids à l’autre. La corde bouge, le vent souffle par rafales. Les voiles et l’eau l’annoncent. Lanterne ouverte, la mer soulève le bateau, puis se dresse et finit par tirer sur la rame. Au dernier passage, l’amarre file d’un coup. Si elle tombe, un guetteur la ramène au bateau.
-- **7.4 La plaine, vue de haut.** La marée arrive par les chenaux et encercle les bancs de sable. Il faut choisir les bons avant qu’ils disparaissent. Au bout, la barque du début flotte sur sa corde. Le petit crabe court devant, de gué en gué, et y arrive le premier.
+- **7.2 La nef noyée.** La chapelle est inondée, son porche écroulé : la seule sortie est une brèche, tout en haut. Oriane prend un cierge. Sa cire le colle où elle veut. Collé au mur, la mer monte jusqu’à lui et le noie. Collé sur un banc qui flotte, il monte avec elle, et plus rien ne l’arrête.
+- **7.3 Les rues-canaux.** On passe à hauteur des toits. Le vent pousse ce qui dépasse, le courant emporte ce qui trempe, et le courant va vers la lumière. Debout sur une caisse, Oriane fait voile ; accroupie, elle freine. Une rafale dans le dos allonge son saut. Une caisse chargée d’une pierre vient à sa lanterne, se pose sur un plateau quand l’eau redescend, et son poids lève la porte. Un guetteur lui rend son harpon, pointe cassée : ce n’est plus une arme, c’est un crochet.
+- **7.4 L’écluse, à flot.** Le marin attend sur une barge, le ciré jaune sur les épaules, juste au bord du halo. Il faut faire monter l’eau doucement pour que la barge se lève droite. Il pousse le bidon vers Oriane, dans la lumière, puis rame dans le noir à côté d’elle.
+- **7.5 La flottille, vue de derrière.** Les bateaux du port flottent, amarrés l’un derrière l’autre. Oriane passe de l’un à l’autre en marchant sur les amarres, une rame pour balancier : la lanterne pend à un bout, le petit crabe fait contrepoids à l’autre. La corde bouge, le vent souffle par rafales. Les voiles et l’eau l’annoncent. Lanterne ouverte, la mer soulève le bateau, puis se dresse et finit par tirer sur la rame. Au dernier passage, l’amarre file d’un coup. Si elle tombe, le crochet peut encore rattraper la corde. Sinon, un guetteur la ramène au bateau.
+- **7.6 La plaine, vue de haut.** La marée arrive par les chenaux et encercle les bancs de sable. Il faut choisir les bons avant qu’ils disparaissent. Au bout, la barque du début flotte sur sa corde. Le petit crabe court devant, de gué en gué, et y arrive le premier.
 
 **Rebondissement :** l’eau entre dans le phare derrière elle, parce qu’elle porte la seule lumière.
 
@@ -149,14 +151,14 @@ Oriane ne fuit pas la mer, elle la guide. Lanterne ouverte, l’eau accourt. Lan
 
 **Fin :** la lampe tourne et la mer s’étale jusqu’à sa place. Le faisceau passe sur le marin, debout dans sa barge. Pour la première fois, il ne recule pas. Le jour se lève. Au large, une baleine souffle. Oriane s’endort à table, comme à la première image, avec le petit crabe sur le rebord de la fenêtre. En bas, un bidon plein est posé contre le mur.
 
-## D’où viennent les 25 tableaux
+## D’où viennent les 27 tableaux
 
-Les 25 tableaux ont 20 décors : 11 viennent de la première version, la tour vient d’un essai, 8 sont nouveaux. Les 5 autres tableaux reprennent un lieu connu, changé par l’eau.
+Les 27 tableaux ont 21 décors : 11 viennent de la première version, la tour vient d’un essai, 9 sont nouveaux. Les 6 autres tableaux reprennent un lieu connu, changé par l’eau.
 
 - **Gardés et retouchés (11) :** la veille, le phare, la grève, les anémones, le bateau en équilibre, la coque, le balancier, l’écluse, les os, la fosse, le varech (qui passe sous l’eau).
 - **Fondus dans un autre (3) :** l’ancre suspendue va au chantier, la citerne et la cloche vont à la chapelle.
 - **Retirés (8) :** la batterie, le plancher, le jardin, les souffleurs, les trois vagues et l’ancienne fin. L’essai du char à voile est abandonné aussi.
-- **Créés (8) :** la flottille, la lampe, la plaine vue de haut, la cale, le quai sur deux plans, la chapelle, la baleine vue de haut, l’œil.
+- **Créés (9) :** les rues-canaux, la flottille, la lampe, la plaine vue de haut, la cale, le quai sur deux plans, la chapelle, la baleine vue de haut, l’œil.
 
 ## Où chaque remarque trouve sa place
 
@@ -168,13 +170,17 @@ Les 25 tableaux ont 20 décors : 11 viennent de la première version, la tour vi
 | Ramasser avec ↓ | Tout ce qui est au sol | dès 1.1 |
 | L’ancre du bateau, sa corde, la caisse qui saute | La corde se déroule et se rembobine, la caisse devient une marche | 3.1 |
 | Le balancier, trop facile et sans raison | Une échelle couchée où les forces s’usent, une ancre, le vent | 4.2 |
-| Jouer avec le vent | Il pousse vers la mer, puis s’inverse. Sur l’amarre, il faut lui résister | 4.2, 6.3, 7.3 |
+| Jouer avec le vent | Il pousse vers la mer, puis s’inverse. Sur l’amarre, il faut lui résister | 4.2, 6.3, 7.3, 7.5 |
 | Les échelles de profil | Toujours vues de dos | 1.2, 5.1, 8.2 |
-| Plusieurs plans | Rue de devant, rue du fond | 4.1, 7.2 |
-| Des niveaux vus de haut | La plaine, la baleine, la marée | 2.3, 6.2, 7.4 |
+| Plusieurs plans | Rue de devant, rue du fond | 4.1 |
+| Des niveaux vus de haut | La plaine, la baleine, la marée | 2.3, 6.2, 7.6 |
 | Le crabe ami, libéré d’un casier | Il se méfie, puis s’apprivoise. Il rend le service à la baleine et reste jusqu’à la dernière image | 2.1, 2.2, 6.3, fin |
-| La barque donnée par le crabe | Elle est là dès le début, l’eau la fait flotter | 1.3, 7.4 |
-| Marcher de bateau en bateau sur une corde qui bouge | Une rame pour l’équilibre, le vent par rafales, vue de derrière | 7.3 |
+| La barque donnée par le crabe | Elle est là dès le début, l’eau la fait flotter | 1.3, 7.6 |
+| Marcher de bateau en bateau sur une corde qui bouge | Une rame pour l’équilibre, le vent par rafales, vue de derrière | 7.5 |
+| Des caisses qui flottent, qui portent, le vent et le courant | Vide, le vent la prend ; chargée, le courant ; et le courant va vers la lumière | 7.3 |
+| Le vent en allié | Oriane fait voile, une rafale allonge son saut | 7.3 |
+| Une bougie dont la cire colle | Un cierge collé où l’on veut, même sur ce qui flotte | 7.2 |
+| Un crochet qui rattrape | Le harpon revient sans sa pointe | 7.3, 7.5 |
 | Un marin comme une ombre | Il fuit la lumière, on lui fabrique un chemin d’ombre | 1.3 à la fin |
 | L’eau « comme un crochet » | Plus aucune vague en crochet : l’eau monte à plat et ne se dresse que vers une flamme | niveau 7 |
 | Les chutes dans l’eau | Gerbe selon la hauteur, passage sous l’eau, bulles, remontée, lanterne éteinte | 2.2 |
@@ -187,5 +193,5 @@ Hors scénario, trois demandes sont faites aussi : la barre de test reste en hau
 1. **Le faisceau du phare** est éteint du début à la fin. On ne le voit que dans la première et la dernière image.
 2. **Le visage du marin** ne se voit jamais. Quand le faisceau passe sur lui, il est de dos et enlève sa casquette.
 3. **Vivant ou fantôme :** on ne le saura pas. Chaque indice peut se lire dans les deux sens.
-4. **La longueur :** 25 tableaux.
+4. **La longueur :** 27 tableaux.
 5. **La construction :** le jeu entier a été reconstruit dans l’ordre du scénario. Il se joue du début à la fin.

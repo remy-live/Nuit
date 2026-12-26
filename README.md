@@ -2,9 +2,9 @@
 
 La mer suit la lumière. Le soir où la lampe du phare s'éteint, elle s'en va. Oriane, la gardienne, descend sur le fond mis à nu chercher l'huile qui manque.
 
-Un jeu d'aventure cinématique original de Rémy DEVODDERE, sans un mot, dessiné en polygones pleins, 16 couleurs par lieu, dans l'esprit des jeux vectoriels du début des années 90. Le scénario complet, 8 niveaux et 25 tableaux, est dans [SCENARIO.md](SCENARIO.md).
+Un jeu d'aventure cinématique original de Rémy DEVODDERE, sans un mot, dessiné en polygones pleins, 16 couleurs par lieu, dans l'esprit des jeux vectoriels du début des années 90. Le scénario complet, 8 niveaux et 27 tableaux, est dans [SCENARIO.md](SCENARIO.md).
 
-Le jeu est jouable du début à la fin : 8 niveaux, 25 tableaux, une quarantaine de cinématiques.
+Le jeu est jouable du début à la fin : 8 niveaux, 27 tableaux, une quarantaine de cinématiques.
 
 ## Jouer
 
@@ -33,7 +33,9 @@ Une seule loi impossible : **la mer suit la lumière**. Tout le reste en découl
 
 - **L'eau se dresse vers la flamme** et monte tant qu'elle brille. Lanterne fermée, elle hésite, puis s'en va. Même une flaque se soulève au passage.
 - **Une lanterne accrochée** attire l'eau jusqu'à elle, puis se noie. Pour la reprendre : revenir sous le crochet. Si elle reste derrière, le petit crabe va la chercher (il ne devient son ami qu'au tableau 2.2).
-- **Sur une amarre** (7.3), ← et → redressent Oriane, ↑ avance, ↓ s'accroupit pour tenir dans la rafale. Les voiles et l'eau annoncent le vent. Lanterne ouverte, la mer se dresse et tire sur la rame ; fermée, Oriane avance plus lentement.
+- **La cire** (7.2) : une bougie se colle où l'on veut. Au mur, la mer monte jusqu'à elle et la noie ; sur ce qui flotte, elle monte avec la mer.
+- **Ce qui flotte** (7.3) : le vent pousse ce qui dépasse, le courant emporte ce qui trempe et va vers la lumière. Debout sur une caisse, Oriane fait voile ; accroupie, elle freine. Une rafale dans le dos allonge un saut. Le crochet (le harpon sans sa pointe) rattrape une caisse qui dérive.
+- **Sur une amarre** (7.5), ← et → redressent Oriane, ↑ avance, ↓ s'accroupit pour tenir dans la rafale. Les voiles et l'eau annoncent le vent. Lanterne ouverte, la mer se dresse et tire sur la rame ; fermée, Oriane avance plus lentement.
 - **Les guetteurs** ne voient que la lumière. Ils ne chassent pas : ils ont soif. Lanterne fermée et accroupie, Oriane leur échappe.
 - **Le marin** fuit la lumière. On ne voit jamais son visage.
 - **Le harpon** est un outil : il décroche, hale et libère. Il ne blesse personne.
@@ -89,5 +91,7 @@ Insérer un objet dans `SC`, à la place voulue dans l'ordre du jeu :
  bg(){ rect(3,0,0,320,200); terrain(this.T,7); tufts(this.T,8,2) },   // décor, peint une fois
  fg(){}}                                                      // avant-plan, repeint à chaque image
 ```
+
+Un tableau peut être plus large que l'écran : `W` donne sa largeur, `S.cam` le bord gauche du cadre (voir `rues`).
 
 Champs facultatifs : `sol`, `planks`, `ech`, `bars`, `bals`, `fl` (flaques), `piq`, `sens:-1` (on entre à droite, on sort à gauche), `haute` (lanterne tenue hors de l'eau), `vent`, `jeu` (module), `vie(t)`, `go()`. Les tableaux existants servent d'exemples.
