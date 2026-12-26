@@ -2,9 +2,9 @@
 
 La mer suit la lumière. Le soir où la lampe du phare s'éteint, elle s'en va. Oriane, la gardienne, descend sur le fond mis à nu chercher l'huile qui manque.
 
-Un jeu d'aventure cinématique original de Rémy DEVODDERE, sans un mot, dessiné en polygones pleins, 16 couleurs par lieu, dans l'esprit des jeux vectoriels du début des années 90. Le scénario complet, 8 niveaux et 24 tableaux, est dans [SCENARIO.md](SCENARIO.md).
+Un jeu d'aventure cinématique original de Rémy DEVODDERE, sans un mot, dessiné en polygones pleins, 16 couleurs par lieu, dans l'esprit des jeux vectoriels du début des années 90. Le scénario complet, 8 niveaux et 25 tableaux, est dans [SCENARIO.md](SCENARIO.md).
 
-Le jeu est jouable du début à la fin : 8 niveaux, 24 tableaux, une quarantaine de cinématiques.
+Le jeu est jouable du début à la fin : 8 niveaux, 25 tableaux, une quarantaine de cinématiques.
 
 ## Jouer
 
@@ -32,7 +32,8 @@ La pause permet de choisir la finesse de l'image, de 320 × 200 à 1280 × 800, 
 Une seule loi impossible : **la mer suit la lumière**. Tout le reste en découle.
 
 - **L'eau se dresse vers la flamme** et monte tant qu'elle brille. Lanterne fermée, elle hésite, puis s'en va. Même une flaque se soulève au passage.
-- **Une lanterne accrochée** attire l'eau jusqu'à elle, puis se noie. Pour la reprendre : revenir sous le crochet. Si elle reste derrière, le petit crabe va la chercher.
+- **Une lanterne accrochée** attire l'eau jusqu'à elle, puis se noie. Pour la reprendre : revenir sous le crochet. Si elle reste derrière, le petit crabe va la chercher (il ne devient son ami qu'au tableau 2.2).
+- **Sur une amarre** (7.3), ← et → redressent Oriane, ↑ avance, ↓ s'accroupit pour tenir dans la rafale. Les voiles et l'eau annoncent le vent. Lanterne ouverte, la mer se dresse et tire sur la rame ; fermée, Oriane avance plus lentement.
 - **Les guetteurs** ne voient que la lumière. Ils ne chassent pas : ils ont soif. Lanterne fermée et accroupie, Oriane leur échappe.
 - **Le marin** fuit la lumière. On ne voit jamais son visage.
 - **Le harpon** est un outil : il décroche, hale et libère. Il ne blesse personne.
@@ -63,7 +64,7 @@ Tout tient dans `index.html`, sans image ni fichier son. Seules les polices de l
 | Tableaux | `SC`, la description des 27 écrans du jeu, dans l'ordre |
 | Son | musique et bruitages synthétisés avec Web Audio |
 | La sacoche | objets possédés (`objets()`), objet en main (`P.obj`), choix au ralenti |
-| Modules | `PLAINE`, `MAREE`, `BALEINE` (vus de haut), `FOSSE` (puits qui défile), `ALGUES` (sous l'eau), `TOUR` (escalier enroulé) : chacun a son `debut()`, son `tick()` et son `draw()` |
+| Modules | `PLAINE`, `MAREE`, `BALEINE` (vus de haut), `FOSSE` (puits qui défile), `ALGUES` (sous l'eau), `TOUR` (escalier enroulé), `FLOTTE` (vue de derrière, en vraie perspective : `pr()` projette, `face()` et `trait()` dessinent) : chacun a son `debut()`, son `tick()` et son `draw()` |
 | Le harpon | cibles d'un tableau (`cibles()`), lancer, halage, corde |
 | Oriane, Les guetteurs | déplacements, poses et dessin des personnages |
 | Pièges, eau, lumière | bassins, surface de l'eau, fusées, halos |
