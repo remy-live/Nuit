@@ -21,7 +21,7 @@ Une seule chose est impossible dans ce jeu : l’eau va vers la lumière. Tout l
 - **La mer est fidèle.** Elle va vers une lumière et y reste tant qu’elle brille. Quand cette lumière s’éteint, elle en cherche une autre.
 - **Les flaques aussi.** Une lanterne accrochée au-dessus d’un creux fait monter l’eau. Quand l’eau touche la flamme, elle l’éteint, puis elle redescend.
 - **Une lumière fixe rassemble la mer, une lumière qui tourne l’étale.** Voilà pourquoi la lampe d’un phare tourne.
-- **L’eau monte à plat**, comme dans une écluse. Quand la mer revient, le sable luit, des filets d’eau arrivent, puis une nappe, puis le courant.
+- **L’eau monte à plat**, comme dans une écluse, sauf près d’une flamme : là, elle se dresse en pointe, comme vers un aimant. Quand la mer revient, le sable luit, des filets d’eau arrivent, puis une nappe, puis le courant.
 - **Le vent court vers la mer.** L’air prend la place de l’eau partie : il souffle vers le large, tombe au fond de la fosse, et s’inverse quand la mer revient. On la sent avant de la voir.
 - **Une seule nuit, une seule lune.** Le jeu va du coucher du soleil à l’aube, et la lune traverse le ciel dans le même sens.
 - **Un repère : la fenêtre d’Oriane.** Le poêle éclaire sa chambre. Ce point orange se voit de loin et baisse à mesure que les braises meurent.
@@ -84,9 +84,9 @@ Chaque niveau se termine par un rebondissement qui lance le suivant.
 
 ### Niveau 1 : Le phare
 
-- **1.1 La chambre.** Oriane dort à table. Au-dessus d’elle, la lampe du phare s’éteint. Elle se réveille, prend une allumette, l’enflamme aux braises du poêle et allume la lanterne. Une allumette reste sur la table. Elle enfile son ciré.
+- **1.1 La chambre.** Oriane dort à table. Au-dessus d’elle, la lampe du phare s’éteint. Elle se réveille, prend une allumette, l’enflamme aux braises du poêle et allume la lanterne. Une allumette reste sur le rebord de la fenêtre. Elle enfile son ciré.
 - **1.2 La lampe.** Elle grimpe à l’échelle, vue de dos. Le réservoir est vide. Depuis la galerie : le fond de la mer à nu, un bateau couché au loin, une fusée rouge. Tout le but du jeu tient dans cette image.
-- **1.3 Le pied du phare.** Des bidons vides sont alignés contre le mur, livrés la nuit par quelqu’un qu’elle n’a jamais vu. Sa barque est posée à sec, au bout de sa corde. Oriane descend là où personne n’a jamais marché.
+- **1.3 Le pied du phare.** Des bidons vides sont alignés contre le mur, livrés la nuit par quelqu’un qu’elle n’a jamais vu. Sa barque est posée à sec, sa corde cassée, au pied de la jetée brisée. Oriane descend là où personne n’a jamais marché.
 
 **Rebondissement :** la lampe s’est éteinte alors que l’huile arrivait.
 
@@ -108,16 +108,16 @@ Chaque niveau se termine par un rebondissement qui lance le suivant.
 ### Niveau 4 : Le port noyé
 
 - **4.1 Le quai, sur deux plans.** Une rue de maisons couvertes d’algues. Devant une ruelle, la touche d’action la fait tourner le dos et passer dans la rue du fond, où on la voit derrière les fenêtres. Le premier guetteur marche dans l’une des deux rues : il faut changer de plan pour l’éviter. Dans l’autre, une silhouette à casquette l’observe et s’efface dès que la lanterne s’ouvre.
-- **4.2 Le chantier.** Trois ancres pendent aux chaînes d’une vieille grue. Les rafales les balancent, chacune à son rythme selon la longueur de sa chaîne. Les algues se couchent juste avant chaque rafale : c’est le signal. On passe de l’une à l’autre.
+- **4.2 Le chantier.** Une ancre pend à la chaîne d’une vieille grue, retenue par un cordage. Le harpon la libère. Oriane traverse à bout de bras sous une échelle couchée, avant que ses forces la lâchent, puis saute sur l’ancre qui se balance. Les algues se soulèvent juste avant chaque rafale : c’est le signal.
 - **4.3 La grande coque.** Un navire jamais fini, et un gros crabe qui barre le passage. La lumière l’arrête sans le faire partir. Le petit crabe passe devant, et le gros se range.
-- **4.4 L’écluse.** Le marin est sur l’autre rive, près de la seconde roue. Oriane a besoin de la lanterne pour faire monter l’eau, et lui ne marche que dans l’ombre. Elle pousse des caisses pour lui dessiner un chemin d’ombre jusqu’à la roue. Ils ouvrent le passage à deux, sans se toucher. Elle laisse sur le quai son ciré et le bidon. Quand elle se retourne, ils ont disparu, et une dernière fusée est posée à leur place.
+- **4.4 L’écluse.** Le marin est sur l’autre rive, près de la seconde roue. Oriane a besoin de la lanterne pour faire monter l’eau, et lui ne marche que dans l’ombre. Elle pousse une haute caisse pour lui dessiner un chemin d’ombre jusqu’à la roue. Ils ouvrent le passage à deux, sans se toucher.
 - **4.5 La chapelle.** Des maquettes de bateaux pendent du plafond. Les peintures des murs montrent un phare bas avec la mer à ses pieds. Puis un homme à casquette allume un phare plus haut, et la mer passe par-dessus le village. Oriane allume les lampes une à une, de plus en plus haut, et l’eau la porte jusqu’au clocher.
 
 **Rebondissement :** elle comprend qui est le marin. Du clocher, elle voit derrière elle sa petite fenêtre orange, et devant, tout au fond, une grande lueur bleue. Rallumer le phare ne suffira pas : une autre lumière tient la mer.
 
 ### Niveau 5 : La fosse
 
-- **5.1 Sous les os.** Une longue descente à la chaîne, vue de dos, entre les côtes d’une baleine morte depuis longtemps. Le vent tombe. Silence. Le marin ne la suit plus : il reste en haut, au bord.
+- **5.1 Sous les os.** Au bord, Oriane pose son ciré et le bidon, ferme sa lanterne et attend dans le noir. Le marin vient les prendre, et laisse sa dernière fusée. Puis une longue descente à la chaîne, vue de dos, entre les côtes d’une baleine morte depuis longtemps. Le vent tombe. Silence. Le marin ne la suit plus : il reste en haut, au bord.
 - **5.2 Ceux qui ont soif.** Des dizaines de guetteurs la séparent de la lueur. Lanterne fermée, elle avance accroupie jusqu’à une impasse. L’un d’eux s’approche et pose seulement la main sur la lanterne. Il y a un creux à sec, et un crochet. Elle accroche sa lanterne et la laisse. L’eau vient, ils s’y glissent, le passage est libre.
 
 **Rebondissement :** les monstres avaient soif, et elle continue sans lumière.
@@ -126,36 +126,36 @@ Chaque niveau se termine par un rebondissement qui lance le suivant.
 
 - **6.1 La forêt d’algues, sous l’eau.** Le bord de la mer, enfin. Elle plonge. Les algues tiennent debout parce qu’il y a de l’eau. Les méduses éclairent le chemin et piquent. Des coques retournées gardent de l’air pour respirer.
 - **6.2 La baleine, vue de haut.** Elle dépasse l’écran. Trois ancres tiennent les filets. Chacune se libère avec un geste déjà connu : haler au harpon, tourner un treuil, faire tomber un poids.
-- **6.3 L’œil.** La dernière corde passe trop près de l’œil pour le harpon. Le petit crabe la coupe, comme Oriane avait ouvert son casier. La baleine se calme, le plancton s’éteint, et elle remonte Oriane au bord.
+- **6.3 L’œil.** La dernière corde passe trop près de l’œil pour le harpon : elle le lâche. Le petit crabe coupe la corde, comme Oriane avait ouvert son casier. La baleine se calme, le plancton s’éteint, et elle remonte Oriane au bord.
 
-**Rebondissement :** noir complet. Le crabe a rapporté la lanterne, mais les allumettes sont trempées. La fusée du marin, elle, brûle même mouillée. La lanterne se rallume, le vent s’inverse, et toute la mer se tourne vers elle.
+**Rebondissement :** noir complet. Un guetteur lui rend sa lanterne, mais les allumettes sont trempées. La fusée du marin, elle, brûle même mouillée. La lanterne se rallume, le vent s’inverse, et toute la mer se tourne vers elle.
 
 ### Niveau 7 : Le retour
 
 Oriane ne fuit pas la mer, elle la guide. Lanterne ouverte, l’eau accourt. Lanterne fermée, elle ralentit et hésite. On repasse par des lieux connus, que l’eau a changés.
 
-- **7.1 La fosse se remplit.** On monte avec l’eau, de corniche en corniche. Les guetteurs nagent, et ils sont beaux. Quand Oriane lâche prise, l’un d’eux la porte.
+- **7.1 La fosse se remplit.** On monte avec l’eau, de corniche en corniche. Les guetteurs nagent, et ils sont beaux. Quand Oriane reste coincée sous la roche, l’un d’eux la pousse.
 - **7.2 Le port devient des canaux.** On nage à hauteur des toits. À l’écluse, le marin attend sur une barge, le ciré jaune sur les épaules, juste au bord du halo. Il faut faire monter l’eau doucement pour que la barge se lève droite. Il pousse le bidon vers Oriane, dans la lumière, puis rame dans le noir à côté d’elle.
-- **7.3 La plaine, vue de haut.** La marée arrive par les chenaux et encercle les bancs de sable. Il faut choisir les bons avant qu’ils disparaissent. Au bout, la barque du début flotte sur sa corde. Le petit crabe est déjà dedans.
+- **7.3 La plaine, vue de haut.** La marée arrive par les chenaux et encercle les bancs de sable. Il faut choisir les bons avant qu’ils disparaissent. Au bout, la barque du début flotte sur sa corde. Le petit crabe court devant, de gué en gué, et y arrive le premier.
 
 **Rebondissement :** l’eau entre dans le phare derrière elle, parce qu’elle porte la seule lumière.
 
 ### Niveau 8 : La montée
 
-- **8.1 Le pied du phare.** La barque cogne contre les marches. La porte cède.
-- **8.2 La tour.** Des échelles vues de dos, une grille, et son levier un étage plus bas. Ouvrir la lanterne pour voir fait monter la mer. La fermer donne du répit. Au dernier palier, l’eau rattrape la flamme et la noie.
-- **8.3 La chambre, puis la lampe.** Dans le noir, la mer commence à repartir. Il reste une allumette sur la table et les dernières braises du poêle. Oriane monte au pas, la main autour de la flamme : si elle court, la flamme s’éteint. L’huile, l’allumette, la lampe.
+- **8.1 Le pied du phare.** Oriane arrive en barque. Lanterne ouverte, l’eau la soulève marche après marche. Trois coups contre la porte, et elle cède.
+- **8.2 La tour.** Des échelles vues de dos, une grille, et son levier un étage plus bas. Ouvrir la lanterne pour voir fait monter la mer. La fermer donne du répit. Au dernier palier, la trappe est trop haute : il faut laisser l’eau la porter, et y perdre la flamme.
+- **8.3 La chambre, puis la lampe.** Dans le noir, la mer commence à repartir. Il reste une allumette sur le rebord de la fenêtre et les dernières braises du poêle. Oriane monte au pas, la main autour de la flamme : si elle court, la flamme s’éteint. L’huile, la flamme, la lampe. Allumée mais fixe, elle fait bondir la mer jusqu’à la galerie. Oriane pousse l’optique : elle tourne, et la mer s’étale.
 
 **Fin :** la lampe tourne et la mer s’étale jusqu’à sa place. Le faisceau passe sur le marin, debout dans sa barge. Pour la première fois, il ne recule pas. Le jour se lève. Au large, une baleine souffle. Oriane s’endort à table, comme à la première image, avec le petit crabe sur le rebord de la fenêtre. En bas, un bidon plein est posé contre le mur.
 
-## Ce que deviennent les tableaux actuels
+## D’où viennent les 24 tableaux
 
-Les 24 tableaux demandent 19 décors : 11 existent déjà, la tour est en essai, 7 sont à créer. Les 5 autres tableaux reprennent un lieu connu, changé par l’eau.
+Les 24 tableaux ont 19 décors : 11 viennent de la première version, la tour vient d’un essai, 7 sont nouveaux. Les 5 autres tableaux reprennent un lieu connu, changé par l’eau.
 
 - **Gardés et retouchés (11) :** la veille, le phare, la grève, les anémones, le bateau en équilibre, la coque, le balancier, l’écluse, les os, la fosse, le varech (qui passe sous l’eau).
 - **Fondus dans un autre (3) :** l’ancre suspendue va au chantier, la citerne et la cloche vont à la chapelle.
 - **Retirés (8) :** la batterie, le plancher, le jardin, les souffleurs, les trois vagues et l’ancienne fin. L’essai du char à voile est abandonné aussi.
-- **À créer (7) :** la lampe, la plaine vue de haut, la cale, le quai sur deux plans, la chapelle, la baleine vue de haut, l’œil.
+- **Créés (7) :** la lampe, la plaine vue de haut, la cale, le quai sur deux plans, la chapelle, la baleine vue de haut, l’œil.
 
 ## Où chaque remarque trouve sa place
 
@@ -166,7 +166,7 @@ Les 24 tableaux demandent 19 décors : 11 existent déjà, la tour est en essai,
 | Pousser ou monter sur une caisse | Marcher contre : elle pousse, mains à plat. ↑ : elle grimpe | 2.1 |
 | Ramasser avec ↓ | Tout ce qui est au sol | dès 1.1 |
 | L’ancre du bateau, sa corde, la caisse qui saute | La corde se déroule et se rembobine, la caisse devient une marche | 3.1 |
-| Le balancier, trop facile et sans raison | Une grue de chantier, trois ancres, le vent. Le cadre suit Oriane | 4.2 |
+| Le balancier, trop facile et sans raison | Une échelle couchée où les forces s’usent, une ancre, le vent | 4.2 |
 | Jouer avec le vent | Il pousse vers la mer, puis s’inverse | 4.2, 6.3 |
 | Les échelles de profil | Toujours vues de dos | 1.2, 5.1, 8.2 |
 | Plusieurs plans | Rue de devant, rue du fond | 4.1, 7.2 |
@@ -174,11 +174,11 @@ Les 24 tableaux demandent 19 décors : 11 existent déjà, la tour est en essai,
 | Le crabe ami, libéré d’un casier | Il rend le service à la baleine et reste jusqu’à la dernière image | 2.1, 6.3, fin |
 | La barque donnée par le crabe | Elle est là dès le début, l’eau la fait flotter | 1.3, 7.3 |
 | Un marin comme une ombre | Il fuit la lumière, on lui fabrique un chemin d’ombre | 1.3 à la fin |
-| L’eau « comme un crochet » | L’eau monte à plat, plus aucune vague dressée | niveau 7 |
+| L’eau « comme un crochet » | Plus aucune vague en crochet : l’eau monte à plat et ne se dresse que vers une flamme | niveau 7 |
 | Les chutes dans l’eau | Gerbe selon la hauteur, passage sous l’eau, bulles, remontée, lanterne éteinte | 2.2 |
 | La cohérence entre les tableaux | Une heure, un ciel et une lune par niveau | partout |
 
-Hors scénario, trois demandes attendent aussi : la barre de debug toujours visible pour passer d’un tableau à l’autre et écrire, le curseur de graphisme, et les maquettes d’images plus travaillées.
+Hors scénario, trois demandes sont faites aussi : la barre de test reste en haut de l’écran une fois le debug ouvert, le curseur de graphisme respecte le choix fait, et les décors sont plus travaillés à toutes les qualités.
 
 ## Ce qui est décidé
 
@@ -186,4 +186,4 @@ Hors scénario, trois demandes attendent aussi : la barre de debug toujours visi
 2. **Le visage du marin** ne se voit jamais. Quand le faisceau passe sur lui, il est de dos et enlève sa casquette.
 3. **Vivant ou fantôme :** on ne le saura pas. Chaque indice peut se lire dans les deux sens.
 4. **La longueur :** 24 tableaux.
-5. **La construction :** le jeu entier est reconstruit dans l'ordre du scénario.
+5. **La construction :** le jeu entier a été reconstruit dans l’ordre du scénario. Il se joue du début à la fin.

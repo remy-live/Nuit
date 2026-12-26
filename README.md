@@ -14,7 +14,7 @@ Ouvrir `index.html` dans un navigateur. Il n'y a rien à installer ni à compile
 |---|---|---|
 | Marcher, courir | ← → (ou Q D) | ‹ › |
 | Sauter, grimper | ↑ (ou Z) | ↑ |
-| S'accroupir, lâcher prise | ↓ (ou S) | ⌄ |
+| S'accroupir, ramasser au sol, lâcher prise | ↓ (ou S) | ⌄ |
 | Agir : le décor d'abord, sinon l'objet en main | Espace (ou F, E, Entrée) | bouton jaune |
 | Ouvrir la sacoche, puis choisir avec ← → et relâcher | Espace tenu | bouton jaune tenu |
 | Pause | Échap, P | ⏸ |
@@ -46,7 +46,7 @@ Pause, puis **Debug**, ou directement `index.html#debug`. La sauvegarde du joueu
 
 - **Tableaux** et **Cinématiques** : une vignette par écran, un appui pour y aller ou la lire.
 - **Remarques** : le crayon, en haut de l'écran, note une remarque avec l'image et la position du moment. La liste est dans la page Debug, avec « Copier le bilan ». Elles sont gardées dans le navigateur, et dans la base de l'artifact quand le jeu est ouvert sur claude.ai.
-- **Essai** : la montée du phare, seule.
+- **Barre de test** : une fois la page Debug ouverte, elle reste en haut de l'écran (tableau précédent, suivant, remarque), même après un rechargement. « Revenir à ma partie » la retire.
 - **Repères** : relief, blocs, zones d'usage, crochets, zones de danger, niveaux d'eau, position et images par seconde.
 - **Invincible** : rien ne tue Oriane.
 - En jeu, `‹ ›` (ou Page précédente et Page suivante) changent de tableau, et R affiche ou masque les repères.
