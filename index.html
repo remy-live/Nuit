@@ -178,6 +178,8 @@ const PAL={
 /* ═════════════ FILS D'EXÉCUTION ═════════════
    Chaque créature, piège ou cinématique est un petit programme (générateur) qui avance d'une image puis rend la main. */
 let fils=[],objs=[];const fil=g=>{fils.push(g);return g};
+/* un fil peut en lancer d'autres, ou recharger le tableau : on ne touche qu'à ceux qui sont encore là */
+function avancerFils(){for(const g of[...fils])if(fils.includes(g)&&g.next().done){const i=fils.indexOf(g);if(i>=0)fils.splice(i,1)}}
 const wait=function*(s){for(let i=s*30|0;i>0;i--)yield};
 
 /* ═════════════ FORMES ═════════════ */
@@ -621,7 +623,7 @@ function*rapporte(){lock=1;P.vx=0;const c=mkPetit(-14,gy(4));c.lampe=1;c.suit=1;
 
 /* ═════════════ ORIANE ═════════════ */
 function kill(k){if(P.dead||cine)return;if(dbg.inv){P.men=0;if(k==='fall')load(si);return}P.dead=1;save.d++;fails++;store();Fx.die();A.ten=0;fils=[fil2(k)]}
-function*fil2(k){yield*wait(k==='fall'?.25:.45);yield*film([[k==='wave'?2:1.900,{crab:mortPince,swarm:mortNuee,fall:mortChute,stal:mortChute,wave:mortVague}[k],k==='wave'?'mer':'lampe']],1);P.vx=0;load(si);if(fails>=2)penseAide()}
+function*fil2(k){yield*wait(k==='fall'?.25:.45);yield*film([[k==='wave'?2:1.900,{crab:mortPince,swarm:mortNuee,fall:mortChute,stal:mortChute,wave:mortVague}[k],k==='wave'?'mer':'lampe']],1);P.vx=0;load(si);dimTo=1;if(fails>=2)penseAide()}
 /* ouvrir ou fermer ; mouillée, elle refuse de prendre */
 function basculeLampe(){if(!ten.lampe||water||pendue)return;if(P.lamp||P.flamme){setLamp(!P.lamp);return}
   if(P.moule>0){Fx.damp();for(let i=0;i<5;i++)parts.push({x:hand[0],y:hand[1],vx:(R()-.5)*50,vy:-R()*40,l:.25,g:200,c:14,r:1});return}
@@ -1226,9 +1228,9 @@ const CHAR=(()=>{
 function tick(){if(mode==='jeu'&&sacoche(1/30))return;const m=sac&&[I.l,I.r,I.j];if(m)I.l=I.r=I.j=I.jp=0;avancer();if(m)[I.l,I.r,I.j]=m}
 function avancer(){const dt=1/30;time+=dt;
   if(mode==='film'){cine.t+=dt;dim=Math.min(1,dim+dt*5);if(cine.t>=cine.d||(I.any&&cine.t>.3))finFilm();return}
-  if(essai&&mode==='jeu'){if(cine)cine.t+=dt;else essai.tick(dt);fils=fils.filter(g=>!g.next().done);dim=dimTo>dim?Math.min(dimTo,dim+dt*5):Math.max(dimTo,dim-dt*6);return}
+  if(essai&&mode==='jeu'){if(cine)cine.t+=dt;else essai.tick(dt);avancerFils();dim=dimTo>dim?Math.min(dimTo,dim+dt*5):Math.max(dimTo,dim-dt*6);return}
   if(cine){cine.t+=dt}else if(mode==='jeu'){for(let i=0;i<4;i++)stepPlayer(dt/4);if(mode==='jeu')save.t+=dt;if(!P.dead)world(dt)}
-  fils=fils.filter(g=>!g.next().done);
+  avancerFils();
   if(mode==='jeu'&&!cine&&!lock&&!P.dead&&P.x>316&&!P.out){P.out=1;dimTo=0}if(P.out&&dim<.05){P.out=0;fails=0;load(si+1,1);dimTo=1}
   if(mode==='jeu'&&!cine&&!P.dead&&(stay+=dt)>38){stay=0;penseAide()}
   dim=dimTo>dim?Math.min(dimTo,dim+dt*5):Math.max(dimTo,dim-dt*6)}
@@ -1312,7 +1314,7 @@ setRes(k0);seen={...save.seen};setTouch(touch);labels();start(repriseA());
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({s:dbg.on?save.s:si,seen,play:!dbg.on&&(mode==='jeu'||mode==='pause')}));
 const reprise=d=>{if(d&&d.play){seen=d.seen||{};start(d.s||0);togglePause()}};hot?.ready?hot.ready(reprise):reprise(hot?.data);
 if(location.hash==='#debug')ouvrirDebug();
-window.nuit={pensee:()=>pensee,penseAide,agir(){press('A');relacher()},relacher,prendreObjet,objets,sac:()=>sac,dbg,aller,essayer,BATEAU,TOUR,CHAR,P,I,press,tick,draw,start,load,SC,floorAt,gy,setRes,paint,S:()=>S,si:()=>si,cine:()=>cine,crabs:()=>crabs,flare:()=>flare,water:()=>water,seen:()=>seen,save:()=>save,mode:()=>mode,notes:()=>notes,ten,tenue,uses:()=>uses,pendue:()=>pendue,shot(fn,t,pal){cine={t,d:99,fn,pal:PAL[pal]};dim=1;draw();cine=null},F:{harponFilm,boiteFilm,uneAllumette,craquerFilm,cireCrochet,cireTorse,cireVisage,retrait,visage,echarpe,meche,reflux,allumette,oeil,petitPlan,faceAface,clochePlan,vaguePlan,montee,choc,dessous,aube,mortPince,mortNuee,mortChute,mortVague},dim:v=>{dim=dimTo=v}};
+window.nuit={nfils:()=>fils.length,etats:()=>['dim '+dim.toFixed(2),'vers '+dimTo,'lock '+lock,'out '+(P.out|0)],pensee:()=>pensee,penseAide,agir(){press('A');relacher()},relacher,prendreObjet,objets,sac:()=>sac,dbg,aller,essayer,BATEAU,TOUR,CHAR,P,I,press,tick,draw,start,load,SC,floorAt,gy,setRes,paint,S:()=>S,si:()=>si,cine:()=>cine,crabs:()=>crabs,flare:()=>flare,water:()=>water,seen:()=>seen,save:()=>save,mode:()=>mode,notes:()=>notes,ten,tenue,uses:()=>uses,pendue:()=>pendue,shot(fn,t,pal){cine={t,d:99,fn,pal:PAL[pal]};dim=1;draw();cine=null},F:{harponFilm,boiteFilm,uneAllumette,craquerFilm,cireCrochet,cireTorse,cireVisage,retrait,visage,echarpe,meche,reflux,allumette,oeil,petitPlan,faceAface,clochePlan,vaguePlan,montee,choc,dessous,aube,mortPince,mortNuee,mortChute,mortVague},dim:v=>{dim=dimTo=v}};
 requestAnimationFrame(loop);
 }
 </script>
