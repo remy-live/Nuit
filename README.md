@@ -28,7 +28,8 @@ La pause permet de choisir l'image : 320 × 200, ou les mêmes polygones lissés
 ## Les règles du monde
 
 - **Les guetteurs** ne voient que la lumière. Lanterne fermée et accroupie, Oriane leur échappe.
-- **Les nuées** n'attaquent que dans le noir.
+- **Les puces de mer** grouillent au sol. Elles fuient la lumière et ne montent sur Oriane que dans le noir.
+- **Les méduses** sont échouées sur le fond ; elles flottent de nouveau quand l'eau revient.
 - **Les allumettes** sont illimitées, mais mouillées elles ne prennent pas. L'eau éteint la lanterne ; une fois au sec, un appui craque une allumette et la rallume.
 - **Une lanterne accrochée** éclaire toute seule. Le petit crabe la rapporte si on l'oublie.
 - **L'eau** monte quand on tourne une roue, et permet de nager jusqu'aux passages trop hauts. Elle éteint la lanterne d'Oriane.
@@ -40,7 +41,7 @@ Pause, puis **Debug**, ou directement `index.html#debug`. La sauvegarde du joueu
 
 - **Tableaux** et **Cinématiques** : une vignette par écran, un appui pour y aller ou la lire.
 - **Remarques** : le crayon, en haut de l'écran, note une remarque avec l'image et la position du moment. La liste est dans la page Debug, avec « Copier le bilan ». Elles sont gardées dans le navigateur, et dans la base de l'artifact quand le jeu est ouvert sur claude.ai.
-- **Essai** : prototypes jouables, hors du jeu. Aujourd'hui, la montée du phare : un escalier déroulé, enroulé sur un cylindre qui tourne, avec la mer qui monte, deux échelles et une grille dont le levier est plus bas ; et le bateau en équilibre : une coque posée sur un rocher, qui penche selon le poids de la caisse, de l'ancre et d'Oriane, avec un harpon pour haler ou décrocher.
+- **Essai** : prototypes jouables, hors du jeu. Aujourd'hui, la montée du phare : un escalier déroulé, enroulé sur un cylindre qui tourne, avec la mer qui monte, deux échelles et une grille dont le levier est plus bas ; et le bateau en équilibre : une coque posée sur un rocher, qui penche selon le poids de la caisse, de l'ancre et d'Oriane, avec un harpon pour haler ou décrocher ; et le char à voile : une course au vent, où l'on borde la voile, on se penche pour ne pas piquer du nez, et on prend les rafales pour sauter les crevasses.
 - **Repères** : relief, blocs, zones d'usage, crochets, zones de danger, niveaux d'eau, position et images par seconde.
 - **Invincible** : rien ne tue Oriane.
 - En jeu, `‹ ›` (ou Page précédente et Page suivante) changent de tableau, et R affiche ou masque les repères.
