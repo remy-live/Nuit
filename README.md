@@ -29,6 +29,15 @@ La pause permet de choisir l'image : 320 × 200, ou les mêmes polygones lissés
 - **L'eau** monte quand on tourne une roue, et permet de nager jusqu'aux passages trop hauts. Elle éteint la lanterne d'Oriane.
 - **L'eau garde la lumière** : dès qu'une lumière la touche, tout le bassin s'illumine.
 
+## Zone de debug
+
+Pause, puis **Debug**, ou directement `index.html#debug`. La sauvegarde du joueur n'est jamais modifiée.
+
+- **Tableaux** et **Cinématiques** : une vignette par écran, un appui pour y aller ou la lire.
+- **Repères** : relief, blocs, zones d'usage, crochets, zones de danger, niveaux d'eau, position et images par seconde.
+- **Invincible** : rien ne tue Oriane.
+- En jeu, `‹ ›` (ou Page précédente et Page suivante) changent de tableau, et R affiche ou masque les repères.
+
 ## Le code
 
 Tout tient dans `index.html`, sans image ni fichier son. Seules les polices de l'interface viennent de Google Fonts, avec des polices de remplacement hors ligne. Le script est découpé en sections titrées :
@@ -43,8 +52,9 @@ Tout tient dans `index.html`, sans image ni fichier son. Seules les polices de l
 | Oriane, Les guetteurs | déplacements, poses et dessin des personnages |
 | Pièges, eau, lumière | bassins, geysers, fusées, halos |
 | Cinématiques | un plan = une fonction du temps |
+| Zone de debug | planche des écrans, saut direct, repères de collision |
 
-**La lumière.** Les couleurs 0 à 7 sont les teintes dans l'ombre, 8 à 15 les mêmes éclairées. Une lumière est un polygone de couleur 16 : il fait passer chaque point de *n* à *n* + 8. Celui de la lanterne est découpé par le relief, d'où les ombres.
+**La lumière.** Les couleurs 0 à 7 sont les teintes dans l'ombre, 8 à 15 les mêmes éclairées. Une lumière est un polygone de couleur 16 : il fait passer chaque point de *n* à *n* + 8. Celui de la lanterne est découpé par le relief, d'où les ombres. La grande lampe du phare tourne au même rythme partout (`faisceau(t)`) : on la suit de la chambre, de dehors et de la grève.
 
 **L'eau.** Un bassin est un polygone de couleur 18, qui épouse le fond et remplace chaque teinte par une teinte d'eau.
 
