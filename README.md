@@ -11,13 +11,15 @@ Ouvrir `index.html` dans un navigateur. Il n'y a rien à installer ni à compile
 | Action | Clavier | Tactile |
 |---|---|---|
 | Marcher, courir | ← → (ou Q D) | ‹ › |
-| Sauter, grimper | Espace, ↑ (ou Z) | ↑ |
+| Sauter, grimper | ↑ (ou Z) | ↑ |
 | S'accroupir, lâcher prise | ↓ (ou S) | ⌄ |
-| Agir : le décor d'abord, sinon l'objet en main | F (ou E, Entrée) | bouton jaune |
-| Ouvrir la sacoche, puis choisir avec ← → et relâcher | F tenu | bouton jaune tenu |
+| Agir : le décor d'abord, sinon l'objet en main | Espace (ou F, E, Entrée) | bouton jaune |
+| Ouvrir la sacoche, puis choisir avec ← → et relâcher | Espace tenu | bouton jaune tenu |
 | Pause | Échap, P | ⏸ |
 
-Une manette standard est aussi prise en charge. Ce qui peut s'utiliser scintille à l'approche.
+Une manette standard est aussi prise en charge.
+
+Le jeu ne contient aucun texte. Ce qui peut s'utiliser scintille de loin ; à portée, l'objet s'éclaire et une main apparaît au-dessus. Après deux échecs, ou une longue hésitation, Oriane pense à une ou plusieurs images : c'est l'indice.
 
 Il n'y a qu'une touche d'action. Un appui court fait ce que le lieu permet (prendre, tirer, tourner, accrocher). Sans rien à portée, il sert l'objet en main : ouvrir ou fermer la lanterne, lancer une fusée ou le harpon. Tenue, la touche ouvre la sacoche et ralentit le temps. Prendre la lanterne l'ouvre ; prendre autre chose la ferme.
 
@@ -27,6 +29,7 @@ La pause permet de choisir l'image : 320 × 200, ou les mêmes polygones lissés
 
 - **Les guetteurs** ne voient que la lumière. Lanterne fermée et accroupie, Oriane leur échappe.
 - **Les nuées** n'attaquent que dans le noir.
+- **Les allumettes** sont illimitées, mais mouillées elles ne prennent pas. L'eau éteint la lanterne ; une fois au sec, un appui craque une allumette et la rallume.
 - **Une lanterne accrochée** éclaire toute seule. Le petit crabe la rapporte si on l'oublie.
 - **L'eau** monte quand on tourne une roue, et permet de nager jusqu'aux passages trop hauts. Elle éteint la lanterne d'Oriane.
 - **L'eau garde la lumière** : dès qu'une lumière la touche, tout le bassin s'illumine.
@@ -59,7 +62,7 @@ Tout tient dans `index.html`, sans image ni fichier son. Seules les polices de l
 | Cinématiques | un plan = une fonction du temps |
 | Zone de debug | planche des écrans, saut direct, repères de collision |
 
-**La lumière.** Les couleurs 0 à 7 sont les teintes dans l'ombre, 8 à 15 les mêmes éclairées. Une lumière est un polygone de couleur 16 : il fait passer chaque point de *n* à *n* + 8. Celui de la lanterne est découpé par le relief, d'où les ombres. La grande lampe du phare tourne au même rythme partout (`faisceau(t)`) : on la suit de la chambre, de dehors et de la grève.
+**La lumière.** Les couleurs 0 à 7 sont les teintes dans l'ombre, 8 à 15 les mêmes éclairées. Une lumière est un polygone de couleur 16 : il fait passer chaque point de *n* à *n* + 8. Celui de la lanterne est découpé par le relief, d'où les ombres. La grande lampe du phare a deux feux opposés et tourne au même rythme partout. Dehors, `rayons()` la dessine en perspective : le feu qui s'éloigne file vers son point de fuite sur l'horizon, l'autre passe au-dessus de nous.
 
 **L'eau.** Un bassin est un polygone de couleur 18, qui épouse le fond et remplace chaque teinte par une teinte d'eau.
 
@@ -72,7 +75,7 @@ Insérer un objet dans `SC`, à la place voulue dans l'ordre du jeu :
  T:[[0,120],[90,122],[91,172],[210,172],[211,80],[320,78]],   // relief [x, y], y vers le bas, écran de 320 × 200
  eaux:[{x0:91, x1:211, y0:212, y1:92, src:[150,0]}],          // bassin : vide au départ, plein une fois la roue tournée
  roue:[180,172], croc:[[104,88]],                             // roue et crochet à lanterne
- tip:'Aide affichée après deux échecs.',
+ aide:['lampe','crochet','roue'],                              // l'indice, en images (voir ICONES)
  bg(){ rect(3,0,0,320,200); terrain(this.T,7); tufts(this.T,8,2) },   // décor, peint une fois
  fg(){}}                                                      // avant-plan, repeint à chaque image
 ```
