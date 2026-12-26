@@ -1,0 +1,65 @@
+# La nuit sans mer
+
+Une nuit, la mer se retire et ne revient pas. Oriane, la gardienne du phare, descend sur le fond mis à nu pour sonner la cloche qui la rappelle.
+
+Un jeu d'aventure cinématique original de Rémy DEVODDERE : 21 tableaux, des scènes sans paroles, et tout dessiné en polygones pleins, 16 couleurs par lieu, dans l'esprit des jeux vectoriels du début des années 90.
+
+## Jouer
+
+Ouvrir `index.html` dans un navigateur. Il n'y a rien à installer ni à compiler.
+
+| Action | Clavier | Tactile |
+|---|---|---|
+| Marcher, courir | ← → (ou Q D) | ‹ › |
+| Sauter, grimper | Espace, ↑ (ou Z) | ↑ |
+| S'accroupir, lâcher prise | ↓ (ou S) | ⌄ |
+| Ouvrir ou fermer la lanterne | E | bouton jaune |
+| Utiliser le décor, accrocher la lanterne, lancer une fusée | F, Entrée | bouton rouge |
+| Pause | Échap, P | ⏸ |
+
+Une manette standard est aussi prise en charge. Ce qui peut s'utiliser scintille à l'approche.
+
+La pause permet de choisir l'image : 320 × 200, ou les mêmes polygones lissés en 1280 × 800. La progression est gardée dans le navigateur, tableau par tableau.
+
+## Les règles du monde
+
+- **Les guetteurs** ne voient que la lumière. Lanterne fermée et accroupie, Oriane leur échappe.
+- **Les nuées** n'attaquent que dans le noir.
+- **Une lanterne accrochée** éclaire toute seule. Le petit crabe la rapporte si on l'oublie.
+- **L'eau** monte quand on tourne une roue, et permet de nager jusqu'aux passages trop hauts. Elle éteint la lanterne d'Oriane.
+- **L'eau garde la lumière** : dès qu'une lumière la touche, tout le bassin s'illumine.
+
+## Le code
+
+Tout tient dans `index.html`, sans image ni fichier son. Seules les polices de l'interface viennent de Google Fonts, avec des polices de remplacement hors ligne. Le script est découpé en sections titrées :
+
+| Section | Rôle |
+|---|---|
+| Moteur de polygones | `poly()` est la seule fonction qui écrit dans l'écran, un tableau d'octets (une couleur de 0 à 15 par point) |
+| Fils d'exécution | pièges et scènes sont des générateurs qui avancent d'une image à la fois |
+| Formes | bateaux, rochers, coraux, phare, relief |
+| Tableaux | `SC`, la description des 21 tableaux |
+| Son | musique et bruitages synthétisés avec Web Audio |
+| Oriane, Les guetteurs | déplacements, poses et dessin des personnages |
+| Pièges, eau, lumière | bassins, geysers, fusées, halos |
+| Cinématiques | un plan = une fonction du temps |
+
+**La lumière.** Les couleurs 0 à 7 sont les teintes dans l'ombre, 8 à 15 les mêmes éclairées. Une lumière est un polygone de couleur 16 : il fait passer chaque point de *n* à *n* + 8. Celui de la lanterne est découpé par le relief, d'où les ombres.
+
+**L'eau.** Un bassin est un polygone de couleur 18, qui épouse le fond et remplace chaque teinte par une teinte d'eau.
+
+### Ajouter un tableau
+
+Insérer un objet dans `SC`, à la place voulue dans l'ordre du jeu :
+
+```js
+{nom:'exemple', pal:'fosse',
+ T:[[0,120],[90,122],[91,172],[210,172],[211,80],[320,78]],   // relief [x, y], y vers le bas, écran de 320 × 200
+ eaux:[{x0:91, x1:211, y0:212, y1:92, src:[150,0]}],          // bassin : vide au départ, plein une fois la roue tournée
+ roue:[180,172], croc:[[104,88]],                             // roue et crochet à lanterne
+ tip:'Aide affichée après deux échecs.',
+ bg(){ rect(3,0,0,320,200); terrain(this.T,7); tufts(this.T,8,2) },   // décor, peint une fois
+ fg(){}}                                                      // avant-plan, repeint à chaque image
+```
+
+Champs facultatifs : `sol`, `planks`, `anem`, `crabs`, `swarm`, `gey`, `stal`, `chain`, `ech`, `bal`, `fl`, `vie(t)`, `go()`. Les tableaux existants servent d'exemples.
