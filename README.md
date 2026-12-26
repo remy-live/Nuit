@@ -2,7 +2,7 @@
 
 Une nuit, la mer se retire et ne revient pas. Oriane, la gardienne du phare, descend sur le fond mis à nu pour sonner la cloche qui la rappelle.
 
-Un jeu d'aventure cinématique original de Rémy DEVODDERE : 21 tableaux, des scènes sans paroles, et tout dessiné en polygones pleins, 16 couleurs par lieu, dans l'esprit des jeux vectoriels du début des années 90.
+Un jeu d'aventure cinématique original de Rémy DEVODDERE : 22 tableaux, des scènes sans paroles, et tout dessiné en polygones pleins, 16 couleurs par lieu, dans l'esprit des jeux vectoriels du début des années 90.
 
 ## Jouer
 
@@ -31,6 +31,7 @@ La pause permet de choisir l'image : 320 × 200, ou les mêmes polygones lissés
 - **Les puces de mer** grouillent au sol. Elles fuient la lumière et ne montent sur Oriane que dans le noir.
 - **Les méduses** sont échouées sur le fond ; elles flottent de nouveau quand l'eau revient.
 - **Les allumettes** sont illimitées, mais mouillées elles ne prennent pas. L'eau éteint la lanterne ; une fois au sec, un appui craque une allumette et la rallume.
+- **Le harpon**, trouvé sur le bateau en équilibre, hale les caisses, tire les chaînes de loin et décroche ce qui pend.
 - **Une lanterne accrochée** éclaire toute seule. Le petit crabe la rapporte si on l'oublie.
 - **L'eau** monte quand on tourne une roue, et permet de nager jusqu'aux passages trop hauts. Elle éteint la lanterne d'Oriane.
 - **L'eau garde la lumière** : dès qu'une lumière la touche, tout le bassin s'illumine.
@@ -41,7 +42,7 @@ Pause, puis **Debug**, ou directement `index.html#debug`. La sauvegarde du joueu
 
 - **Tableaux** et **Cinématiques** : une vignette par écran, un appui pour y aller ou la lire.
 - **Remarques** : le crayon, en haut de l'écran, note une remarque avec l'image et la position du moment. La liste est dans la page Debug, avec « Copier le bilan ». Elles sont gardées dans le navigateur, et dans la base de l'artifact quand le jeu est ouvert sur claude.ai.
-- **Essai** : prototypes jouables, hors du jeu. Aujourd'hui, la montée du phare : un escalier déroulé, enroulé sur un cylindre qui tourne, avec la mer qui monte, deux échelles et une grille dont le levier est plus bas ; et le bateau en équilibre : une coque posée sur un rocher, qui penche selon le poids de la caisse, de l'ancre et d'Oriane, avec un harpon pour haler ou décrocher ; et le char à voile : une course au vent, où l'on borde la voile, on se penche pour ne pas piquer du nez, et on prend les rafales pour sauter les crevasses.
+- **Essai** : prototypes jouables, hors du jeu. Aujourd'hui, la montée du phare : un escalier déroulé, enroulé sur un cylindre qui tourne, avec la mer qui monte, deux échelles et une grille dont le levier est plus bas ; et le char à voile : une course au vent, où l'on borde la voile, on se penche pour ne pas piquer du nez, et on prend les rafales pour sauter les crevasses.
 - **Repères** : relief, blocs, zones d'usage, crochets, zones de danger, niveaux d'eau, position et images par seconde.
 - **Invincible** : rien ne tue Oriane.
 - En jeu, `‹ ›` (ou Page précédente et Page suivante) changent de tableau, et R affiche ou masque les repères.
@@ -55,9 +56,10 @@ Tout tient dans `index.html`, sans image ni fichier son. Seules les polices de l
 | Moteur de polygones | `poly()` est la seule fonction qui écrit dans l'écran, un tableau d'octets (une couleur de 0 à 15 par point) |
 | Fils d'exécution | pièges et scènes sont des générateurs qui avancent d'une image à la fois |
 | Formes | bateaux, rochers, coraux, phare, relief |
-| Tableaux | `SC`, la description des 21 tableaux |
+| Tableaux | `SC`, la description des 22 tableaux |
 | Son | musique et bruitages synthétisés avec Web Audio |
 | La sacoche | objets possédés (`objets()`), objet en main (`P.obj`), choix au ralenti |
+| Le harpon | cibles d'un tableau (`cibles()`), lancer, halage, corde |
 | Oriane, Les guetteurs | déplacements, poses et dessin des personnages |
 | Pièges, eau, lumière | bassins, geysers, fusées, halos |
 | Cinématiques | un plan = une fonction du temps |
@@ -81,4 +83,4 @@ Insérer un objet dans `SC`, à la place voulue dans l'ordre du jeu :
  fg(){}}                                                      // avant-plan, repeint à chaque image
 ```
 
-Champs facultatifs : `sol`, `planks`, `anem`, `crabs`, `swarm`, `gey`, `stal`, `chain`, `ech`, `bal`, `fl`, `vie(t)`, `go()`. Les tableaux existants servent d'exemples.
+Champs facultatifs : `sol`, `planks`, `anem`, `crabs`, `swarm`, `gey`, `stal`, `chain`, `ech`, `bal`, `fl`, `cibles()`, `vie(t)`, `go()`. Les tableaux existants servent d'exemples.
