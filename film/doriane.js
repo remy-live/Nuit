@@ -1,0 +1,125 @@
+/* ═════════════ DORIANE, DANS LE FILM ═════════════ la même que dans le jeu : son corps, son visage, ses mains. Le film ne dit que la pose et la lumière. */
+import { T, nocturne, placer, poly, teinte } from './dessin.js';
+const lumiereDuFilm = c => teinte(nocturne(c));
+const avec =
+  f =>
+  (g, ...a) => {
+    const avant = [G, TEINTE];
+    G = g;
+    TEINTE = T.nuit ? lumiereDuFilm : null;
+    f(...a);
+    [G, TEINTE] = avant;
+  };
+export const MODELE = { corps: avec(o => corps(o)), tresse: avec((...a) => tresse(...a)) };
+export const VISAGE = (g, o) => PORTRAIT(g, o);
+/* les mains à plat, les doigts vers le haut, vues du dos */
+const APLAT = {
+  s: 0,
+  doigts: [
+    [[4, 6, 4], [4, 6, 4], 12.7],
+    [[3, 5, 4], [3, 5, 4], 2.4],
+    [[4, 6, 5], [4, 6, 5], -7],
+    [[6, 8, 6], [6, 8, 6], -21],
+  ],
+  pouce: { d: [0.62, 0.78, 0.12], n: [-0.72, 0.42, 0.55], ouvert: [0, 6, 3], serre: [0, 6, 3] },
+};
+/* la même, refermée sur une poignée ou un bord */
+const PRISE_DE_DOS = {
+  s: 1,
+  doigts: [
+    [[50, 62, 34], [50, 62, 34], 7],
+    [[54, 64, 34], [54, 64, 34], 2],
+    [[58, 64, 34], [58, 64, 34], -3],
+    [[62, 64, 36], [62, 64, 36], -9],
+  ],
+  pouce: { d: [0.62, 0.78, 0.3], n: [-0.72, 0.42, 0.55], ouvert: [10, 22, 18], serre: [10, 22, 18] },
+};
+const DOS = M3.ry(Math.PI);
+/* o.serre : elle tient quelque chose */
+export const mainAPlat = (x, y, s, { serre, ...o } = {}) =>
+  uneMain(T.g, {
+    ...(serre ? { cle: 'prise', pose: PRISE_DE_DOS } : { cle: 'a plat', pose: APLAT }),
+    R: DOS,
+    x,
+    y,
+    s,
+    teinte: T.nuit ? c => hexa(nocturne(c)) : null,
+    ...o,
+  });
+/* sa tête des gros plans, vue de n'importe où : posée en (x, y), tournée de a dans l'image */
+export const teteSeule = (x, y, s, a, o) => {
+  const { g } = T;
+  g.save();
+  g.translate(x, y);
+  g.rotate(a);
+  g.scale(s, s);
+  TETE(g, { coiffure: 'natte', vent: 0, t: 0, reg: 0, col: 0, natte: 0, teinte: T.nuit ? c => hexa(nocturne(c)) : null, ...o });
+  g.restore();
+};
+const hexa = c => (typeof c === 'string' ? c : '#' + c.map(v => Math.round(v).toString(16).padStart(2, '0')).join(''));
+/* Doriane de dos, à mi-corps, comme dans l'intro. o.mains : ce qu'elle tient devant elle, peint avant son corps ; o.natte : le chemin de sa tresse ; o.ton : la lumière du tableau ; o.cire : elle a mis son ciré et son suroît */
+export const deDos = (x, y, s, { souffle = 0, t = 0, ton = c => c, mains, natte, cire }) =>
+  placer(x, y, s, 0, () => {
+    const b = souffle * 0.25,
+      p = (c, q, a) => poly(ton(c), q, a),
+      [c1, c2, c3, c4] = cire ? ['#ffd24a', '#d9a02e', '#e8b638', '#b98222'] : ['#4488aa', '#2f6688', '#3a7698', '#28587a'];
+    mains?.();
+    /* du haut de l'épaule au coude ; plus bas, on ne voit que sa taille */
+    for (const [f, clair, sombre] of [
+      [-1, c1, c2],
+      [1, c3, c4],
+    ]) {
+      const P = (...q) => q.map((v, i) => (i % 2 ? v : f * v));
+      p(sombre, P(4.6, -17.6 - b, 7.4, -16.7 - b, 9.8, -14.9 - b, 11, -11.4, 11.3, -5.6, 10.5, 0.6, 8.8, 2.4, 6.6, 1.2, 5.6, -5));
+      p(clair, P(4.6, -17.6 - b, 7.4, -16.7 - b, 9.8, -14.9 - b, 11, -11.4, 9, -10.8, 6.2, -12.2));
+      p(clair, P(11, -11.4, 9, -10.8, 9.3, -4, 8.8, 2.4, 10.5, 0.6, 11.3, -5.6), 0.5);
+    }
+    /* le dos, qui se resserre à la taille ; sa moitié gauche est au clair */
+    const cote = [-7, -16.6 - b, -4, -18.4 - b],
+      flanc = [-6.6, 14, -5.7, 1, -7.2, -9];
+    p(c2, [...cote, 4, -18.4 - b, 7, -16.6 - b, 7.2, -9, 5.7, 1, 6.6, 14, ...flanc]);
+    p(c1, [...cote, -0.4, -18.2 - b, -1.4, -4, -1.8, 14, ...flanc]);
+    if (!cire) {
+      /* les bretelles : elles se rejoignent entre les épaules */
+      p('#e8623f', [-5.1, -17.8 - b, -3.5, -18.5 - b, 0.9, -6.6, -0.9, -6.2]);
+      p('#c24a34', [5.1, -17.8 - b, 3.5, -18.5 - b, -0.9, -6.6, 0.9, -6.2]);
+      p('#d9563a', [-0.95, -6.8, 0.95, -6.8, 0.8, 14, -0.8, 14]);
+      p('#8c6530', [-1.4, -7.6, 1.4, -7.6, 1.2, -5.4, -1.2, -5.4]);
+    } else {
+      /* la couture du ciré, sa ceinture */
+      p(c4, [-0.35, -18 - b, 0.35, -18 - b, 0.3, 14, -0.3, 14], 0.6);
+      p('#7a5418', [-5.9, 0.4, 5.9, 0.4, 5.8, 2.4, -5.8, 2.4]);
+    }
+    /* le col, le cou, les cheveux tirés vers la nuque */
+    p('#cb9077', [-2.6, -17, 2.6, -17, 2.4, -22, -2.4, -22]);
+    p(cire ? '#ff8a63' : '#9cc7d3', [-5, -18, 0, -16.2, 5, -18, 3.8, -20.4, 0, -19.4, -3.8, -20.4]);
+    p(
+      '#130a26',
+      [
+        -5.8, -26, -5.4, -30.6, -3, -33.8, 0.6, -34.6, 4, -33.2, 5.6, -30, 5.6, -25.6, 4.2, -21.8, 1.6, -19.6, -1.8, -19.6, -4.6,
+        -22,
+      ],
+    );
+    p('#241c42', [-4.4, -30, -2.4, -32.8, 0.4, -33.6, -0.8, -27, -2.6, -22.4, -4.6, -25.4]);
+    p('#1b1336', [0.4, -33.6, 3.4, -32.2, 4.2, -27, 1.8, -21.8, -0.8, -27]);
+    if (cire) {
+      /* le suroît : son grand bord descend sur la nuque */
+      p(c4, [-9.4, -26.4, -6.4, -31, 6.4, -31, 9.4, -26.4, 5.4, -23.4, 0, -22.4, -5.4, -23.4]);
+      p(c3, [-9.4, -26.4, -6.4, -31, 1, -31, -0.6, -22.6, -5.4, -23.4]);
+      p(c2, [-6.2, -30.4, -5, -34.8, -1.6, -37, 2.2, -36.8, 5.2, -34.4, 6.2, -30.4, 3, -29.2, -3, -29.2]);
+      p(c1, [-6.2, -30.4, -5, -34.8, -1.6, -37, 0.4, -36.9, -0.8, -29, -3, -29.2]);
+    }
+    /* la natte : au milieu du dos, ou au vent */
+    const w = Math.sin(t * 1.1) * 0.25;
+    MODELE.tresse(
+      T.g,
+      natte || [
+        [-0.2, -21.6],
+        [-0.1, -17],
+        [w * 0.7, -9],
+      ],
+      2.5,
+      1.7,
+      3,
+    );
+  });

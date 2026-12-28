@@ -1,0 +1,193 @@
+/* ── À L'ÉCHELLE ── RG : l'écart entre deux barreaux ── */
+const RG = 6.5;
+
+MOUVEMENTS.echelle = D => {
+  const { m, P } = D;
+
+  D.monterEchelle = e => {
+    D.tourner(e.s || Math.sign(e.x - P.x) || 1);
+    D.lacherPrise();
+    D.accrocher();
+    D.changer('echelle', { e, u: 0, l: 0 });
+    m.sons.push('tissu');
+  };
+  D.descendreEchelle = e => {
+    D.monterEchelle(e);
+    D.poser(P.x, e.y0 + 3);
+  };
+
+  return {
+    ceinture: 1,
+    accroche: 1,
+    prises: 1,
+    action: () => ({ nom: 'lâcher l’échelle', x: P.x, y: P.y - 30, fais: () => D.detacher(0, 0) }),
+    pas({ I, d, dt }) {
+      const q = P.etat;
+      const { e } = q;
+      const v = (I.u ? 1 : 0) - (I.d ? 1 : 0);
+      const dy = v > 0 ? -44 : v < 0 ? 62 : 0;
+      q.u += (Math.abs(dy) * dt) / (RG * 2);
+      const Y = P.y + dy * dt;
+      /* une échelle vue de face : elle y grimpe de dos */
+      const X = lp(P.x, e.face ? e.x : e.x - P.f * 6.3, 0.25);
+      if (Y <= e.y0 + 7 && v > 0) {
+        const s = e.s || P.f;
+        D.hisser({ x: e.x + s * 9, y: e.y0, b: null, h: 12, d: s });
+        return;
+      }
+      if (Y >= e.y1 - 0.5 && v < 0) {
+        D.solide(1);
+        D.poser(X, e.y1 - 0.2);
+        D.changer('libre');
+        return;
+      }
+      if (d && I.up) {
+        D.solide(1);
+        D.changer('libre');
+        D.poser(P.x, P.y, d * 70, -105);
+        P.f = d;
+        P.saute = 1;
+        P.ysol = null;
+        P.air = 0.2;
+        m.sons.push('saut');
+        return;
+      }
+      /* une direction tenue un moment : elle descend de côté */
+      q.l = d && !v ? q.l + dt : 0;
+      if (q.l > 0.28) {
+        D.solide(1);
+        D.changer('libre');
+        D.poser(P.x + d * 2, P.y, d * 30, 0);
+        P.f = d;
+        P.air = 0.15;
+        return;
+      }
+      D.poser(X, Y, 0, 0);
+    },
+    /* une main tient pendant que l'autre monte : elle ne glisse jamais sur le barreau */
+    pose(z) {
+      const { u } = P.etat;
+      const w = x => {
+        x = cycle(x);
+        return x < 0.5 ? lp(1, -1, x * 2) : lp(-1, 1, ease(x * 2 - 1));
+      };
+      const r = 6.5 / 2 / EO;
+      z.hx = -3.4 + Math.sin(u * TAU) * 0.6;
+      z.hy = -25.8;
+      z.ln = 0.05;
+      z.m1 = [8.6, -50 - w(u) * r];
+      z.m2 = [8.2, -50 - w(u + 0.5) * r];
+      z.A = [7.6, -6 - w(u + 0.5) * r, -0.06];
+      z.Q = [7, -6 - w(u) * r, -0.06];
+      z.na = -0.22;
+    },
+  };
+};
+
+/* ── À L'ÉCHELLE COUCHÉE ── suspendue sous les barreaux, une main puis l'autre ; le corps balance dessous ── */
+const SOUS_LA_BARRE = 36.5;
+
+MOUVEMENTS.barre = D => {
+  const { m, P } = D;
+
+  D.prendreBarre = b => {
+    const q = {
+      b,
+      u: 0, // l'avancée des mains
+      v: 0,
+      X: null,
+      v0: null,
+      bal: 0, // le balancement, sa vitesse
+      bv: cl(P.vx / 34, -2.6, 2.6),
+      ex: P.x - cl(P.x, b.x0 - 2, b.x1 + 2), // d'où elle arrive
+      ey: P.y - (b.y + SOUS_LA_BARRE),
+      vy: P.vy,
+      jb: 0, // le retard des jambes
+      jv: 0,
+    };
+    P.lent = 0.35;
+    D.accrocher();
+    D.changer('barre', q);
+    m.sons.push('tissu');
+  };
+
+  return {
+    ceinture: 1,
+    accroche: 1,
+    prises: 1,
+    action: () => ({
+      nom: 'lâcher la barre',
+      x: P.x,
+      y: P.y - 30,
+      fais() {
+        const q = P.etat;
+        D.detacher(q.v + q.bv * 24, 0, -q.bv);
+      },
+    }),
+    pas({ I, d, dt }) {
+      const q = P.etat;
+      const { b } = q;
+      q.v = lp(q.v, P.mt > 0.22 ? d * 36 : 0, 0.14);
+      if (d && P.mt > 0.2) P.f = d;
+      q.ex *= 0.86;
+      /* le poids tombe au bout des bras, comme sur un ressort, puis se calme */
+      q.vy += (-q.ey * 150 - q.vy * 15 + (q.ey < -1 ? GRAV * 0.6 : 0)) * dt;
+      q.ey += q.vy * dt;
+      q.X = (q.X ?? P.x - q.ex) + q.v * dt;
+      const X = q.X + q.ex;
+      q.u += (Math.abs(q.v) * dt) / (RG * 2);
+      q.bv += (-q.bal * 15 - q.bv * 1.5 - (q.v - (q.v0 ?? q.v)) * 0.9) * dt + (q.v0 != null ? -(q.v - q.v0) * 0.012 : 0);
+      q.v0 = q.v;
+      q.bal = cl(q.bal + q.bv * dt, -0.8, 0.8);
+      q.jv += ((q.bal - q.jb) * 70 - q.jv * 7) * dt;
+      q.jb += q.jv * dt;
+      if (I.up || (I.u && (X < b.x0 + 2 || X > b.x1 - 2))) {
+        const r = D.rebord(P.f, 48);
+        if (r && r.h > 4) {
+          D.hisser(r);
+          return;
+        }
+        const e = D.echelleIci(1);
+        if (e) {
+          D.monterEchelle(e);
+          return;
+        }
+      }
+      if ((I.d && P.mt > 0.25) || X < b.x0 - 6 || X > b.x1 + 6) {
+        D.detacher(q.v + q.bv * 24, 0, -q.bv);
+        return;
+      }
+      D.poser(X, b.y + SOUS_LA_BARRE + q.ey, 0, 0);
+    },
+    /* les mains ne quittent pas la barre : c'est le corps qui descend, puis balance dessous */
+    pose(z) {
+      const q = P.etat;
+      const main = x => {
+        x = cycle(x);
+        return x < 0.55 ? lp(1, -1, x / 0.55) : lp(-1, 1, ease((x - 0.55) / 0.45));
+      };
+      const leve = x => {
+        x = cycle(x);
+        return x < 0.55 ? 0 : Math.sin(((x - 0.55) / 0.45) * Math.PI) * 4;
+      };
+      const r = (6.5 / EO) * 0.92;
+      const k = Math.min(1, Math.abs(q.v || 0) / 14);
+      const mh = -(SOUS_LA_BARRE + q.ey) / EO - 1;
+      const ex = (-q.ex * P.f) / EO;
+      z.rot = -q.bal * P.f + Math.sin(q.u * TAU * 2 - 0.6) * 0.1 * k;
+      z.ox = ex;
+      z.oy = mh;
+      z.m1 = [ex + 2.5 + main(q.u) * r * k, mh - leve(q.u) * k];
+      z.m2 = [ex - 2.5 + main(q.u + 0.5) * r * k, mh - leve(q.u + 0.5) * k];
+      z.hx = 0;
+      z.hy = -25;
+      z.ln = 0.02 + cl(-q.ey * 0.012, -0.1, 0.3);
+      const j = Math.sin(q.u * TAU * 2 - 1.4) * 4 * k;
+      const jb = (q.bal - q.jb) * -P.f * 22 + q.bv * P.f * 1.2;
+      const plie = cl(-q.ey * 0.5, 0, 9);
+      z.A = [4 + j + jb, -3 - Math.abs(j) * 0.4 - plie - Math.abs(jb) * 0.2, 0.6];
+      z.Q = [-2.5 - j + jb * 0.8, -4 - plie * 0.7, 0.75];
+      z.na = -0.16 - cl(-q.ey * 0.02, 0, 0.3);
+    },
+  };
+};

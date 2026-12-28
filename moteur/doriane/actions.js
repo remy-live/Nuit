@@ -1,0 +1,393 @@
+/* ═════════════ LA TOUCHE ACTION ═════════════
+   Une seule touche. On essaie les actions dans l'ordre ; la première qui a un sens ici et maintenant gagne.
+   Une action : { nom, x, y (où montrer), fais() }. Accrochée quelque part, c'est le mouvement en cours qui répond. */
+function Actions(D) {
+  const { m, P } = D;
+  const lampe = m.lampe;
+  const { geste } = D;
+  const libreDeLampe = a => a && !a.main && !a.tr && a.b !== lampe;
+  const rien = () => {};
+
+  const versLui = x => {
+    P.f = Math.sign(x - P.x) || P.f;
+  };
+
+  /* ce qu'un niveau met à portée de sa main : une manette, une porte, un poêle. Il dit où, quand, et ce que ça fait. */
+  const user = () => {
+    for (const u of m.usages) {
+      const h = P.y - u.y;
+      if (Math.abs(u.x - P.x) >= (u.r || 12) || h < -4 || h > 46 || (u.quand && !u.quand())) continue;
+      return {
+        nom: u.nom,
+        x: u.x,
+        y: u.y,
+        fais() {
+          if (u.r !== 0) versLui(u.x);
+          geste(u.geste || 'leve', u.duree || 0.7, u.a || 0.5, [u.x, u.y], u.fais);
+        },
+      };
+    }
+  };
+
+  /* ce qu'elle porte */
+  const lancer = c =>
+    P.porte && {
+      nom: P.porte.creux
+        ? 'garder pour verser, un coup pour poser'
+        : P.arme
+          ? 'relâche : elle lance'
+          : 'garder pour lancer, un coup pour poser',
+      x: c.mx,
+      y: c.my,
+      fais() {
+        if (!P.arme && !P.lance) P.arme = { t: 0, k: 0 };
+      },
+    };
+
+  /* ce qui est par terre devant elle */
+  const ramasser = c => {
+    for (const o of m.corps) {
+      if (!o.petit || o.fantome || Math.hypot(o.x - c.mx, o.y - (P.y - 6)) >= 17) continue;
+      if (!P.bas && o.y > P.y - 16 && !o.sub)
+        return { nom: 'baisse-toi (bas), puis action pour ramasser', x: o.x, y: o.y, bas: 1, fais: rien };
+      return {
+        nom: 'ramasser',
+        x: o.x,
+        y: o.y,
+        fais() {
+          P.classe = poids3(o);
+          const l = P.classe === 'lourd';
+          versLui(o.x);
+          geste(l ? 'souleve' : 'ramasse', l ? 0.95 : 0.6, l ? 0.42 : 0.5, [o.x, o.y], () => D.porter(o));
+        },
+      };
+    }
+  };
+  /* accroupie, c'est à ça qu'elle pense d'abord : ce qui est à ses pieds, la lanterne, un bout de corde. Le crabe vient après. */
+  const aSesPieds = c => P.bas && !P.prise && !P.bout && (ramasser(c) || reprendre(c));
+  const cordeASesPieds = c => P.bas && !P.prise && !P.bout && prendreCorde(c);
+
+  const lacher = () => P.prise && { nom: 'lâcher', x: P.prise.b.x, y: P.prise.b.y, fais: D.lacherPrise };
+
+  /* un bout de corde dans la main : le nouer à un anneau, ou le laisser */
+  const nouer = c => {
+    if (!P.bout) return;
+    let best = null;
+    let q = 17;
+    for (const o of m.corps) {
+      if (o.fantome || o.bascule) continue;
+      for (const [u, v] of o.anneaux) {
+        const [x, y] = m.monter(o, u, v);
+        const d = Math.hypot(x - c.mx, y - (P.y - 13));
+        if (d < q) {
+          q = d;
+          best = { o, u, v, x, y };
+        }
+      }
+    }
+    for (const [x, y] of m.sc.anneaux || []) {
+      const d = Math.hypot(x - c.mx, y - c.my);
+      if (d < 24 && d < q + 7) {
+        q = d;
+        best = { fixe: [x, y], x, y };
+      }
+    }
+    if (!best) return { nom: 'lâcher la corde', x: c.mx, y: c.my, fais: D.lacherCorde };
+    return {
+      nom: best.o ? 'nouer la corde' : 'attacher la corde à l’anneau',
+      x: best.x,
+      y: best.y,
+      fais() {
+        const { c, k } = P.bout;
+        geste('noue', 0.8, 0.7, [best.x, best.y], () => {
+          c.att[k === 'fin' ? c.att.length - 1 : 0] = best.o ? { b: best.o, u: best.u, v: best.v } : { fixe: best.fixe };
+          P.bout = null;
+          m.sons.push('noue');
+        });
+      },
+    };
+  };
+
+  /* bas tenu : dénouer */
+  const denouer = c => {
+    if (!c.I.d) return;
+    for (const corde of m.cordes)
+      for (let k = 0; k < corde.att.length; k++) {
+        const a = corde.att[k];
+        if (!libreDeLampe(a)) continue;
+        const [x, y] = m.ancre(a, corde, k);
+        if (Math.hypot(x - c.mx, y - (P.y - 10)) >= 16) continue;
+        return {
+          nom: 'dénouer',
+          x,
+          y,
+          fais() {
+            geste('noue', 0.6, 0.7, [x, y], () => {
+              corde.att[k] = null;
+              a.b?.B.setAwake(true);
+              m.sons.push('noue');
+            });
+          },
+        };
+      }
+  };
+  /* bas tenu : le crabe, dans le sac ou dehors */
+  const crabe = c => {
+    const q = m.crabe;
+    if (!c.I.d || !q || !(q.sac || Math.hypot(q.x - P.x, q.y - P.y) < 34)) return;
+    return {
+      nom: q.sac ? 'sortir le crabe du sac' : 'mettre le crabe dans le sac',
+      x: q.sac ? P.x - P.f * 6 : q.x,
+      y: q.sac ? P.y - 20 : q.y,
+      fais() {
+        geste('sac', 0.6, 0.55, q.sac ? null : [q.x, q.y], () => {
+          if (q.sac) {
+            q.sortir(P);
+            q.mener(1);
+          } else q.entrer(P);
+        });
+      },
+    };
+  };
+
+  const manivelle = () => {
+    for (const t of m.treuils)
+      if (!t.bob && Math.abs(t.mx - P.x) < 13 && Math.abs(P.y - t.my) < 16)
+        return {
+          nom: 'prendre la manivelle',
+          x: t.mx,
+          y: t.my - 18,
+          fais() {
+            P.f = t.cote || -1;
+            D.changer('mani', t);
+          },
+        };
+  };
+
+  /* ── la lanterne ── */
+  const rallumer = () => {
+    if (!P.lampe || lampe.feu) return;
+    for (const t of m.torches)
+      if (t.feu && Math.abs(t.x - P.x) < 24 && Math.abs(t.y - P.y) < 52)
+        return {
+          nom: 'lever la lanterne jusqu’à la flamme',
+          x: t.x,
+          y: t.y,
+          fais() {
+            P.f = Math.sign(t.x - P.x) || 1;
+            geste('leve', 1, 0.6, [t.x, t.y - 2], () => {
+              lampe.feu = 1;
+              lampe.air = 1;
+              m.sons.push('feu');
+            });
+          },
+        };
+  };
+  const accrocher = c => {
+    if (!P.lampe) return;
+    for (const [x, y] of m.crocs)
+      if (Math.abs(x - c.mx) < 13 && P.y - y > 10 && P.y - y < 54)
+        return {
+          nom: 'accrocher la lanterne',
+          x,
+          y,
+          fais() {
+            geste('leve', 0.6, 0.6, [x, y], () => {
+              D.rendreLampe(x, y + 9, 0, 0, true);
+              lampe.croc = [x, y];
+            });
+          },
+        };
+  };
+  const reprendre = c => {
+    if (P.lampe || Math.hypot(lampe.x - c.mx, lampe.y - (P.y - 12)) >= 22) return;
+    const { x, y } = lampe;
+    if (!P.bas && y > P.y - 14 && !lampe.sub)
+      return { nom: 'baisse-toi (bas), puis action pour la lanterne', x, y, bas: 1, fais: rien };
+    return {
+      nom: 'reprendre la lanterne',
+      x,
+      y,
+      fais() {
+        geste(lampe.y > P.y - 14 ? 'ramasse' : 'leve', 0.45, 0.5, [lampe.x, lampe.y], D.prendreLampe);
+      },
+    };
+  };
+  const accrocherCorde = c => {
+    if (!P.lampe) return;
+    const h = m.pres(c.mx, P.y - 22, 11, (q, k) => !q.att[k] && k > 0 && k < q.x.length - 1);
+    if (!h) return;
+    const { c: corde, k } = h;
+    return {
+      nom: 'accrocher la lanterne à la corde',
+      x: corde.x[k],
+      y: corde.y[k],
+      fais() {
+        geste('leve', 0.6, 0.6, [corde.x[k], corde.y[k]], () => {
+          D.rendreLampe(corde.x[k], corde.y[k] + 7);
+          corde.att[k] = { b: lampe, u: 0, v: -7 };
+        });
+      },
+    };
+  };
+  const poserLampe = () =>
+    P.lampe &&
+    P.sol && {
+      nom: 'poser la lanterne',
+      x: P.x + P.f * 10,
+      y: P.y - 4,
+      fais() {
+        const X = P.x + P.f * 9;
+        const h = D.sousPied(X, P.y, 20, 14);
+        const bas = () => h?.y ?? P.y;
+        geste('ramasse', 0.45, 0.5, [X, bas() - 5], () => D.rendreLampe(X, bas() - 6));
+      },
+    };
+
+  /* le bout libre d'une corde, à ses pieds ou à hauteur de main */
+  const prendreCorde = c => {
+    let best = null;
+    let q = 17;
+    for (const corde of m.cordes)
+      for (const fin of [0, 1]) {
+        const i = fin ? corde.x.length - 1 : 0;
+        if (corde.att[i]) continue;
+        const X = P.x + P.f * 5 - corde.x[i];
+        const d = Math.min(Math.hypot(X, corde.y[i] - (P.y - 4)), Math.hypot(X, corde.y[i] - (P.y - 18)));
+        if (d < q) {
+          q = d;
+          best = { corde, k: fin ? 'fin' : 'debut', i };
+        }
+      }
+    if (!best) return;
+    const { corde, k, i } = best;
+    const x = corde.x[i];
+    const y = corde.y[i];
+    if (!P.bas && y > P.y - 9) return { nom: 'baisse-toi (bas), puis action pour la corde', x, y, bas: 1, fais: rien };
+    return {
+      nom: 'prendre la corde',
+      x,
+      y,
+      fais() {
+        geste('ramasse', 0.5, 0.5, [corde.x[i], corde.y[i]], () => {
+          const a = { main: () => [P.x + P.f * 9, P.y - 15], corps: D.b };
+          P.bout = { c: corde, k, a };
+          corde.att[k === 'fin' ? corde.att.length - 1 : 0] = a;
+        });
+      },
+    };
+  };
+
+  const miroir = () => {
+    if (P.bas) return;
+    for (const q of m.miroirs)
+      if (Math.abs(q.x - P.x) < 20 && P.y - q.y > 8 && P.y - q.y < 64)
+        return {
+          nom: 'orienter le miroir',
+          x: q.x,
+          y: q.y,
+          fais() {
+            P.f = Math.sign(q.x - P.x) || 1;
+            D.changer('miroir', q);
+          },
+        };
+  };
+  /* une roue de vanne, un levier : la main s'y pose, et ça s'ouvre ou ça se ferme */
+  const vanne = () => {
+    for (const v of [...m.vantaux, ...m.robinets, ...m.souffles]) {
+      if (!v.prise) continue;
+      const [x, y] = v.prise;
+      if (Math.abs(x - P.x) >= 15 || P.y - y <= 4 || P.y - y >= 44) continue;
+      return {
+        nom: v.brins ? (v.but ? 'arrêter' : 'mettre en marche') : v.but ? 'fermer la vanne' : 'ouvrir la vanne',
+        x,
+        y,
+        fais() {
+          versLui(x);
+          geste('leve', 0.7, 0.45, [x, y], () => {
+            v.but = v.but ? 0 : 1;
+            m.sons.push(['choc', 0.35, 'fer']);
+          });
+        },
+      };
+    }
+  };
+  const creverBallon = () => {
+    const o = m.ballonPres(P.x + P.f * 10, P.y - 18, 11);
+    if (!o || o.petit) return;
+    return {
+      nom: 'crever le ballon',
+      x: o.x,
+      y: o.y,
+      fais() {
+        const d = Math.hypot(o.x - P.x, o.y - P.y + 18) || 1;
+        versLui(o.x);
+        const but = [o.x - ((o.x - P.x) / d) * o.r * 0.8, o.y - ((o.y - P.y + 18) / d) * o.r * 0.8];
+        geste('pousse', 0.42, 0.6, but, () => {
+          if (m.corps.includes(o)) m.crever(o);
+        });
+      },
+    };
+  };
+  /* une pierre d'un vieux mur : elle gratte le joint. Trois coups, et la pierre vient ; si l'eau pousse derrière, un seul suffit, le reste s'use tout seul */
+  const desceller = () => {
+    if (!P.sol) return;
+    const voir = y => m.sonde(P.x, P.y - y, P.x + P.f * 12, P.y - y);
+    const h = (P.bas ? [voir(5), voir(9)] : [voir(15), voir(9), voir(22)]).find(q => q?.b?.mur);
+    if (!h || h.b.mat !== 'pierre') return;
+    const q = h.b;
+    return {
+      nom: 'desceller la pierre',
+      x: h.x,
+      y: h.y,
+      fais() {
+        geste('pousse', 0.42, 0.55, [h.x, h.y], () => q.mur && m.gratter(q, 0.36));
+      },
+    };
+  };
+  const tirer = () => {
+    const devant = y => m.sonde(P.x, P.y - y, P.x + P.f * 11, P.y - y);
+    const h = devant(12) || devant(7);
+    const q = h?.b;
+    if (!q || q.fixe || q.bascule || q.bete || !P.sol || q === P.sol.b) return;
+    return { nom: 'saisir pour tirer', x: h.x, y: h.y, fais: () => D.saisir(h) };
+  };
+
+  const ORDRE = [
+    user,
+    lancer,
+    aSesPieds,
+    lacher,
+    nouer,
+    denouer,
+    cordeASesPieds,
+    crabe,
+    manivelle,
+    rallumer,
+    accrocher,
+    prendreCorde,
+    miroir,
+    vanne,
+    ramasser,
+    creverBallon,
+    reprendre,
+    desceller,
+    tirer,
+    accrocherCorde,
+    poserLampe,
+  ];
+
+  /* ce que fera la touche action, ici et maintenant */
+  P.contexte = I => {
+    const mv = D.mouvement();
+    if (mv.action) return mv.action(I);
+    if (P.attend) return null;
+    const c = { I, mx: P.x + P.f * 8, my: P.y - 17 };
+    for (const essai of ORDRE) {
+      const a = essai(c);
+      if (a) return a;
+    }
+    return null;
+  };
+  D.agir = I => P.contexte(I)?.fais();
+}

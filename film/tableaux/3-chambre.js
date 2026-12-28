@@ -1,0 +1,47 @@
+/* 3. ELLE DORT. On sort du rond de la vitre, et la chambre se découvre. La lampe passe au-dessus d'elle, la mer respire. */
+import { HUBLOT, chambre } from '../chambre.js';
+import { T, TAU, doux, entre, placer } from '../dessin.js';
+import { TABLEAUX, heureDuFilm } from '../film.js';
+import { poisson } from '../objets.js';
+import { azimut } from '../phare.js';
+export const POISSONS = t => [
+  [0, -9 + Math.sin(t * 0.21) * 9, 9, 0.45, Math.cos(t * 0.21) > 0 ? 1 : -1, '#ffb066', '#e0643f'],
+  [2, 3 + Math.sin(t * 0.17 + 2) * 12, 15, 0.32, Math.cos(t * 0.17 + 2) > 0 ? 1 : -1, '#ffb066', '#e0643f'],
+  [5, 12 - Math.sin(t * 0.24 + 1) * 8, 7, 0.34, Math.cos(t * 0.24 + 1) > 0 ? -1 : 1, '#bfe8d8', '#5fb0ad'],
+];
+/* la lampe tourne là-haut : sa lumière passe et repasse sur la trappe */
+export const passage = t => 0.62 + 0.38 * Math.max(0, Math.cos(azimut(t) * 2)) ** 3;
+/* cadrer : le point (x, y) de la chambre au milieu de l'image, z fois plus grand */
+export const cadrer = (x, y, z, f) => placer(T.W / 2 - x * z, 100 - y * z, z, 0, f);
+
+TABLEAUX.push({
+  cle: 'chambre',
+  nom: 'Elle dort',
+  duree: 21,
+  fondu: 2.2, // le temps que met le suivant à le remplacer
+  heure: [0.7, 0.85],
+  dessine(t) {
+    const k = doux(t, 1.5, 16),
+      z = entre(3.3, Math.max(1, T.W / 320), k),
+      large = T.W / 320,
+      h = heureDuFilm(this, t);
+    cadrer(
+      entre(HUBLOT.x, 160 + Math.sin(t * 0.12) * 1.5, k),
+      entre(HUBLOT.y, 100 / Math.max(1, large) + (large > 1 ? 100 - 100 / large : 0), k),
+      z,
+      () =>
+        chambre({
+          t,
+          h,
+          eau: -2.6 + Math.sin(t * 0.55) * 0.9,
+          poissons: POISSONS(t),
+          clair: 1,
+          jour: '#74c9ba',
+          chaud: 0.8,
+          reflets: 1,
+          lampe: passage(t + 30) * 0.95,
+          souffle: Math.sin((t * TAU) / 4.6),
+        }),
+    );
+  },
+});

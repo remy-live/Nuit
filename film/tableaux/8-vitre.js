@@ -1,0 +1,83 @@
+/* 8. À LA VITRE. Elle s'est levée. Derrière le verre, là où il y avait la mer, il n'y a plus que le fond. Son visage flotte dessus : le verre le lui renvoie. */
+import { chambre } from '../chambre.js';
+import { T, TAU, aPart, reposer, dansLOmbre, doux, entre, halo, lumiere, rond } from '../dessin.js';
+import { VISAGE, deDos, mainAPlat } from '../doriane.js';
+import { TABLEAUX, heureDuFilm } from '../film.js';
+import { cadrer } from './3-chambre.js';
+/* elle s'appuie à la vitre. Ses coudes restent contre elle : de dos, l'avant-bras part devant et on n'en voit presque rien. */
+const aLaVitre = (x, y, s, o) =>
+  deDos(x, y, s, {
+    ...o,
+    mains() {
+      for (const [f, y, a] of [
+        [-1, -18.4, -0.1],
+        [1, -21.6, 0.13],
+      ])
+        mainAPlat(f * 9.9, y, 0.47, { tenue: 'chemise', sens: f, a, soleil: [-0.5 * f, 0.62, 0.6] });
+    },
+  });
+TABLEAUX.push({
+  cle: 'vitre',
+  nom: 'À la vitre',
+  duree: 11.5,
+  fondu: 0,
+  heure: [2, 2],
+  dessine(t) {
+    const k = doux(t, -1, 13),
+      z = entre(2.35, 2.95, k),
+      h = heureDuFilm(this, t),
+      cycle = (t * TAU) / 3.8,
+      souffle = Math.sin(cycle),
+      /* elle cherche la mer, à gauche, à droite, puis elle voit le bateau */
+      reg = -2.2 * doux(t, 2.6, 3.2) + 4.6 * doux(t, 4.6, 5.3) - 1 * doux(t, 7, 7.6),
+      cligne = 1 - Math.max(...[2.75, 6.1, 9.4].map(q => doux(t, q, q + 0.07) * (1 - doux(t, q + 0.1, q + 0.24))));
+    const reflet = () => {
+      const v0 = doux(t, 0.6, 3.4);
+      const visage = () =>
+        VISAGE(T.g, {
+          x: 166.6,
+          y: 80.4 - souffle * 0.05,
+          s: 0.132,
+          tete: -0.04 + 0.26 * doux(t, 4.4, 6),
+          corps: -0.04,
+          lever: 0.03 + 0.05 * doux(t, 4.4, 6.4),
+          yeux: cligne * (0.92 + 0.12 * doux(t, 5, 6)),
+          reg,
+          coiffure: 'natte',
+          vent: 0,
+          t: 0,
+        });
+      /* un verre ajoute de la lumière et ne cache presque rien : le reflet est clair, et on voit la nuit au travers */
+      aPart(147, 62, 54, 40, 0.26 * v0, 'source-over', visage);
+      reposer(0.5 * v0, 'screen');
+      /* sa buée, à chaque souffle */
+      const v = Math.max(0, Math.sin(cycle - 1.2)) ** 1.5 * doux(t, 1, 3);
+      for (const [r, q] of [
+        [6.4, 0.1],
+        [4.4, 0.12],
+        [2.6, 0.12],
+      ])
+        rond('#d5e4ea', 167, 85.4, r * 0.8 * (0.7 + 0.3 * v), r * 0.56 * (0.7 + 0.3 * v), q * v, 9, r);
+    };
+    cadrer(178, entre(83, 81, k), z, () => {
+      chambre({
+        t,
+        h,
+        eau: -40,
+        sec: 1,
+        etoiles: 0.95,
+        poissons: [],
+        clair: 0.5,
+        jour: '#8fb4cc',
+        reflets: 0,
+        lampe: 0,
+        nuit: 0.5,
+        braise: 0.7,
+        sansElle: 1,
+        reflet,
+      });
+      dansLOmbre(0.34, () => aLaVitre(181.6, 116 - doux(t, 0, 2.2) * 0.6, 1.16, { t, souffle }));
+    });
+    lumiere(() => halo('#ff7a3d', T.W + 30, 210, 130, 0.2 * (0.9 + 0.1 * Math.sin(t * 5)), 7));
+  },
+});

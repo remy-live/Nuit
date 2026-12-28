@@ -1,0 +1,454 @@
+/* ═════════════ LE SON ═════════════
+   Tout est fabriqué ici : la mer et le vent sont du souffle filtré, la musique des accords très lents dans un grand écho.
+   Comme l'image, le film se lit à partir de son temps : FILM dit, tableau par tableau, combien on entend de chaque chose et ce qui sonne. Le phare, lui, se lit à partir de ce qui s'y passe. */
+import { borne, cloche, doux } from './film/dessin.js';
+import { TABLEAUX } from './film/film.js';
+import { CASSE } from './film/tableaux/4-lampe.js';
+import { ETAGES, PORTE, enJeu } from './phare/decor.js';
+
+const la = n => 440 * Math.pow(2, (n - 69) / 12);
+
+/* ── LA PARTITION DU FILM ── les instants sont ceux du tableau. accords : quand, et quelles notes (ré mineur, qui s'ouvre, se vide avec la mer, revient à peine) ; notes : quand, laquelle, sa force ;
+   le reste : combien on entend de chaque chose, qui monte de a à b et redescend de c à d */
+const FILM = {
+  approche: {
+    accords: [
+      [0, [38, 50, 57, 64, 65]],
+      [9, [34, 50, 53, 60, 65]],
+      [17.5, [41, 48, 57, 60, 67]],
+    ],
+    notes: [
+      [4.6, 81, 0.5],
+      [6.2, 76, 0.35],
+      [10, 77, 0.5],
+      [11.6, 72, 0.3],
+      [16.4, 79, 0.45],
+      [20, 81, 0.5],
+      [21.6, 84, 0.3],
+    ],
+    mer: [0.85, 0, 4, 40, 41],
+    vent: [0.12, 2, 8, 24, 27],
+  },
+  hublot: {
+    accords: [[0, [36, 48, 55, 62, 64]]],
+    notes: [
+      [1.5, 79, 0.4],
+      [5.6, 76, 0.4],
+      [9.4, 74, 0.35],
+    ],
+    mer: [0.85, -4, -1, 3, 10],
+    creux: [0.12, 5, 11, 12, 13],
+  },
+  chambre: {
+    accords: [
+      [-0.8, [38, 50, 57, 60, 65]],
+      [8, [34, 46, 53, 62, 65]],
+      [15, [41, 53, 57, 64, 67]],
+    ],
+    notes: [
+      [3.6, 77, 0.4],
+      [7.4, 81, 0.35],
+      [11, 74, 0.4],
+      [14.6, 72, 0.3],
+      [18, 76, 0.35],
+    ],
+    mer: [0.28, -1, 2, 19, 22],
+    creux: [0.4, -2, 3, 19, 22],
+    lampe: [0.07, 1, 5, 20, 22],
+    feu: [0.3, 5, 12, 20, 22],
+  },
+  lampe: {
+    accords: [
+      [0, [43, 50, 58, 62, 65]],
+      [CASSE, [38, 45]],
+    ],
+    mer: [0.1, 0, 2, 11, 13.5],
+    lampe: [0.5, -1, 2, CASSE - 0.05, CASSE + 0.02],
+  },
+  vide: {
+    accords: [
+      [1.5, [38, 57, 64]],
+      [7.6, [34, 53, 60, 65]],
+    ],
+    gouttes: [3.6, 6.4, 8.2, 10.6],
+    mer: [0.26, 0, 2, 3, 12],
+    creux: [0.55, 1, 4, 7, 12],
+    vent: [0.1, 0, 5, 12, 14],
+    feu: [0.22, 1, 5, 11, 13],
+  },
+  reflux: {
+    accords: [
+      [1, [38, 45, 57, 64]],
+      [10.5, [34, 45, 53, 64]],
+      [18, [31, 50, 57, 62]],
+    ],
+    notes: [
+      [7, 69, 0.4],
+      [12.4, 74, 0.35],
+      [17.4, 76, 0.35],
+      [21, 81, 0.3],
+    ],
+    mer: [0.8, 0, 3, 5, 20],
+    creux: [0.75, 0, 6, 13, 21],
+    vent: [0.34, 8, 18, 22, 25],
+  },
+  yeux: {
+    accords: [
+      [1, [34, 53, 57, 65]],
+      [7.2, [36, 55, 64, 67]],
+    ],
+    notes: [
+      [7.2, 79, 0.5],
+      [9, 76, 0.35],
+      [10.8, 72, 0.3],
+    ],
+    gouttes: [2.6, 5.3],
+    feu: [0.16, 1, 4, 11, 13],
+  },
+  vitre: {
+    accords: [
+      [1, [38, 50, 57, 65, 69]],
+      [8.6, [38, 45, 57, 64]],
+    ],
+    notes: [
+      [3, 77, 0.45],
+      [6.4, 76, 0.4],
+      [9.8, 69, 0.4],
+    ],
+    vent: [0.16, 1, 5, 40, 41],
+    feu: [0.12, 1, 3, 40, 41],
+  },
+};
+const CHOSES = ['mer', 'creux', 'vent', 'lampe', 'feu'];
+/* la partition mise bout à bout, au temps du film */
+let suite = null;
+const derouler = quoi =>
+  TABLEAUX.flatMap(p => (FILM[p.cle][quoi] || []).map(q => (Array.isArray(q) ? [p.debut + q[0], ...q.slice(1)] : [p.debut + q])));
+export const partition = () =>
+  (suite ??= { accords: derouler('accords'), notes: derouler('notes'), gouttes: derouler('gouttes') });
+export const niveauxDuFilm = t => {
+  const N = { nappe: 0.9 * doux(t, 0, 5) };
+  for (const c of CHOSES) {
+    N[c] = 0;
+    for (const p of TABLEAUX) {
+      const q = FILM[p.cle][c];
+      if (q) N[c] = Math.max(N[c], q[0] * cloche(t - p.debut, ...q.slice(1)));
+    }
+  }
+  return N;
+};
+
+/* ── LE PHARE ── un accord par moment de l'histoire ; le feu s'entend de près, le vent en haut */
+const MOMENTS = [
+  [N => N.cine?.cle === 'sortie' || N.fini, [38, 50, 57, 65, 69]],
+  [N => N.P.cire, [36, 48, 55, 62, 64]],
+  [N => N.cine?.cle === 'galerie', [34, 41, 53, 57, 64]],
+  [N => N.e.vu, [34, 46, 53, 60, 65]],
+  [N => N.e.grillee || N.e.essai?.claque, [38, 45]],
+  [N => N.e.essai, [43, 50, 58, 62, 65]],
+  [N => N.m.lampe.feu, [41, 48, 57, 60, 67]],
+  [() => true, [38, 45, 57, 64]],
+];
+const POELE = [enJeu(296, 0)[0], enJeu(0, 154)[1]];
+const niveauxDuPhare = N => {
+  const { P, e, m, cine } = N,
+    haut = P.y < 20 ? 1 : 0,
+    pres = P.y > 110 ? borne(1.15 - Math.hypot(P.x - POELE[0], P.y - POELE[1]) / 150, 0.12, 1) : 0,
+    dehors = cine?.dessine ? 1 : 0;
+  return {
+    mer: 0,
+    creux: 0.1,
+    vent:
+      Math.max(
+        dehors ? 0.34 : 0,
+        haut * 0.24,
+        0.05,
+        Math.abs(m.vent0) * 0.05 * (1 - Math.min(1, Math.abs(P.x - PORTE.x) / 160)),
+      ) * (cine?.main != null ? 0.4 : 1),
+    lampe: e.filament * 0.6,
+    feu: dehors ? 0 : Math.max(0.3 * pres, ...m.corps.map(b => (b.lampe ? 0 : 0.25 * (b.feu || 0)))),
+    nappe: 0.9,
+  };
+};
+
+export const Son = (() => {
+  let ac = null,
+    v = null,
+    dernier = -1,
+    accord = null,
+    muet = false,
+    rose = null,
+    blanc = null;
+
+  function bruit(sec, doux) {
+    const n = Math.round(ac.sampleRate * sec),
+      b = ac.createBuffer(1, n, ac.sampleRate),
+      d = b.getChannelData(0);
+    let p = 0;
+    for (let i = 0; i < n; i++) {
+      const x = Math.random() * 2 - 1;
+      p = doux ? 0.985 * p + 0.1 * x : x;
+      d[i] = p;
+    }
+    /* la fin rejoint le début : la boucle ne s'entend pas */
+    const f = Math.floor(Math.min(ac.sampleRate * 0.5, n / 3));
+    for (let i = 0; i < f; i++) d[i] = d[i] * (i / f) + d[n - f + i] * (1 - i / f);
+    return b;
+  }
+  const souffle = (tampon, type, freq, q, sortie) => {
+    const s = ac.createBufferSource(),
+      f = ac.createBiquadFilter(),
+      g = ac.createGain();
+    s.buffer = tampon;
+    s.loop = true;
+    f.type = type;
+    f.frequency.value = freq;
+    f.Q.value = q;
+    g.gain.value = 0;
+    s.connect(f).connect(g).connect(sortie);
+    s.start();
+    return { f, g };
+  };
+  /* chez, facultatif : un contexte qui calcule le son d'avance, pour les essais */
+  function demarrer(chez) {
+    if (ac) {
+      ac.resume();
+      return;
+    }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!chez && !AC) return;
+    ac = chez || new AC();
+    const maitre = ac.createGain(),
+      doucir = ac.createDynamicsCompressor(),
+      echo = ac.createConvolver(),
+      mouille = ac.createGain();
+    maitre.gain.value = 0;
+    /* rien sous 45 hertz : on ne l'entendrait pas, et ça ferait souffrir les petits haut-parleurs */
+    const grave = ac.createBiquadFilter();
+    grave.type = 'highpass';
+    grave.frequency.value = 45;
+    maitre.connect(grave).connect(doucir).connect(ac.destination);
+    const n = ac.sampleRate * 5,
+      r = ac.createBuffer(2, n, ac.sampleRate);
+    for (const c of [0, 1]) {
+      const d = r.getChannelData(c);
+      for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2.6) * Math.min(1, i / 900);
+    }
+    echo.buffer = r;
+    mouille.gain.value = 0.55;
+    echo.connect(mouille).connect(maitre);
+    rose = bruit(9, 1);
+    blanc = bruit(7, 0);
+    const nap = ac.createGain(),
+      fil = ac.createBiquadFilter();
+    nap.gain.value = 0;
+    fil.type = 'lowpass';
+    fil.frequency.value = 900;
+    nap.connect(fil);
+    fil.connect(maitre);
+    fil.connect(echo);
+    const ronron = ac.createOscillator(),
+      ro = ac.createGain(),
+      rf = ac.createBiquadFilter();
+    ronron.type = 'sawtooth';
+    ronron.frequency.value = 73.4;
+    rf.type = 'lowpass';
+    rf.frequency.value = 260;
+    ro.gain.value = 0;
+    ronron.connect(rf).connect(ro).connect(maitre);
+    ronron.start();
+    v = {
+      maitre,
+      echo,
+      nap,
+      fil,
+      vague: souffle(rose, 'lowpass', 620, 0.4, maitre),
+      ecume: souffle(blanc, 'bandpass', 2300, 0.6, maitre),
+      creux: souffle(rose, 'lowpass', 150, 0.9, maitre),
+      vent: souffle(rose, 'bandpass', 480, 3.2, maitre),
+      feu: souffle(blanc, 'bandpass', 1500, 1.5, maitre),
+      ronron: ro,
+      voix: [],
+    };
+  }
+  /* un accord : chaque note est faite de trois sons presque pareils, qui battent lentement. Il arrive en quatre secondes, et le précédent s'en va en six. */
+  function jouerAccord(L) {
+    if (accord === L) return;
+    accord = L;
+    const t = ac.currentTime;
+    for (const o of v.voix) {
+      o.g.gain.cancelScheduledValues(t);
+      o.g.gain.setTargetAtTime(0, t, 1.9);
+      for (const x of o.s) x.stop(t + 9);
+    }
+    v.voix = L.map((n, i) => {
+      const g = ac.createGain(),
+        s = [];
+      g.gain.value = 0;
+      g.gain.setTargetAtTime((i ? 0.052 : 0.1) / Math.sqrt(L.length / 4), t, 1.5);
+      for (const [k, d] of [
+        ['triangle', -5],
+        ['sine', 0],
+        ['triangle', 6],
+      ]) {
+        const o = ac.createOscillator();
+        o.type = k;
+        o.frequency.value = la(n);
+        o.detune.value = d + (i % 2 ? 2 : -2);
+        o.connect(g);
+        o.start();
+        s.push(o);
+      }
+      g.connect(v.nap);
+      return { g, s };
+    });
+  }
+  function sonner(n, f, dur = 3.4, retard = 0) {
+    const t = ac.currentTime + retard,
+      g = ac.createGain();
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(0.2 * f, t + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0002, t + dur);
+    for (const [k, a] of [
+      [1, 1],
+      [2.001, 0.22],
+      [3.01, 0.06],
+    ]) {
+      const o = ac.createOscillator(),
+        h = ac.createGain();
+      o.frequency.value = la(n) * k;
+      h.gain.value = a;
+      o.connect(h).connect(g);
+      o.start(t);
+      o.stop(t + dur);
+    }
+    g.connect(v.echo);
+    g.connect(v.maitre);
+  }
+  /* les deux gestes de tous les bruits : une hauteur qui glisse, un souffle qui claque. loin : la part qui part dans l'écho */
+  function glisser(type, de, a, dur, force, loin = 0.25, retard = 0) {
+    const t = ac.currentTime + retard,
+      o = ac.createOscillator(),
+      g = ac.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(de, t);
+    o.frequency.exponentialRampToValueAtTime(Math.max(20, a), t + dur);
+    g.gain.setValueAtTime(force, t);
+    g.gain.exponentialRampToValueAtTime(0.0004, t + dur);
+    sortir(o.connect(g), loin);
+    o.start(t);
+    o.stop(t + dur);
+  }
+  function claquer(freq, dur, force, type = 'lowpass', loin = 0.25) {
+    const t = ac.currentTime,
+      s = ac.createBufferSource(),
+      f = ac.createBiquadFilter(),
+      g = ac.createGain();
+    s.buffer = blanc;
+    f.type = type;
+    f.frequency.value = freq;
+    g.gain.setValueAtTime(force, t);
+    g.gain.exponentialRampToValueAtTime(0.0004, t + dur);
+    sortir(s.connect(f).connect(g), loin);
+    s.start(t, Math.random() * 5);
+    s.stop(t + dur);
+  }
+  function sortir(n, loin) {
+    const w = ac.createGain();
+    w.gain.value = loin;
+    n.connect(v.maitre);
+    n.connect(w).connect(v.echo);
+  }
+  const goutte = () => glisser('sine', 620, 1500, 0.16, 0.2, 1);
+  function casser() {
+    claquer(3200, 0.22, 0.3, 'highpass', 0.9);
+    for (const n of [98, 103, 106]) sonner(n, 0.35, 0.9);
+  }
+  /* ce que le moteur dit entendre : un nom, une force, une matière */
+  const BRUITS = {
+    pas: () => claquer(420, 0.09, 0.3, 'lowpass', 0.4),
+    corps() {
+      glisser('sine', 95, 45, 0.2, 0.3);
+      claquer(500, 0.16, 0.3);
+    },
+    saut: () => claquer(1200, 0.07, 0.05),
+    tissu: () => claquer(2200, 0.16, 0.05, 'highpass'),
+    choc(f = 1, mat) {
+      if (mat === 'fer') {
+        glisser('triangle', 420, 300, 0.4 + f * 0.5, 0.14 * f, 0.8);
+        if (f > 0.7) glisser('sine', 70, 38, 0.7, 0.5 * f, 0.8);
+      } else glisser('sine', mat === 'pierre' ? 90 : 150, 50, 0.14, 0.3 * f);
+      claquer(mat === 'pierre' ? 500 : 900, 0.09, 0.25 * f);
+    },
+    casse: casser,
+    feu: () => claquer(1800, 0.4, 0.16),
+    eteint: () => claquer(5000, 0.4, 0.1, 'highpass'),
+    clac: () => glisser('square', 900, 500, 0.03, 0.035),
+    /* la fusée : elle siffle en montant ; le coup arrive après, de loin */
+    fusee() {
+      glisser('sine', 700, 1900, 1.5, 0.05, 1);
+      claquer(2600, 1.3, 0.05, 'bandpass', 1);
+      glisser('sine', 82, 40, 1.4, 0.3, 1, 1.9);
+      sonner(74, 0.5, 5, 2.2);
+    },
+  };
+  const entendre = ([n, ...a]) => ac && !muet && BRUITS[n]?.(...a);
+
+  /* règle toutes les sources à la fois. h : une horloge, pour que rien ne reste fixe */
+  function regler(N, h, marche) {
+    const c = ac.currentTime,
+      vers = (g, x) => g.gain.setTargetAtTime(x, c, 0.12),
+      houle = 0.55 + 0.45 * Math.sin(h * 0.62) * Math.sin(h * 0.21 + 1);
+    v.maitre.gain.setTargetAtTime(marche && !muet ? 0.8 : 0, c, 0.25);
+    vers(v.vague.g, N.mer * 0.56 * (0.45 + 0.55 * houle));
+    vers(v.ecume.g, N.mer * 0.036 * houle ** 2);
+    vers(v.creux.g, N.creux * 1.5 * (0.75 + 0.25 * Math.sin(h * 0.4)));
+    vers(v.vent.g, N.vent * 2 * (0.7 + 0.3 * Math.sin(h * 0.31) * Math.sin(h * 0.83)));
+    v.vent.f.frequency.setTargetAtTime(430 + 150 * Math.sin(h * 0.27) + 60 * Math.sin(h * 0.71), c, 0.3);
+    vers(v.feu.g, N.feu * 0.16 * (0.4 + 1.2 * Math.max(0, Math.sin(h * 13.1) * Math.sin(h * 7.7) * Math.sin(h * 3.3))));
+    vers(v.ronron, N.lampe * 0.1);
+    vers(v.nap, N.nappe);
+    v.fil.frequency.setTargetAtTime(620 + 420 * Math.sin(h * 0.09) ** 2, c, 0.5);
+  }
+  /* le film, à chaque image. t : son temps ; marche : il avance */
+  function film(t, marche) {
+    if (!ac) return;
+    regler(niveauxDuFilm(t), t, marche);
+    /* ce qui sonne : tout ce qu'on a franchi depuis l'image d'avant. Après un saut dans le film, seulement l'accord en cours. */
+    const saut = t < dernier || t - dernier > 0.6,
+      franchi = q => !saut && q > dernier && q <= t,
+      { accords, notes, gouttes } = partition();
+    if (marche) {
+      jouerAccord((accords.findLast(q => q[0] <= t) || accords[0])[1]);
+      for (const [q, n, f] of notes) if (franchi(q)) sonner(n, f);
+      for (const [q] of gouttes) if (franchi(q)) goutte();
+      if (franchi(TABLEAUX.find(p => p.cle === 'lampe').debut + CASSE)) casser();
+    }
+    dernier = t;
+  }
+  /* le phare, à chaque image. N : le niveau ; h : l'heure qu'il est */
+  function phare(N, h, marche) {
+    if (!ac) return;
+    dernier = -1;
+    regler(niveauxDuPhare(N), h, marche);
+    if (marche) {
+      const L = MOMENTS.find(q => q[0](N))[1];
+      /* chaque moment nouveau commence par une note seule */
+      if (accord && accord !== L) sonner(L.at(-1) + 12, 0.35);
+      jouerAccord(L);
+      for (const b of N.bruits) entendre(b);
+    }
+    N.bruits.length = 0;
+  }
+  return {
+    demarrer,
+    film,
+    phare,
+    get muet() {
+      return muet;
+    },
+    set muet(x) {
+      muet = x;
+    },
+  };
+})();
