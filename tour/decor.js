@@ -4,7 +4,7 @@
 import { FOYER, Oeil, ciel, etoiles, mer } from '../film/ciel.js';
 import { T, borne, dans, entre, halo, hasard, lumiere, melange, placer, poly, rond, trait } from '../film/dessin.js';
 import { K, PHARE, PARVIS, Y0 } from '../monde/plan.js';
-import { rayonner } from '../monde/clarte.js';
+import { rayonner, sousLaLune } from '../monde/clarte.js';
 import { NUIT, dansLImage } from '../monde/paysage.js';
 import { viser } from '../monde/vue.js';
 import { AU_VENT, BORD_GALERIE, BARREAUX, GALERIE, LUNE, MANCHES, PAS, SOCLE, cap, mur, ou, rayon } from './plan.js';
@@ -49,7 +49,8 @@ export function cadrer(e, r, P, k) {
   });
 }
 
-/* ── LA LUMIÈRE ── la lune éclaire un côté du phare et laisse l'autre dans le noir ; la lanterne rattrape ce qui est près d'elle */
+/* ── LA LUMIÈRE ── à plat, comme dans le film : le phare n'a qu'une clarté à la fois, un peu plus vive du côté de la lune. La lanterne rattrape ce qui est près d'elle. */
+const clarte = d => 0.24 * Math.max(0, Math.cos((d - LUNE) * RAD));
 let lampe = { d: 0, y: 0, k: 0 };
 const vue = l => (lampe = { d: cap(l.x), y: l.y, k: l.lum });
 const proche = (d, y) => {
@@ -58,10 +59,9 @@ const proche = (d, y) => {
     q = 1 - Math.hypot(u, (y - lampe.y) * 0.9) / 92;
   return q <= 0 ? 0 : (Math.ceil(q * 6) / 6) ** 1.3 * lampe.k;
 };
-/* c : la couleur en plein jour · n : vers où regarde ce pan, en degrés · dessus : il regarde le ciel */
-const ton = (c, n, d, y, dessus = 0) => {
-  const jour = dessus ? 0.62 : Math.round(Math.max(0, Math.cos((n - LUNE) * RAD)) * 8) / 8,
-    nuit = melange(melange(c, '#0a1030', 0.72 - 0.4 * jour), '#7ea0c8', 0.05 + 0.12 * jour),
+/* c : la couleur en plein jour ; d, y : où c'est ; dessus : cela regarde le ciel */
+const ton = (c, d, y, dessus = 0) => {
+  const nuit = sousLaLune(c, dessus ? 0.5 : clarte(V.d)),
     f = proche(d, y);
   return f ? melange(nuit, melange(c, '#ffb765', 0.3), f * 0.85) : nuit;
 };
@@ -72,11 +72,6 @@ const COTES = 20,
   ASSISE = 12.3;
 const BANDES = ['#ff7a4c', '#ffe2c2'];
 const BANDE = 4.2 * K; // la hauteur d'une bande de couleur
-/* la couleur d'un pan du mur, sous la lune. La lanterne, elle, se pose dessus d'un seul rond. */
-const peint = (c, d) => {
-  const j = Math.max(0, Math.cos((d - LUNE) * RAD));
-  return melange(melange(c, '#0a1030', 0.72 - 0.4 * j), '#7ea0c8', 0.05 + 0.12 * j);
-};
 /* un pan courbe, du degré a au degré b, plaqué sur le mur */
 const panneau = (c, a, b, y0, y1, r0 = mur, n = 1, alpha = 1) => {
   const p = [],
@@ -91,31 +86,30 @@ const visible = (r, e) => {
     y1 = Math.min(r.cy + r.vh + 20, e.mer + 10);
   return (a, b) => b > y0 && a < y1;
 };
+/* jusqu'à quel degré on voit le mur, de part et d'autre : là où il fuit */
+const flanc = y => Math.acos(mur(y) / (V.recul + V.r)) / RAD;
 function tour(e, vu, t, l) {
-  const premier = Math.floor((V.d - 100) / LARGE),
-    dernier = Math.ceil((V.d + 100) / LARGE);
-  const pans = [];
-  for (let i = premier; i <= dernier; i++) {
-    const d = (i + 0.5) * LARGE;
-    if (face(d) > -0.12) pans.push([face(d), i, d]);
+  const uni = c => sousLaLune(c, clarte(V.d)),
+    bande = (c, y0, y1) => vu(y1, y0) && panneau(uni(c), V.d - flanc(y0), V.d + flanc(y0), y0, y1, mur, 24);
+  /* le granit, puis un enduit lisse, en larges bandes : une couleur, d'un bord à l'autre */
+  bande('#7c5a72', SOCLE + 0.5 + 16 * ASSISE, SOCLE + 0.5);
+  for (let q = 0, haut = SOCLE; haut > GALERIE; q++) {
+    const y0 = haut;
+    haut = Math.max(GALERIE, SOCLE - (q + 1) * BANDE);
+    bande(BANDES[q % 2], y0, haut);
   }
-  pans.sort((a, b) => a[0] - b[0]);
-  /* le granit, puis la peinture */
-  for (const [, i, d] of pans) {
-    const j = ((i % COTES) + COTES) % COTES;
+  /* ce qui est posé dessus tourne avec lui, et dit qu'on avance */
+  for (let i = Math.floor((V.d - 90) / LARGE); i <= Math.ceil((V.d + 90) / LARGE); i++) {
+    const d = (i + 0.5) * LARGE,
+      j = ((i % COTES) + COTES) % COTES;
+    if (face(d) < 0.12) continue;
+    /* quelques pierres du granit, à peine plus claires */
     for (let q = 0; q < 16; q++) {
-      const y1 = SOCLE + 0.5 + q * ASSISE,
-        y0 = y1 + ASSISE;
-      if (!vu(y1, y0)) continue;
-      panneau(peint(['#7c5a72', '#856279', '#73526a'][Math.floor(hasard(j, q) * 3)], d), i * LARGE, (i + 1) * LARGE, y0, y1);
+      const y1 = SOCLE + 0.5 + q * ASSISE;
+      if (hasard(j, q) < 0.22 && vu(y1, y1 + ASSISE))
+        panneau(uni('#93708a'), i * LARGE + 1, (i + 1) * LARGE - 1, y1 + ASSISE - 1.5, y1 + 1.5, mur, 2, 0.3);
     }
-    /* un enduit lisse : une seule couleur par pan et par bande, et la lune qui tourne autour */
-    for (let q = 0, haut = SOCLE; haut > GALERIE; q++) {
-      const y0 = haut;
-      haut = Math.max(GALERIE, SOCLE - (q + 1) * BANDE);
-      if (vu(haut, y0)) panneau(peint(BANDES[q % 2], d), i * LARGE, (i + 1) * LARGE, y0, haut, mur, 1);
-    }
-    /* par endroits, il s'est écaillé : on voit la pierre dessous */
+    /* par endroits, l'enduit s'est écaillé : on voit la pierre dessous */
     if (hasard(j, 71) < 0.5) {
       const h = Math.round(entre(3, (SOCLE - GALERIE) / 7 - 4, hasard(j, 72)));
       for (let q = 0; q < 3; q++) {
@@ -123,20 +117,20 @@ function tour(e, vu, t, l) {
           a = i * LARGE + 2 + (q % 2) * 3.4;
         if (!vu(y0 - 7, y0)) continue;
         for (let k = 0; k < 2 - (q === 2); k++)
-          panneau(peint('#8a5f72', d), a + k * 6.8, a + k * 6.8 + 6.3, y0 - 0.5, y0 - 6.4, h => mur(h) + 0.2, 1, 0.55);
+          panneau(uni('#8a5f72'), a + k * 6.8, a + k * 6.8 + 6.3, y0 - 0.5, y0 - 6.4, h => mur(h) + 0.2, 1, 0.4);
       }
     }
     /* des coulures de sel et de rouille */
     if (hasard(j, 7) < 0.55) {
       const y = entre(SOCLE - 40, GALERIE + 60, hasard(j, 8)),
-        l = 26 + hasard(j, 9) * 60;
-      if (vu(y, y + l)) panneau(hasard(j, 5) < 0.5 ? '#ffe9d6' : '#3a1420', d - 1.4, d + 0.8, y + l, y, mur, 1, 0.16);
+        h = 26 + hasard(j, 9) * 60;
+      if (vu(y, y + h)) panneau(hasard(j, 5) < 0.5 ? '#ffe9d6' : '#3a1420', d - 1.4, d + 0.8, y + h, y, mur, 1, 0.1);
     }
   }
   /* la lanterne, sur le mur : des ronds de lumière, comme partout dehors */
   if (l.lum > 0.02) {
     const [y0, y1] = [Math.max(GALERIE, l.y - 130), l.y + 130],
-      bord = s => [y0, (y0 + y1) / 2, y1].map(y => pt(V.d + s * 84, mur(y), y));
+      bord = s => [y0, (y0 + y1) / 2, y1].map(y => pt(V.d + s * flanc(y), mur(y), y));
     dans([...bord(-1), ...bord(1).reverse()].flat(), () => rayonner(l, t, 0.78));
   }
   /* le rebord du granit : on y marche */
@@ -153,8 +147,8 @@ function anneau(c, r0, r1, y, epais, vu, de = -90, a = 90) {
   for (let i = 0; i < n; i++) {
     const u = V.d + de + i * pas,
       v = u + pas;
-    poly(ton(c, u, u, y, y > V.y ? 1 : 0), [...pt(u, r0, y), ...pt(v, r0, y), ...pt(v, r1, y), ...pt(u, r1, y)]);
-    if (epais) panneau(ton(c, u + pas / 2, u, y), u, v, y + epais, y, r1);
+    poly(ton(c, u, y, y > V.y ? 1 : 0), [...pt(u, r0, y), ...pt(v, r0, y), ...pt(v, r1, y), ...pt(u, r1, y)]);
+    if (epais) panneau(ton(c, u, y), u, v, y + epais, y, r1);
   }
 }
 /* celles de la carte, et d'autres : dedans, l'escalier tourne aussi */
@@ -169,15 +163,15 @@ function fenetre(d0, y, vu) {
   const d = d0 + 360 * Math.round((V.d - d0) / 360);
   if (face(d) < 0.05 || !vu(y - 26, y + 26)) return;
   const l = r => (r / mur(y) / RAD) * 1;
-  panneau(ton('#54303a', d, d, y), d - l(14), d + l(14), y + 24, y - 24, h => mur(h) + 1.5);
+  panneau(ton('#54303a', d, y), d - l(14), d + l(14), y + 24, y - 24, h => mur(h) + 1.5);
   panneau(melange('#120a24', '#ff9d55', 0.2), d - l(9), d + l(9), y + 19, y - 18, h => mur(h) + 1.6);
   panneau(melange('#120a24', '#ff9d55', 0.34), d - l(9), d - l(2), y + 6, y - 18, h => mur(h) + 1.7);
   for (const [a, b, u, v] of [
     [-1, 1, 19, -18],
     [-9, 9, 1, -1],
   ])
-    panneau(ton('#8d5a48', d, d, y), d + l(a), d + l(b), y + u, y + v, h => mur(h) + 1.8);
-  panneau(ton('#a98299', d, d, y, 1), d - l(16), d + l(16), y + 27, y + 23, h => mur(h) + 5);
+    panneau(ton('#8d5a48', d, y), d + l(a), d + l(b), y + u, y + v, h => mur(h) + 1.8);
+  panneau(ton('#a98299', d, y, 1), d - l(16), d + l(16), y + 27, y + 23, h => mur(h) + 5);
 }
 /* la porte de fer. La mer est derrière elle. */
 function porte(vu) {
@@ -192,13 +186,13 @@ function porte(vu) {
       }
       poly(c, [...pt(d - l(q), mur(PARVIS.y) + e, PARVIS.y), ...p, ...pt(d + l(q), mur(PARVIS.y) + e, PARVIS.y)]);
     };
-  arc(21, 26, ton('#93708a', d, d, 90), 1);
-  arc(14, 26, ton('#96493a', d, d, 90), 1.5);
+  arc(21, 26, ton('#93708a', d, 90), 1);
+  arc(14, 26, ton('#96493a', d, 90), 1.5);
   for (const h of [12, 29])
-    panneau(ton('#5a2a22', d, d, 90), d - l(14), d + l(14), PARVIS.y - h, PARVIS.y - h - 3, () => mur(PARVIS.y - h) + 2);
+    panneau(ton('#5a2a22', d, 90), d - l(14), d + l(14), PARVIS.y - h, PARVIS.y - h - 3, () => mur(PARVIS.y - h) + 2);
   const [x, y] = pt(d, mur(PARVIS.y - 32) + 2, PARVIS.y - 21);
-  rond(ton('#d9a04a', d, d, 80), x, y, 4.4);
-  rond(ton('#7d3a2c', d, d, 80), x, y, 3.2);
+  rond(ton('#d9a04a', d, 80), x, y, 4.4);
+  rond(ton('#7d3a2c', d, 80), x, y, 3.2);
 }
 /* la galerie, le verre de la lanterne, sa coupole */
 function lanterne(vu, t) {
@@ -211,16 +205,16 @@ function lanterne(vu, t) {
   for (let i = -9; i < 9; i++) G.push([Math.abs(i + 0.5), V.d + i * 10]);
   G.sort((a, b) => b[0] - a[0]);
   for (const [, u] of G) {
-    panneau(ton('#4a2c56', u, u, GALERIE), u, u + 10, GALERIE, y1, r);
-    panneau(ton('#2c4a6c', u, u, GALERIE), u + 0.8, u + 9.2, GALERIE - 6, y1 + 6, r + 0.4);
+    panneau(ton('#4a2c56', u, GALERIE), u, u + 10, GALERIE, y1, r);
+    panneau(ton('#2c4a6c', u, GALERIE), u + 0.8, u + 9.2, GALERIE - 6, y1 + 6, r + 0.4);
     if (hasard(Math.round(u / 10), 3) < 0.4) panneau('#9fc6dc', u + 2, u + 4.4, GALERIE - 8, y1 + 8, r + 0.6, 1, 0.12);
   }
   const top = Y0 + PHARE.coupole * K,
     bord = r + 0.4 * K,
     mi = y1 - 1.9 * K;
   for (const [, u] of G) {
-    panneau(ton('#e8623f', u + 5, u, y1), u, u + 10, y1, mi, y => entre(bord, r * 0.7, (y1 - y) / (y1 - mi)));
-    panneau(ton('#d9563a', u + 5, u, y1), u, u + 10, mi, top, y => entre(r * 0.7, 14, (mi - y) / (mi - top)));
+    panneau(ton('#e8623f', u, y1), u, u + 10, y1, mi, y => entre(bord, r * 0.7, (y1 - y) / (y1 - mi)));
+    panneau(ton('#d9563a', u, y1), u, u + 10, mi, top, y => entre(r * 0.7, 14, (mi - y) / (mi - top)));
   }
   trait('#1a0c28', ...pt(V.d, 0, top), 2.6, ...pt(V.d, 0, top - 56), 0.9);
 }
@@ -256,39 +250,25 @@ function dalle([a, b, y0, y1, quoi], sens, L, vu) {
       () => {
         /* ce qui la porte : une équerre jusqu'au mur */
         if (quoi !== 'granit' && quoi !== 'galerie' && i % 3 === 1 && f > -0.4)
-          poly(ton(sombre, m + 90, m, y + 8), [...pt(m, dedans, y + e), ...pt(m, bord - 3, y + e), ...pt(m, dedans, y + e + 22)]);
+          poly(ton(sombre, m, y + 8), [...pt(m, dedans, y + e), ...pt(m, bord - 3, y + e), ...pt(m, dedans, y + e + 22)]);
         if (quoi === 'galerie' && i % 2 === 0)
-          poly(ton('#54303a', m + 90, m, y + 8), [
-            ...pt(m, mur(y), y + e),
-            ...pt(m, bord - 8, y + e),
-            ...pt(m, mur(y + 30), y + e + 30),
-          ]);
+          poly(ton('#54303a', m, y + 8), [...pt(m, mur(y), y + e), ...pt(m, bord - 8, y + e), ...pt(m, mur(y + 30), y + e + 30)]);
         const dessus = y > V.y,
           h = dessus ? y : y + e;
-        poly(ton(dessus ? c : sombre, m, m, y, dessus ? 1 : 0), [
+        poly(ton(dessus ? c : sombre, m, y, dessus ? 1 : 0), [
           ...pt(u, dedans, h),
           ...pt(v, dedans, h),
           ...pt(v, bord, h),
           ...pt(u, bord, h),
         ]);
-        panneau(ton(dessus ? melange(c, sombre, 0.45) : melange(c, sombre, 0.6), m, m, y), u, v, y + e, y, bord);
+        panneau(ton(dessus ? melange(c, sombre, 0.45) : melange(c, sombre, 0.6), m, y), u, v, y + e, y, bord);
         /* le nez de la marche prend la lune */
-        panneau(ton(c, m, m, y, 1), u, v, y + 1, y - 0.2, bord + 0.2);
+        panneau(ton(c, m, y, 1), u, v, y + 1, y - 0.2, bord + 0.2);
         /* les bouts */
         if (i === 0 && face(u) > -0.2 && u > V.d)
-          poly(ton(sombre, u - 90, u, y), [
-            ...pt(u, dedans, y),
-            ...pt(u, bord, y),
-            ...pt(u, bord, y + e),
-            ...pt(u, dedans, y + e),
-          ]);
+          poly(ton(sombre, u, y), [...pt(u, dedans, y), ...pt(u, bord, y), ...pt(u, bord, y + e), ...pt(u, dedans, y + e)]);
         if (i === n - 1 && face(v) > -0.2 && v < V.d)
-          poly(ton(sombre, v + 90, v, y), [
-            ...pt(v, dedans, y),
-            ...pt(v, bord, y),
-            ...pt(v, bord, y + e),
-            ...pt(v, dedans, y + e),
-          ]);
+          poly(ton(sombre, v, y), [...pt(v, dedans, y), ...pt(v, bord, y), ...pt(v, bord, y + e), ...pt(v, dedans, y + e)]);
       },
     ]);
   }
@@ -302,11 +282,11 @@ function echelle([d, y0, y1], sens, L, vu) {
       const l = 4.6 / rayon(d) / RAD,
         r = y => Math.max(mur(y) + 6, rayon(d) - 6);
       for (let y = y1 - 3; y > y0 - 14; y -= 6.5)
-        trait(ton('#a8604a', d, d, y), ...pt(d - l, r(y), y), 0.6, ...pt(d + l, r(y), y), 0.6);
+        trait(ton('#a8604a', d, y), ...pt(d - l, r(y), y), 0.6, ...pt(d + l, r(y), y), 0.6);
       for (const s of [-1, 1])
         for (let y = y1; y > y0 - 16; y -= 16)
           trait(
-            ton('#c07a58', d, d, y),
+            ton('#c07a58', d, y),
             ...pt(d + s * l, r(y), y),
             0.85,
             ...pt(d + s * l, r(y - 16), Math.max(y0 - 16, y - 16)),
@@ -327,7 +307,7 @@ function manche([d, y], sens, L, vu, e, t) {
         v = 0.25 + 0.75 * e.vent,
         [wx, wy] = [v * Math.sin(a), -1.1 * e.vent * Math.max(0, Math.cos(a)) ** 4],
         P = [];
-      trait(ton('#7a6a80', d, d, y), ...pt(d, r, y), 1, ...pt(d, r, h - 3), 0.7);
+      trait(ton('#7a6a80', d, y), ...pt(d, r, y), 1, ...pt(d, r, h - 3), 0.7);
       /* chaque morceau de toile pend, ou suit l'air */
       let [x, z] = [0, h];
       for (let i = 0; i <= 5; i++) {
@@ -344,7 +324,7 @@ function manche([d, y], sens, L, vu, e, t) {
           [u, v1, k] = P[i + 1],
           n = Math.hypot(u - p, v1 - q) || 1,
           [X, Y] = [-(v1 - q) / n, (u - p) / n];
-        poly(ton(i % 2 ? '#ffe2c2' : '#8f2b3c', d, d, h), [
+        poly(ton(i % 2 ? '#ffe2c2' : '#8f2b3c', d, h), [
           p + X * g,
           q + Y * g,
           p - X * g,
@@ -369,7 +349,7 @@ function balustrade(sens, L, vu) {
     L.push([
       f + 0.03,
       () => {
-        const c = ton('#7a5a80', u + 5, u, GALERIE),
+        const c = ton('#7a5a80', u, GALERIE),
           r = BORD_GALERIE - 1;
         trait(c, ...pt(u, r, GALERIE), 0.8, ...pt(u, r, GALERIE - 22), 0.8);
         for (const h of [22, 11]) trait(c, ...pt(u, r, GALERIE - h), 0.8, ...pt(v, r, GALERIE - h), 0.8);
@@ -416,8 +396,8 @@ function roche(sens, e, vu) {
       L.push([
         f - j * 0.01 * sens,
         () => {
-          poly(ton('#7a5a78', u + 4, u, y0, j === 0 ? 1 : 0), [...pt(...A), ...pt(...B), ...pt(...D)]);
-          poly(ton('#6a4a6c', v - 4, v, y0, j === 0 ? 1 : 0), [...pt(...B), ...pt(...C), ...pt(...D)]);
+          poly(ton('#7a5a78', u, y0, j === 0 ? 1 : 0), [...pt(...A), ...pt(...B), ...pt(...D)]);
+          poly(ton('#735474', v, y0, j === 0 ? 1 : 0), [...pt(...B), ...pt(...C), ...pt(...D)]);
         },
       ]);
     }
@@ -565,7 +545,7 @@ export function corde(g, c) {
       const d = cap(c.x[i]);
       if (Math.abs(d - V.d) > 100) return;
       const b = pt(d, rayon(d), c.y[i]);
-      if (a) trait(ton('#c9a76c', V.d, d, c.y[i]), ...a, 1, ...b, 1);
+      if (a) trait(ton('#c9a76c', d, c.y[i]), ...a, 1, ...b, 1);
       a = b;
     }
   });
@@ -585,8 +565,8 @@ export const planche =
           return pt(d + ((u * c * o.w) / 2 - v * s * 2) / r / RAD, q, o.y + (u * s * o.w) / 2 + v * c * 2);
         },
         [r0, r1] = [r - 10, r + 9];
-      poly(ton('#9a6a44', d, d, o.y, 1), [...P(-1, -1, r0), ...P(1, -1, r0), ...P(1, -1, r1), ...P(-1, -1, r1)]);
-      poly(ton('#6d4632', d, d, o.y), [...P(-1, -1, r1), ...P(1, -1, r1), ...P(1, 1, r1), ...P(-1, 1, r1)]);
+      poly(ton('#9a6a44', d, o.y, 1), [...P(-1, -1, r0), ...P(1, -1, r0), ...P(1, -1, r1), ...P(-1, -1, r1)]);
+      poly(ton('#6d4632', d, o.y), [...P(-1, -1, r1), ...P(1, -1, r1), ...P(1, 1, r1), ...P(-1, 1, r1)]);
       /* une fente : on voit qu'elle est usée */
       poly('#1a0c28', [...P(-0.2, -1, r1), ...P(0.05, -1, r1), ...P(-0.1, 0.8, r1)], 0.7);
     });
@@ -595,7 +575,7 @@ const tons = new Map();
 export function teinte(m) {
   return (x, y) => {
     const l = m.lampe,
-      jour = Math.round(4 * Math.max(0, Math.cos((cap(x) - LUNE) * RAD))) / 4,
+      jour = Math.round(16 * clarte(cap(x))) / 8, // 0 à l'ombre, 0.5 sous la lune
       k = Math.round(6 * l.lum * borne(1.15 - Math.hypot(l.x - x, l.y - y) / 95, 0, 1)) / 6,
       cle = jour * 100 + k;
     let f = tons.get(cle);

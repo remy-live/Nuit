@@ -1,17 +1,20 @@
 /* ═════════════ UNE PROMENADE ═════════════
    Un décor où l'on marche, la lanterne à la main, pour voir s'il fait envie. Pas d'énigme, pas de fin : on va, on vient, on recule (C).
-   x : où il est sur la carte, en mètres ; large : sa longueur ; sol(x) : la hauteur du sol sous ses pieds, sans quoi c'est le sable ; choses : ce qui s'y trouve ; plaine : le sable ne commence qu'à cette distance, derrière la ville ; vh : la hauteur du cadre */
+   x : où il est sur la carte, en mètres ; large : sa longueur ; sol(x) : la hauteur du sol sous ses pieds, sans quoi c'est le sable ; choses : ce qui s'y trouve ; plaine : le sable ne commence qu'à cette distance, derrière la ville ; mur : elle marche devant un mur, qui reçoit la lumière ; assise : de combien elle est sous le milieu de l'image ; vh : la hauteur du cadre */
 import { T, borne, halo, lumiere } from '../film/dessin.js';
 import { teinte } from '../descente/decor.js';
+import { rayonner } from '../monde/clarte.js';
 import { lieu } from '../monde/niveau.js';
 import { camera, carteDeLaLanterne, dansLImage, horizon, solDevant } from '../monde/paysage.js';
 import { K, PLAN, enX, enY, relief } from '../monde/plan.js';
 import { viser } from '../monde/vue.js';
 
-export const promenade = ({ nom, mot, x: x0, large, sol, choses, vh = 236, depart = 3, plaine = 0 }) => ({
+export const promenade = ({ nom, mot, x: x0, large, sol, choses, vh = 236, depart = 3, plaine = 0, mur = 0, assise = 0.2 }) => ({
   nom,
   mot,
-  monter() {
+  endroit: `${x0} ${large}`,
+  /* ou : là où elle était, si l'on vient d'une autre version du même endroit */
+  monter(ou = depart) {
     const haut = sol || (x => relief(x, PLAN)),
       p = [],
       pas = sol ? 0.25 : 1;
@@ -23,7 +26,7 @@ export const promenade = ({ nom, mot, x: x0, large, sol, choses, vh = 236, depar
         haut: enY(-haut(x0) + 14),
         bas,
         allure: 1,
-        lampe: [enX(x0 + depart), enY(-haut(x0 + depart)) - 6],
+        lampe: [enX(x0 + ou), enY(-haut(x0 + ou)) - 6],
         gardeLampe: 1,
         rocs: [
           [...p, p.at(-2), bas, p[0], bas],
@@ -31,7 +34,7 @@ export const promenade = ({ nom, mot, x: x0, large, sol, choses, vh = 236, depar
           [enX(x0 + large) + 8, bas, enX(x0 + large) + 8, bas - 1200, p.at(-2) + 40, bas - 1200, p.at(-2) + 40, bas],
         ],
       },
-      N = lieu(sc, enX(x0 + depart), enY(-haut(x0 + depart)) - 1),
+      N = lieu(sc, enX(x0 + ou), enY(-haut(x0 + ou)) - 1),
       { m, P } = N,
       L = choses.slice().sort((a, b) => b.z - a.z),
       [loin, pres] = [L.filter(q => q.z > PLAN), L.filter(q => q.z <= PLAN)],
@@ -58,7 +61,7 @@ export const promenade = ({ nom, mot, x: x0, large, sol, choses, vh = 236, depar
         T.nuit = 0;
         horizon(r, m.t, loin.map(fait), plaine);
         if (!plaine) solDevant(r, m.t);
-        clarteAuSol(r);
+        mur ? rayonner(m.lampe, m.t, 0.8) : clarteAuSol(r);
       },
       roches(g, r) {
         T.g = g;
@@ -75,7 +78,7 @@ export const promenade = ({ nom, mot, x: x0, large, sol, choses, vh = 236, depar
         const w = (vh * r.vw0) / r.vh0;
         viser(r, k, {
           x: P.x + P.f * w * 0.08,
-          y: P.y - vh * 0.2 - 14,
+          y: P.y - vh * assise - 14,
           vh,
           tout: { x: milieu, y: P.y - 250, vh: 760 },
         });
@@ -83,6 +86,7 @@ export const promenade = ({ nom, mot, x: x0, large, sol, choses, vh = 236, depar
     };
     N.essai = 1;
     N.e = {};
+    N.ou = () => borne((P.x - enX(x0)) / K, 0, large);
     N.poser();
     return N;
   },

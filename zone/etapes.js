@@ -46,13 +46,15 @@ const autour = (nom, d) => ({
   },
 });
 
-export const ETAPES = [
+export const AU_PHARE = [
   { nom: 'Le réveil', monter: Phare },
   auPhare('L’entrée du phare', 72, 104, {}),
   auPhare('La lampe, tout en haut', 140, -432, {}),
   auPhare('La galerie', 180, -432, { grillee: 1, ouverte: 1 }),
   auPhare('Le ciré', 90, 200, VUE),
   auPhare('La porte', 96, 104, VUE, 1),
+];
+export const DEHORS = [
   dehors('Le premier pas dehors'),
   dehors('L’échelle et le canot', 560, 270),
   dehors('La grotte', 590, 626),
@@ -62,8 +64,11 @@ export const ETAPES = [
   dehors('La voile', 1118, 1570),
   dehors('La poupe', 1552, 1873),
   dehors('Le fond de la mer', 1600, 2184),
+];
+export const AUTOUR = [
   autour('Autour du phare', 0),
   autour('Autour du phare, plus haut', 410),
   autour('Autour du phare, face au vent', 862),
   autour('Autour du phare, la galerie', 1010),
 ];
+export const ETAPES = [...AU_PHARE, ...DEHORS, ...AUTOUR];

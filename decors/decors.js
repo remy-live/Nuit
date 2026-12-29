@@ -5,4 +5,7 @@ import { epaves } from './epaves.js';
 import { jardin } from './jardin.js';
 import { port } from './port.js';
 import { rues } from './rues.js';
-export const DECORS = [bancs, epaves, algues, jardin, port, rues];
+import { ruesPlat } from './rues-plat.js';
+export const FOND = [bancs, epaves, algues, jardin];
+export const VILLE = [port, rues, ruesPlat];
+export const DECORS = [...FOND, ...VILLE];

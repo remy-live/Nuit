@@ -1,10 +1,12 @@
 /* ═════════════ LA CLARTÉ ═════════════ ce qui éclaire le monde, dehors : la lune, en haut à gauche, un peu vers nous ; et la lanterne, là où elle est. */
-import { T, TAU, entre, poly, rvb, teinte } from '../film/dessin.js';
+import { T, TAU, entre, melange, poly, rvb, teinte } from '../film/dessin.js';
 const FLAMME = [255, 158, 74],
   CHAUD = [1.7, 1.05, 0.4], // une pierre près de la flamme : son rouge monte, son bleu à peine
   PORTEE = 150; // jusqu'où la lanterne éclaire la pierre
 export const LUNE_HAUTE = '#cdb3cb';
 const LUNE = rvb(LUNE_HAUTE);
+/* une couleur peinte à plat, la nuit. k : la part de lune, de 0 (à l'ombre) à 1. Une seule par surface : c'est la règle de tout le jeu. */
+export const sousLaLune = (c, k) => melange(melange(c, '#0a1030', 0.72 - 0.4 * k), '#7ea0c8', 0.05 + 0.12 * k);
 /* ce que la lanterne donne ici : de 0 à 1 */
 export const lueur = (l, x, y, z = 0) =>
   l && l.lum > 0.02 ? l.lum * Math.max(0, 1 - Math.hypot(l.x - x, l.y - y, z) / PORTEE) ** 1.6 : 0;

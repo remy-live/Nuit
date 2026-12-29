@@ -1,99 +1,130 @@
 /* ═════════════ LA ZONE D'ESSAIS ═════════════ (touche T)
-   Hors du jeu : les mers du premier tableau, à comparer en mouvement ; chaque tableau du film et chaque étape du jeu, pour y entrer directement ; et des salles d'énigmes. */
+   Hors du jeu : tout ce qu'on veut comparer ou rejouer sans refaire le chemin, rangé par rubrique et sous-rubrique. La barre du haut passe d'une rubrique à l'autre ;
+   pendant un essai, elle montre ses voisins, et N et B vont au suivant et au précédent. */
 import { T } from '../film/dessin.js';
 import { Film, TABLEAUX } from '../film/film.js';
 import { MER, MERS } from '../film/mers.js';
-import { DECORS } from '../decors/decors.js';
+import { FOND, VILLE } from '../decors/decors.js';
 import { ATTIRANCE, ENIGMES, ENNEMIS, FEU } from './enigmes.js';
-import { ETAPES } from './etapes.js';
+import { AU_PHARE, AUTOUR, DEHORS } from './etapes.js';
 
 const W = 340,
   LARGE = 408,
   HAUT = 240;
-const CLE = 'nuit.mer.2';
-/* la mer choisie, d'une visite à l'autre */
-try {
-  MER.choix = Math.min(MERS.length - 1, Math.max(0, Number(localStorage.getItem(CLE)) || 0));
-} catch {
-  /* la page n'a pas le droit de garder */
-}
-const choisir = i => {
-  MER.choix = i;
+const CLE = 'nuit.mer.2',
+  CLE_RUBRIQUE = 'nuit.rubrique';
+/* ce que la page retient d'une visite à l'autre, si elle en a le droit */
+const lire = cle => {
   try {
-    localStorage.setItem(CLE, i);
+    return Number(localStorage.getItem(cle)) || 0;
+  } catch {
+    return 0;
+  }
+};
+const garder = (cle, v) => {
+  try {
+    localStorage.setItem(cle, v);
   } catch {
     /* tant pis */
   }
 };
+MER.choix = Math.min(MERS.length - 1, Math.max(0, lire(CLE)));
 
-/* aller : { film(tableau), jouer(fabrique, nom) } */
-export function Zone(racine, aller) {
-  const liste = racine.querySelector('.liste'),
-    faites = new Set();
+/* une rubrique, ses sous-rubriques, et ce qu'on y trouve : des lieux où jouer, sauf le film et ses mers. (Le film range ses tableaux au départ : on ne les lit qu'après.) */
+const ranger = () => [
+  {
+    nom: 'Les décors',
+    rayons: [
+      ['Le fond de la mer', FOND],
+      ['La ville', VILLE],
+    ],
+  },
+  {
+    nom: 'Les énigmes',
+    rayons: [
+      ['Pour commencer', ENIGMES],
+      ['L’eau suit la lumière, et les leviers', ATTIRANCE],
+      ['Le feu et la pluie', FEU],
+      ['Les ennemis d’eau', ENNEMIS],
+    ],
+  },
+  {
+    nom: 'Le jeu',
+    rayons: [
+      ['Dans le phare', AU_PHARE],
+      ['La descente', DEHORS],
+      ['Autour du phare', AUTOUR],
+    ],
+  },
+  { nom: 'Le film', rayons: [['Tableau par tableau', TABLEAUX.map((q, i) => ({ nom: `${i + 1}. ${q.nom}`, tableau: i }))]] },
+  { nom: 'La mer', rayons: [['Celle du premier tableau', MERS.map((q, i) => ({ nom: q.nom, mer: i }))]] },
+];
+
+/* aller : { film(tableau), jouer(fabrique) } */
+export function Zone(racine, voisins, aller) {
+  const RUBRIQUES = ranger(),
+    liste = racine.querySelector('.liste'),
+    onglets = racine.querySelector('.rubriques'),
+    faites = new Set(),
+    cartes = new Map(); // ce qu'on a choisi → sa vignette
   let ouverte = false,
-    aPeindre = [], // les images fixes qui manquent encore : une par image
+    ici = Math.min(RUBRIQUES.length - 1, Math.max(0, lire(CLE_RUBRIQUE))),
+    aPeindre = [], // les images fixes qui manquent encore, rubrique par rubrique : une par image
     mers = [],
     rendu = null;
 
-  const carte = (nom, mot, clic) => {
-    const b = document.createElement('button'),
-      c = document.createElement('canvas'),
-      n = document.createElement('span');
+  const choisir = q => {
+    if (q.mer != null) {
+      garder(CLE, (MER.choix = q.mer));
+      aller.film(0);
+    } else if (q.tableau != null) aller.film(q.tableau);
+    else aller.jouer(q);
+  };
+  const faire = (quoi, classe, ...dedans) => {
+    const e = document.createElement(quoi);
+    if (classe) e.className = classe;
+    e.append(...dedans);
+    return e;
+  };
+  function carte(q, r) {
+    const c = faire('canvas'),
+      b = faire('button', '', c, faire('span', '', q.nom));
     c.width = LARGE;
     c.height = HAUT;
-    n.textContent = nom;
-    b.append(c, n);
-    if (mot) {
-      const s = document.createElement('small');
-      s.textContent = mot;
-      b.append(s);
-    }
-    b.addEventListener('click', clic);
-    return { b, c };
-  };
-  const rayon = (titre, cartes) => {
-    const s = document.createElement('section'),
-      h = document.createElement('h2'),
-      d = document.createElement('div');
-    h.textContent = titre;
-    d.className = 'cartes';
-    d.append(...cartes.map(q => q.b));
-    s.append(h, d);
-    liste.append(s);
-    return cartes;
-  };
-
+    if (q.mot) b.append(faire('small', '', q.mot));
+    b.addEventListener('click', () => choisir(q));
+    cartes.set(q, b);
+    if (q.mer != null) mers.push(c);
+    else
+      aPeindre[r].push(() =>
+        q.monter ? photographier(q, c) : Film.peindreUn({ i: q.tableau, t: TABLEAUX[q.tableau].duree * 0.6 }, c, W),
+      );
+    return b;
+  }
+  const vues = [];
   function monter() {
-    mers = rayon(
-      'La mer du premier tableau',
-      MERS.map((q, i) =>
-        carte(q.nom, '', () => {
-          choisir(i);
-          aller.film(0);
-        }),
-      ),
-    );
-    rayon(
-      'Le film',
-      TABLEAUX.map((q, i) => {
-        const k = carte(`${i + 1}. ${q.nom}`, '', () => aller.film(i));
-        aPeindre.push(() => Film.peindreUn({ i, t: q.duree * 0.6 }, k.c, W));
-        return k;
-      }),
-    );
-    const lieux = L =>
-      L.map(q => {
-        const k = carte(q.nom, q.mot, () => aller.jouer(q));
-        q.carte = k.b;
-        aPeindre.push(() => photographier(q, k.c));
-        return k;
-      });
-    rayon('Des décors, pour s’y promener', lieux(DECORS));
-    rayon('Le jeu, étape par étape', lieux(ETAPES));
-    rayon('Des énigmes', lieux(ENIGMES));
-    rayon('L’eau suit la lumière, et les leviers', lieux(ATTIRANCE));
-    rayon('Le feu et la pluie', lieux(FEU));
-    rayon('Les ennemis d’eau', lieux(ENNEMIS));
+    RUBRIQUES.forEach(({ nom, rayons }, r) => {
+      const b = faire('button', '', nom);
+      b.addEventListener('click', () => montrer(r));
+      onglets.append(b);
+      aPeindre[r] = [];
+      const page = faire(
+        'div',
+        '',
+        ...rayons.map(([titre, L]) =>
+          faire('section', '', faire('h2', '', titre), faire('div', 'cartes', ...L.map(q => carte(q, r)))),
+        ),
+      );
+      vues.push(page);
+      liste.append(page);
+    });
+  }
+  function montrer(r) {
+    ici = r;
+    garder(CLE_RUBRIQUE, r);
+    vues.forEach((v, i) => (v.hidden = i !== r));
+    [...onglets.children].forEach((b, i) => b.setAttribute('aria-pressed', i === r));
+    racine.scrollTop = 0;
   }
   /* une étape ou une salle, telle qu'on la trouve en entrant */
   function photographier(q, c) {
@@ -116,17 +147,56 @@ export function Zone(racine, aller) {
   function vivre(m) {
     if (!ouverte) return;
     const choix = MER.choix;
-    for (let k = 0; k < 2; k++) {
-      const i = tour++ % mers.length;
-      MER.choix = i;
-      Film.peindreUn({ i: 0, t: 3 + ((m / 1000) % 14) }, mers[i].c, W);
-    }
+    if (!vues[ici].hidden && vues[ici].contains(mers[0]))
+      for (let k = 0; k < 2; k++) {
+        const i = tour++ % mers.length;
+        MER.choix = i;
+        Film.peindreUn({ i: 0, t: 3 + ((m / 1000) % 14) }, mers[i], W);
+      }
     MER.choix = choix;
-    aPeindre.shift()?.();
+    aPeindre[ici].shift()?.();
     requestAnimationFrame(vivre);
   }
 
+  /* ── pendant un essai ── les voisins de q : ceux de sa rubrique, sous leurs sous-rubriques */
+  const rubriqueDe = q => RUBRIQUES.findIndex(({ rayons }) => rayons.some(([, L]) => L.includes(q)));
+  let montres = -1;
+  const puces = new Map();
+  function entourer(q) {
+    const r = q ? rubriqueDe(q) : -1;
+    voisins.hidden = r < 0;
+    if (r < 0) return;
+    if (r !== montres) {
+      montres = r;
+      puces.clear();
+      voisins.replaceChildren(
+        ...RUBRIQUES[r].rayons.map(([titre, L]) =>
+          faire(
+            'div',
+            'rayon',
+            faire('small', '', titre),
+            ...L.map(v => {
+              const b = faire('button', '', v.nom);
+              b.addEventListener('click', () => choisir(v));
+              puces.set(v, b);
+              return b;
+            }),
+          ),
+        ),
+      );
+    }
+    for (const [v, b] of puces) b.setAttribute('aria-pressed', v === q);
+    const b = puces.get(q);
+    voisins.scrollLeft = b.offsetLeft + b.offsetWidth / 2 - voisins.clientWidth / 2;
+  }
+
   return {
+    entourer,
+    /* le suivant (1) ou le précédent (−1), dans la même rubrique */
+    voisin(q, sens) {
+      const L = RUBRIQUES[rubriqueDe(q)].rayons.flatMap(([, l]) => l);
+      choisir(L[(L.indexOf(q) + sens + L.length) % L.length]);
+    },
     get ouverte() {
       return ouverte;
     },
@@ -135,14 +205,17 @@ export function Zone(racine, aller) {
       ouverte = oui;
       racine.hidden = !oui;
       if (!oui) return;
-      if (!mers.length) monter();
-      mers.forEach((q, i) => q.b.setAttribute('aria-pressed', i === MER.choix));
+      if (!vues.length) {
+        monter();
+        montrer(ici);
+      }
+      for (const [q, b] of cartes) if (q.mer != null) b.setAttribute('aria-pressed', q.mer === MER.choix);
       requestAnimationFrame(vivre);
     },
     /* le fanal est allumé */
     faite(q) {
       faites.add(q);
-      q.carte?.classList.add('faite');
+      cartes.get(q)?.classList.add('faite');
     },
   };
 }
