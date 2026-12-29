@@ -1,10 +1,10 @@
 /* ═════════════ LE PLAN ═════════════
-   Un seul monde, une seule carte. Le film compte en mètres, avec zéro à la surface de l'ancienne mer ; le jeu compte en pixels, les pieds de Doriane sur le sol de sa chambre à 200.
+   Un seul monde, une seule carte. Le film compte en mètres, depuis le pied du phare ; le jeu compte en pixels, les pieds de Doriane sur le sol de sa chambre à 200.
    Une seule règle passe de l'un à l'autre. Le phare, la montagne et le fond de la mer ne sont donc posés qu'une fois : de près ou de loin, c'est la même chose qu'on voit. */
 export const K = 23.5, // pixels par mètre
   AXE = 6, // le milieu du phare, dans le film
   X0 = 122.7, // et dans le jeu
-  Y0 = 273; // la mer d'hier
+  Y0 = 273; // le zéro du film
 export const PLAN = 118; // à quelle distance du large est le plan où marche Doriane (le z du film)
 export const enX = x => X0 + (x - AXE) * K;
 export const enY = v => Y0 + v * K; // v descend
@@ -28,6 +28,8 @@ export const PHARE = {
     [-1.15, -26.2],
   ],
 };
+/* L'ANCIENNE MER ── en mètres au-dessus du zéro du film : elle venait au milieu du hublot. Le palier était à deux mètres de l'eau, l'escalier y descendait, la roche était dessous. */
+export const MER = -PHARE.hublot[1];
 export const PORTE = { x: 118, y: 104, r: 14 }; // la même, sur la carte du jeu
 /* la demi-largeur du phare à cette hauteur */
 export const demiPhare = v => {

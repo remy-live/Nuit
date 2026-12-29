@@ -1,6 +1,6 @@
 /* ═════════════ LE PHARE, VU DU LARGE ═════════════
    Il se tient en (x, z), sa roche au ras de l'eau. Tout est en mètres ; la perspective fait le reste. */
-import { BORD, PARVIS, PHARE, demiPhare, versLePhare } from '../monde/plan.js';
+import { BORD, MER, PARVIS, PHARE, demiPhare, versLePhare } from '../monde/plan.js';
 import { T, TAU, borne, eclat, entre, halo, hasard, lumiere, melange, placer, poly, rond, rvb, trait } from './dessin.js';
 const FEU = -(PHARE.verre[1] + PHARE.tour[2]) / 2; // la hauteur de la lampe
 
@@ -68,11 +68,13 @@ const PALIER = versLePhare([PARVIS.x0, PARVIS.y, PARVIS.x1, PARVIS.y, PARVIS.x1,
   ESCALIER = versLePhare([PARVIS.x1, PARVIS.y, BORD[0], BORD[1], 438, 233, 334, 196, 262, 178, 250, 178, 250, PARVIS.y + 12]);
 const MARCHES = 16,
   marche = i => [entre(ESCALIER[0], ESCALIER[2], i / MARCHES), entre(ESCALIER[1], ESCALIER[3], i / MARCHES)];
-/* o : { t, allume 0..1, h (l'heure), nuit 0..1, hublot 0..1, bas : jusqu'où la roche descend sous l'eau } */
+/* tant que la mer est là, son pied est dessous : l'eau vient au milieu du hublot */
+export const DANS_LA_MER = -MER;
+/* o : { pied : à quelle hauteur est le zéro du phare, t, allume 0..1, h (l'heure), nuit 0..1, hublot 0..1, bas : jusqu'où la roche descend sous l'eau } */
 export function phare(oe, x, z, o) {
   const s = oe.S(z),
     X = oe.X(x, z),
-    Y = oe.Y(0, z),
+    Y = oe.Y(o.pied || 0, z),
     n = o.nuit || 0,
     voile = borne((z - oe.z) / 900, 0, 0.55),
     ton = (c, k = 1) => melange(melange(c, '#0a1128', n * 0.62 * k), o.h.ciel[5], voile),
@@ -80,25 +82,53 @@ export function phare(oe, x, z, o) {
   placer(X, Y, s, 0, () => {
     /* la roche où il est bâti */
     if (!o.sansRoche) rocheDuPhare((c, p) => P(o.roche ? o.roche(c) : c, p), o.bas);
-    /* le soubassement de granit, où est sa chambre ; dessus, l'entrée */
+    /* le soubassement de granit, où est sa chambre ; dessus, l'entrée. Cinq assises, des blocs de deux mètres : de loin comme de près, ce sont les mêmes. */
     const [B, C, D] = PHARE.socle,
-      N = PHARE.pied;
-    P('#7c5a72', [-B, N, -C, D, C, D, B, N]);
-    P('#5a3e5c', [1.6, D, C, D, B, N, 1.9, N]);
-    P('#93708a', [-C - 0.15, D + 1.4, -C, D, C, D, C + 0.15, D + 1.4]);
-    if (s > 1.4)
-      for (let i = 0; i < 4; i++) {
-        const y = -3.9 - i * 1.25;
-        trait(ton('#4d3450'), -demiPhare(y), y, 0.05, demiPhare(y), y, 0.05);
-        for (let k = 0; k < 6; k++) {
-          const u = -5.4 + k * 2 + (i % 2) * 0.9;
-          if (Math.abs(u - 0.2) > 1.5 && u < 5.8) trait(ton('#4d3450'), u, y, 0.05, u, y + 1.2, 0.05);
-        }
-      }
-    /* le hublot, au ras de la marée haute */
-    const [hx, hy] = PHARE.hublot,
+      N = PHARE.pied,
+      [hx, hy] = PHARE.hublot,
       feu = o.hublot ?? 1;
-    rond(ton('#3a2436'), hx, hy, 1.25);
+    P('#3c2745', [-B, N, -C, D, C, D, B, N]);
+    const assise = (N - D) / 5,
+      e = 0.035;
+    for (let i = 0; i < 5; i++) {
+      const y0 = D + i * assise,
+        y1 = y0 + assise,
+        d1 = demiPhare(y1);
+      for (let u = -7 + (i % 2) * 1; u < d1; u += 2) {
+        const a = Math.max(u, -d1),
+          b = Math.min(u + 2, d1);
+        if (b - a < 0.15) continue;
+        const g = (x, y) => Math.max(-demiPhare(y), Math.min(demiPhare(y), x)),
+          /* le mur est rond : clair à gauche, où reste le jour, sombre à droite */
+          l = Math.max(0, Math.cos(Math.asin(borne((a + b) / 2 / d1, -1, 1)) + 0.75)),
+          c = melange('#4a3150', '#93687f', l * (0.86 + 0.2 * hasard(Math.round(u * 3), i + 40)));
+        P(c, [g(a + e, y0 + e), y0 + e, g(b - e, y0 + e), y0 + e, g(b - e, y1 - e), y1 - e, g(a + e, y1 - e), y1 - e]);
+        /* l'arête du haut prend la lumière */
+        if (s > 4 && b - a > 0.6)
+          P(melange(c, '#ffd9b0', 0.15), [
+            g(a + e, y0 + e),
+            y0 + e,
+            g(b - e, y0 + e),
+            y0 + e,
+            g(b - 0.16, y0 + 0.12),
+            y0 + 0.12,
+            g(a + 0.13, y0 + 0.12),
+            y0 + 0.12,
+          ]);
+      }
+    }
+    P('#a07a92', [-C - 0.15, D + 0.24, -C, D, C, D, C + 0.15, D + 0.24]);
+    /* le hublot, dans son arc de pierre. L'ancienne mer lui venait à mi-hauteur. */
+    rond(ton('#3a2436'), hx, hy, 1.66);
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * TAU,
+        b = ((i + 1) / 16) * TAU - 0.035,
+        p = [];
+      for (let k = 0; k <= 2; k++) p.push(hx + Math.cos(entre(a, b, k / 2)) * 1.2, hy + Math.sin(entre(a, b, k / 2)) * 1.2);
+      for (let k = 2; k >= 0; k--) p.push(hx + Math.cos(entre(a, b, k / 2)) * 1.6, hy + Math.sin(entre(a, b, k / 2)) * 1.6);
+      P(melange('#54385a', '#ab7e94', (0.5 - 0.5 * Math.sin((a + b) / 2 + 0.9)) * 0.85 + hasard(i, 12) * 0.12), p);
+    }
+    rond(ton('#241430'), hx, hy, 1.1);
     rond(melange(ton('#8a5a34'), '#ffb765', feu * 0.5), hx, hy, 1.02);
     rond(melange('#1b2a3c', '#ff9d55', feu), hx, hy, 0.8);
     rond(melange('#1b2a3c', '#ffc97e', feu), hx - 0.15, hy + 0.15, 0.45, 0.45, 0.8);
@@ -211,7 +241,7 @@ export function phare(oe, x, z, o) {
 export function lueurDuPhare(oe, x, z, o) {
   const l = o.allume ?? 1;
   if (l <= 0) return;
-  const y = FEU,
+  const y = FEU + (o.pied || 0),
     a = azimut(o.t),
     X = oe.X(x, z),
     Y = oe.Y(y, z),

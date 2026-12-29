@@ -1,8 +1,9 @@
 /* 1. ON ARRIVE PAR LA MER. Un seul mouvement, au ras des vagues : l'horizon, puis un point de lumière, puis le phare. */
-import { Oeil, ciel, etoiles, houle, mer, nuages } from '../ciel.js';
+import { Oeil, ciel, etoiles, houle, nuages } from '../ciel.js';
 import { T, doux, entre, halo, lumiere } from '../dessin.js';
 import { TABLEAUX, heureDuFilm, noir } from '../film.js';
-import { lueurDuPhare, phare, voilier } from '../phare.js';
+import { MER, MERS } from '../mers.js';
+import { DANS_LA_MER, lueurDuPhare, phare, voilier } from '../phare.js';
 TABLEAUX.push({
   cle: 'approche',
   nom: 'La mer',
@@ -28,14 +29,14 @@ TABLEAUX.push({
     /* le soleil est passé dessous ; il reste sa lueur */
     const sx = W * 0.24;
     lumiere(() => halo('#ff9a5c', sx, oe.hz + 2, 74, 0.5 * (1 - doux(t, 10, 30) * 0.7), 7, 0.42));
-    const feu = { t, h, nuit: doux(t, 6, 30) * 0.42, allume: 1 };
+    const feu = { pied: DANS_LA_MER, t, h, nuit: doux(t, 6, 30) * 0.42, allume: 1 };
     const bateaux = [
       [-120, 420, 1, 0.9],
       [150, 520, 1.1, 0.7],
       [-46, 250, 0.9, 1],
       [240, 700, 1, 0.6],
     ];
-    mer(oe, h, t, {
+    MERS[this.mer ?? MER.choix].mer(oe, h, t, {
       force: 1,
       chemins: [
         [sx, 1 - doux(t, 12, 30) * 0.6],

@@ -331,6 +331,21 @@ function dormeuse(o) {
     };
   /* le creux de l'oreiller, puis sa tête, celle des gros plans */
   P('#b9d3cc', 6, -5, 14, -8.4, 27, -7, 31, -1, 8, -1);
+  /* sa natte passe sous la nuque, glisse de l'oreiller et pend au bord du lit */
+  const w = Math.sin(o.t * 0.8) * 0.35;
+  MODELE.tresse(
+    T.g,
+    [
+      [x0 + 21, haut - 4.4],
+      [x0 + 22.4, haut - 0.4],
+      [x0 + 23.2, haut + 4.6],
+      [x0 + 23.1 + w * 0.5, haut + 10],
+      [x0 + 22.7 + w, haut + 15.4],
+    ],
+    2.2,
+    1.5,
+    5,
+  );
   teteSeule(x0 + 19.4, haut - 8.6, 0.134, -1.46, { tete: 0.26, corps: 0.1, lever: 0.05, yeux: 0 });
   /* la chemise, à l'épaule */
   P('#2f6688', 27, -2, 28.4, -12.4 - b * 0.6, 34, -17.6 - b, 42, -17 - b, 42, 0, 29, 0);
@@ -420,21 +435,6 @@ function dormeuse(o) {
     -0.7,
   );
   P('#cb9077', 29.2, -1, 29.1, -2.6, 26, -1.9, 23, -1, 26.4, -0.7);
-  /* sa natte sort de derrière l'oreille, suit la nuque, passe l'épaule et retombe sur le drap */
-  const w = Math.sin(o.t * 0.9) * 0.2;
-  MODELE.tresse(
-    T.g,
-    [
-      [x0 + 20.6, haut - 15.4],
-      [x0 + 26.4, haut - 15.6 - b * 0.3],
-      [x0 + 32.4, haut - 16.4 - b * 0.9],
-      [x0 + 37.4, haut - 12.6 - b * 0.7],
-      [x0 + 39.4, haut - 6.6 + w],
-    ],
-    2.2,
-    1.5,
-    5,
-  );
 }
 /* le lit, dans l'axe de la vitre, à sa taille */
 export const LIT = { x0: 124, x1: 233, haut: 141 };

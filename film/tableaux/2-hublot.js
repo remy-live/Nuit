@@ -1,8 +1,10 @@
-/* 2. CONTRE LA PIERRE. Le pied du phare, la vitre ronde, une lumière dedans. On avance jusqu'à toucher le verre. */
+/* 2. CONTRE LA PIERRE. Le même phare, de tout près : la mer lui vient au milieu du hublot, et il y a une lumière dedans. On avance jusqu'à toucher le verre. */
+import { MER, PHARE, demiPhare } from '../../monde/plan.js';
+import { ciel, nuages } from '../ciel.js';
 import { T, TAU, borne, dans, doux, eclat, entre, halo, hasard, lumiere, melange, placer, poly, rect, rond } from '../dessin.js';
 import { TABLEAUX, heureDuFilm } from '../film.js';
 import { anneau, cire, echelle, poele } from '../objets.js';
-import { azimut } from '../phare.js';
+import { azimut, phare } from '../phare.js';
 import { passage } from './3-chambre.js';
 TABLEAUX.push({
   cle: 'hublot',
@@ -23,71 +25,52 @@ TABLEAUX.push({
         Y + 1.6 + Math.sin(t * 0.8 + u * 0.016) * 2.4 + Math.sin(t * 1.27 - u * 0.034) * 1.2 + Math.sin(u * 0.09 + t * 1.6) * 0.5;
     const passe =
       Math.max(0, Math.cos(azimut(t + 30) * 2 + 0.6)) ** 6; /* le faisceau, là-haut, éclaire l'embrun et le haut du mur */
+    /* un mètre, dans ce tableau ; le phare est posé pour que son hublot tombe au milieu de l'image */
+    const M = R / 0.8,
+      [hx, hy] = PHARE.hublot,
+      ici = { S: () => M, X: () => X - hx * M, Y: () => Y - hy * M, z: 0 };
+    /* le ciel et le large ne grossissent pas quand on avance */
+    const loin = Y + 1.6 * z;
+    ciel(h, loin, t);
+    nuages(h, loin, t, 0.8);
+    rect(h.loin, -20, loin, W + 40, 200);
+    rect(melange(h.loin, h.pres, 0.5), -20, loin + 9 * z, W + 40, 200);
     placer(X, Y, z, 0, () =>
       placer(-X, -Y, 1, 0, () => {
-        /* le mur, rond : clair à gauche où reste le soir, sombre à droite */
-        const n = 26;
-        rect('#2c1a3c', -20, -40, W + 40, 300);
-        for (let j = -2; j < 12; j++) {
-          const y = -6 + j * 17,
-            dec = (Math.abs(j) % 2) * 0.5;
-          for (let i = -1; i < n; i++) {
-            const a = -1.45 + ((i + dec) / n) * 2.9,
-              b = -1.45 + ((i + 1 + dec) / n) * 2.9,
-              x0 = W / 2 + Math.sin(a) * W * 0.62,
-              x1 = W / 2 + Math.sin(b) * W * 0.62,
-              l = Math.max(0, Math.cos((a + b) / 2 + 0.75)),
-              c = melange(
-                melange('#33203f', '#8d5f76', l * (0.8 + hasard(i, j) * 0.25)),
-                '#ffcf96',
-                passe * 0.16 * borne(1 - y / 130, 0, 1),
-              );
-            poly(c, [
-              x0 + 0.5,
-              y + 0.5,
-              x1 - 0.5,
-              y + 0.5 + hasard(i, j) * 0.5,
-              x1 - 0.6,
-              y + 16.2,
-              x0 + 0.6,
-              y + 16.4 - hasard(j, i) * 0.5,
+        phare(ici, 0, 0, { h, t, nuit: 0.1, allume: 1, hublot: 1 });
+        lumiere(() => poly('#ffcf96', [X - 90, Y - 72, X + 90, Y - 72, X + 100, Y - 20, X - 100, Y - 20], 0.12 * passe));
+        /* la ligne des marées, sur le mur : la pierre noire, les algues, les coquilles */
+        const MUR = [-1, 1].flatMap(s => {
+          const p = [
+            X - hx * M + s * demiPhare(PHARE.pied) * M,
+            Y - (hy - PHARE.pied) * M,
+            X - hx * M + s * demiPhare(-8.9) * M,
+            Y - (hy + 8.9) * M,
+          ];
+          return s < 0 ? p : [p[2], p[3], p[0], p[1]];
+        });
+        dans(MUR, () => {
+          const ma = [];
+          for (let i = 0; i <= 40; i++) ma.push(-20 + (i / 40) * (W + 40), Y - 13 + Math.sin(i * 1.9) * 1.4 + hasard(i, 5) * 2);
+          poly('#1f1530', [...ma, W + 20, 260, -20, 260], 0.62);
+          for (let i = 0; i < 70; i++) {
+            const u = hasard(i, 61) * W,
+              v = Y - 9 + hasard(i, 62) * 26,
+              s = 0.6 + hasard(i, 63) * 1.1;
+            if (Math.hypot(u - X, v - Y) < R + 16) continue;
+            poly(hasard(i, 64) < 0.5 ? '#b89aa0' : '#8a7288', [
+              u - s,
+              v + s * 0.7,
+              u - s * 0.4,
+              v - s * 0.6,
+              u + s * 0.4,
+              v - s * 0.6,
+              u + s,
+              v + s * 0.7,
             ]);
-            if (hasard(i, j + 40) < 0.4)
-              poly(melange(c, '#ffd9b0', 0.16), [x0 + 1.2, y + 1, x1 - 1.6, y + 1.1, x1 - 3, y + 2.6, x0 + 2.4, y + 2.5]);
           }
-        }
-        /* la ligne des marées : la pierre noire, les algues, les coquilles */
-        const ma = [];
-        for (let i = 0; i <= 40; i++) ma.push(-20 + (i / 40) * (W + 40), Y - 13 + Math.sin(i * 1.9) * 1.4 + hasard(i, 5) * 2);
-        poly('#1f1530', [...ma, W + 20, 260, -20, 260], 0.62);
-        for (let i = 0; i < 70; i++) {
-          const u = hasard(i, 61) * W,
-            v = Y - 9 + hasard(i, 62) * 26,
-            s = 0.6 + hasard(i, 63) * 1.1;
-          if (Math.hypot(u - X, v - Y) < R + 8) continue;
-          poly(hasard(i, 64) < 0.5 ? '#b89aa0' : '#8a7288', [
-            u - s,
-            v + s * 0.7,
-            u - s * 0.4,
-            v - s * 0.6,
-            u + s * 0.4,
-            v - s * 0.6,
-            u + s,
-            v + s * 0.7,
-          ]);
-        }
-        /* l'arc de pierre et l'anneau de bronze */
-        for (let i = 0; i < 18; i++) {
-          const a = (i / 18) * TAU,
-            b = ((i + 1) / 18) * TAU - 0.03,
-            p = [];
-          for (let e = 0; e <= 2; e++)
-            p.push(X + Math.cos(entre(a, b, e / 2)) * (R + 3.5), Y + Math.sin(entre(a, b, e / 2)) * (R + 3.5));
-          for (let e = 2; e >= 0; e--)
-            p.push(X + Math.cos(entre(a, b, e / 2)) * (R + 10), Y + Math.sin(entre(a, b, e / 2)) * (R + 10));
-          poly(melange('#3c2748', '#a4748a', (0.5 - 0.5 * Math.sin(a + 0.9)) * 0.8 + hasard(i, 12) * 0.15), p);
-        }
-        rond('#170d24', X, Y, R + 3.8);
+        });
+        rond('#170d24', X, Y, R + 5.4);
         anneau(a => melange('#4a2e30', '#e0a659', Math.max(0, Math.sin(a - 2.4) * 0.5 + 0.5) ** 1.3), X, Y, R - 0.05, R + 3, 90);
         for (let i = 0; i < 16; i++) {
           const a = (i / 16) * TAU + 0.196;

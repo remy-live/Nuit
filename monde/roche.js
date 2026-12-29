@@ -5,7 +5,7 @@ import { T, TAU, borne, dans, entre, hasard, melange, poly, rvb } from '../film/
 import { CONTOUR, PANS, algues, roche, tonDeLaRoche } from '../film/tableaux/6-reflux.js';
 import { rocheDuPhare } from '../film/phare.js';
 import { NUIT } from './paysage.js';
-import { BAS, ECUEIL, K, LARGEUR, MASSIF, X0, Y0, duPhare, sable } from './plan.js';
+import { BAS, ECUEIL, K, LARGEUR, MASSIF, MER, X0, Y0, duPhare, enY, sable } from './plan.js';
 
 const C = 34, // la taille d'une maille
   ton = tonDeLaRoche(NUIT, 1),
@@ -189,7 +189,7 @@ function tranche(r, l) {
 /* ce que la mer a laissé, accroché aux arêtes : des moules, des étoiles, des algues. Au-dessus de l'ancienne mer, rien. */
 function restes(r, l, t) {
   for (const a of ARETES) {
-    if (hors(r, a, 40) || a.y < Y0 + 20) continue;
+    if (hors(r, a, 40) || a.y < enY(-MER) + 10) continue;
     const n = Math.floor(a.d / 11);
     for (let q = 0; q < n; q++) {
       const h = hasard(a.i * 31 + q, 7),

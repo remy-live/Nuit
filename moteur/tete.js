@@ -3,13 +3,13 @@
 const TETE_DESSIN = {
   P: [
     [5, 58, 18],
-    [5, 50, 41],
+    [5, 50, 42.5],
     [24, 56, 6],
     [26, 47, 34],
     [38, 30, 28.4],
     [47, 30, -4],
     [4.5, 20, 55.8],
-    [5.5, 13, 55.3],
+    [5.5, 13, 54.2],
     [15, 20, 53.7],
     [27, 19, 46.9],
     [36, 14, 33.5],
@@ -18,7 +18,7 @@ const TETE_DESSIN = {
     [40, 0, 29.2],
     [36.4, -14, 35.5],
     [48, 8, -10],
-    [3, 7, 55.6],
+    [3, 7, 54],
     [8.5, 2, 42.6],
     [15, 9.3, 46],
     [22, 9.8, 45.7],
@@ -41,28 +41,28 @@ const TETE_DESSIN = {
     [5.5, -37.6, 55.1],
     [1, -39.5, 53.5],
     [17, -38, 44.6],
-    [4.2, -43, 51.8],
+    [4.2, -43, 52.6],
     [10, -43, 49.2],
-    [3.8, -47.5, 50.8],
+    [3.8, -47.5, 52.4],
     [25.5, -33, 38.3],
     [19, -42, 34.3],
-    [3, -52, 47],
+    [3, -52, 48.4],
     [9, -48.8, 43.5],
     [18, -45, 31],
-    [33, -27, 9],
+    [33, -30, 5],
     [42, -13, -9],
     [0, -56, 12],
     [16, -51, 5],
     [20, -42, -14],
-    [15, -38, -42],
+    [15, -38, -33],
     [0, -76, 7],
     [11, -76, 2],
     [16.5, -75, -15],
-    [13, -72, -38],
+    [13, -72, -33],
     [0, -99, 9],
     [26, -98, 3],
     [56, -101, -22],
-    [38, -92, -50],
+    [38, -92, -44],
   ],
   peau: [
     0, 1, 3, 0, 3, 2, 2, 3, 4, 2, 4, 5, 1, 6, 3, 6, 8, 3, 3, 8, 9, 3, 9, 4, 4, 9, 10, 6, 7, 8, 6, 16, 7, 7, 16, 17, 16, 23, 17,
@@ -97,7 +97,7 @@ const TETE_DESSIN = {
 /* Ce qui se règle dans son visage, de -1 à 1. Zéro partout : le visage relevé sur l'intro. Le film, le jeu et le portrait lisent les mêmes réglages. */
 const FIGURE = {
   /* comment elle se tient : son angle dans le jeu (0 de face, 1.57 de profil), la taille de sa tête sur son corps, la profondeur de son crâne derrière, et celle de son visage devant */
-  tour: 1.1,
+  tour: 1.3,
   taille: 0,
   crane: 0,
   relief: 0,
@@ -433,6 +433,35 @@ const TETE_DE = F => {
       ],
     ),
   ];
+  /* l'oreille, à mi-tête, à la hauteur du nez : z, y, et de combien elle s'écarte. Les cheveux passent sur le haut. */
+  const OREILLE = {
+    P: [
+      [-8, -4, 52],
+      [1, -7, 47],
+      [-2, 6, 48.5],
+      [-9, 10, 51],
+      [-17, 6, 52],
+      [-19, -3, 52.4],
+      [-14, -13, 50.8],
+      [-8, -22, 48.5],
+      [-1, -20.5, 46],
+    ],
+    creux: [
+      [-3, 1, 50.5],
+      [-9, 5, 52.6],
+      [-13.5, -1, 53.2],
+      [-10, -9, 52.4],
+      [-4, -11, 50.4],
+    ],
+  };
+  const eventail = n => Array.from({ length: n - 2 }, (_, i) => [0, i + 1, i + 2]);
+  for (const s of [-1, 1]) {
+    const sur = L => L.map(([z, y, x]) => [s * x, y, z]);
+    TRAITS.push(
+      { mat: s < 0 ? 'peauA' : 'peauB', P: sur(OREILLE.P), T: [...eventail(9), [0, 8, 1]] },
+      { mat: s < 0 ? 'pli' : 'coteB2', P: sur(OREILLE.creux), T: eventail(5) },
+    );
+  }
   /* du rose aux joues, et des taches de rousseur : posés sur la peau, un pan franc de chaque côté */
   const pastille = (mat, [cx, cy], rx, ry, n, rangs) => {
     const sur = (x, y) => [x, y, relief(x, y) + 0.7],
@@ -478,7 +507,7 @@ const TETE_DE = F => {
     return [x, b + y - e / 2, h + y + e / 2];
   });
   const sourcil = (s, leve) => {
-    const f = k => SOURCIL.map(q => [s * q[0], q[k] + leve * (1.3 - q[0] * 0.04), relief(s * q[0], q[k]) + 1.5]);
+    const f = k => SOURCIL.map(q => [s * q[0], q[k] + leve * (1.3 - q[0] * 0.04), relief(s * q[0], q[k]) + 1.3]);
     return bande(f(1), f(2));
   };
   /* le trait de la paupière, sur son bord : il descend avec elle. Et l'ombre qu'elle fait sur l'œil. */

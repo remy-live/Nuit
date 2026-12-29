@@ -70,15 +70,30 @@ function limb(c, x, y, w, u, v, z) {
 }
 /* son pantalon de toile bleue : la jambe, et le pli qui prend la lumière */
 const TOILE = ['#2a3860', '#43588e'];
-/* la natte : deux brins qui passent l'un sur l'autre, chacun son tour, le long d'un chemin ; de la largeur e0 à la largeur e1, en n tours.
-   Le chemin va jusqu'au bout des cheveux : la pointe, sous le lien, est comprise dedans. En haut, elle ne commence pas d'un coup : les cheveux de la nuque se resserrent en une mèche lisse, et les brins en sortent. o.nuque : de combien cette mèche remonte sous les cheveux. */
-function tresse(chemin, e0, e1, n, lit = 1, lien = lit ? '#e8623f' : '#8a3b30', { nuque = 2.4 } = {}) {
+/* LA NATTE ── trois mèches qui passent l'une sur l'autre, autour d'un tuyau un peu aplati. Une maille vient de l'envers, fait le tour du bord et descend jusqu'au milieu de la face. De dos, on voit des chevrons ; de côté, des mèches couchées, l'une sur l'autre. La même natte sert au jeu, au film et au portrait (coiffures.js).
+   Autour d'elle, on compte en demi-tours : 0, le milieu de sa face ; 1, celui de l'envers. Une maille dépasse un peu le milieu : elle passe sur la précédente. */
+const NATTE = {
+  large: 1.15,
+  epaisse: 0.82,
+  debut: -0.2,
+  /* à quelle hauteur est la maille, à cet endroit du tour ; sa demi-épaisseur, de la pointe (0) à l'autre (1) */
+  milieu: a => 0.12 + (0.5 - a) * 1.24,
+  demi: t => 0.62 * Math.sqrt(Math.max(0, 1 - (2 * t - 1) ** 2 * 0.9)),
+};
+/* le long d'un chemin, de la largeur e0 à la largeur e1, en n tours. tour : de quel côté on la voit (0 : sa face, π/2 : son flanc).
+   Le chemin va jusqu'au bout des cheveux : la pointe, sous le lien, est comprise dedans. En haut, elle ne commence pas d'un coup : les cheveux de la nuque se resserrent en une mèche lisse, et les brins en sortent. nuque : de combien cette mèche remonte sous les cheveux. */
+function tresse(chemin, e0, e1, n, lit = 1, lien = lit ? '#e8623f' : '#8a3b30', { nuque = 2.4, tour = 0 } = {}) {
   const L = [0];
   for (let i = 1; i < chemin.length; i++)
     L.push(L[i - 1] + Math.hypot(chemin[i][0] - chemin[i - 1][0], chemin[i][1] - chemin[i - 1][1]));
   const POINTE = 2.3,
     l = (L[L.length - 1] * n) / (n + POINTE),
     pas = l / n,
+    ct = Math.cos(tour),
+    st = Math.sin(tour),
+    /* vue d'ici, sa demi-largeur, et le milieu de ce qu'on en voit */
+    W = Math.hypot(NATTE.large * ct, NATTE.epaisse * st),
+    vu = -Math.atan2(NATTE.large * st, NATTE.epaisse * ct),
     /* un point de la natte : u le long, v en travers (-1 à 1), d un peu plus bas */
     P = (u, v, d = 0) => {
       const m = u * l;
@@ -92,40 +107,59 @@ function tresse(chemin, e0, e1, n, lit = 1, lien = lit ? '#e8623f' : '#8a3b30', 
         e = lp(e0, e1, u) * lp(0.6, 1, cl(u * 4, 0, 1)) * v;
       return [lp(p[0], q[0], k) - y * e + x * d * pas, lp(p[1], q[1], k) + x * e + y * d * pas];
     },
-    [clair, sombre] = lit ? ['#2f2a55', '#211a40'] : ['#141a38', '#0f1530'];
+    /* la maille du côté c, entre a0 et a1, telle qu'on la voit : une feuille, pointue aux deux bouts. k : son épaisseur ; g : de combien elle déborde */
+    maille = (u, c, a0, a1, k, g) => {
+      const ou = a => Math.sin(c * a * Math.PI) * NATTE.large * ct + Math.cos(c * a * Math.PI) * NATTE.epaisse * st,
+        sens = Math.sign(ou(a1) - ou(a0)) * g,
+        haut = [],
+        bas = [];
+      for (const t of [0.14, 0.42, 0.72, 0.94]) {
+        const a = lp(a0, a1, t),
+          h = NATTE.demi(t) * k;
+        haut.push(...P(u, ou(a) + sens * (2 * t - 1), NATTE.milieu(a) - h));
+        bas.unshift(...P(u, ou(a) + sens * (2 * t - 1), NATTE.milieu(a) + h));
+      }
+      return [...P(u, ou(a0) - sens, NATTE.milieu(a0)), ...haut, ...P(u, ou(a1) + sens, NATTE.milieu(a1)), ...bas];
+    },
+    [clair, sombre] = lit ? ['#2f2a55', '#211a40'] : ['#141a38', '#0f1530'],
+    corps = [];
+  for (const s of [-1, 1])
+    for (let i = 0; i <= 6; i++) {
+      const u = (s < 0 ? i : 6 - i) / 6;
+      corps.push(...P(u, s * W * 0.92));
+    }
+  poly(0, corps);
   for (let i = 0; i < n * 2; i++) {
     const u = i / (n * 2),
-      c = i % 2 ? 1 : -1;
-    poly(0, [
-      ...P(u, c * 1.08, -0.35),
-      ...P(u, c * 1.2, 0.2),
-      ...P(u, c * 0.95, 0.62),
-      ...P(u, -c * 0.4, 1.12),
-      ...P(u, -c * 0.62, 0.5),
-      ...P(u, 0, -0.35),
-    ]);
-    poly(c < 0 ? clair : sombre, [
-      ...P(u, c * 0.86, -0.12),
-      ...P(u, c * 0.98, 0.2),
-      ...P(u, c * 0.72, 0.42),
-      ...P(u, -c * 0.18, 0.82),
-      ...P(u, -c * 0.2, 0.5),
-      ...P(u, c * 0.24, 0.12),
-    ]);
+      c = i % 2 ? 1 : -1,
+      /* ce qu'on en voit, d'ici */
+      [x, y] = [vu - Math.PI / 2, vu + Math.PI / 2].map(b => (c * b) / Math.PI).sort((p, q) => p - q);
+    for (const k of [0, 2, -2]) {
+      const p = Math.max(NATTE.debut, x + k),
+        q = Math.min(1, y + k);
+      if (q - p < 0.24) continue;
+      poly(0, maille(u, c, p, q, 1.1, 0.15));
+      poly(c < 0 ? clair : sombre, maille(u, c, p, q, 0.66, -0.1));
+    }
   }
   /* la mèche de la nuque : elle sort des cheveux, et passe sur le premier croisement */
   const N = -nuque / l;
   poly(0, [
-    ...P(N, -1.5),
-    ...P(N, 1.5),
-    ...P(0, 1.35),
-    ...P(0.09, 1.2),
-    ...P(0.2, 0.45),
-    ...P(0.23, -0.25),
-    ...P(0.12, -1.05),
-    ...P(0, -1.3),
+    ...P(N, -W * 0.7),
+    ...P(N, W * 0.7),
+    ...P(N * 0.4, W * 1.25),
+    ...P(0.06, W * 1.2),
+    ...P(0.17, W * 0.5),
+    ...P(0.21, -W * 0.1),
+    ...P(0.12, -W * 0.9),
+    ...P(0.02, -W * 1.25),
+    ...P(N * 0.5, -W * 1.2),
   ]);
-  poly(clair, [...P(N * 0.35, -0.6), ...P(0.02, -0.2), ...P(0.15, 0.05), ...P(0.1, -0.6), ...P(0.02, -0.85)], 0.7);
+  poly(
+    clair,
+    [...P(N * 0.5, -W * 0.5), ...P(0.02, -W * 0.1), ...P(0.13, W * 0.06), ...P(0.09, -W * 0.5), ...P(0.01, -W * 0.8)],
+    0.7,
+  );
   poly(0, [...P(1, -0.95), ...P(1, 0.95), ...P(1, 0.5, 1.5), ...P(1, -0.1, POINTE), ...P(1, -0.6, 1.4)]);
   poly(lien, [...P(1, -1.05, -0.2), ...P(1, 1.05, -0.2), ...P(1, 1, 0.25), ...P(1, -1, 0.25)]);
 }
@@ -455,14 +489,14 @@ function corps(o) {
       nc = Math.cos(n * 0.85),
       ns = Math.sin(n * 0.85),
       q = uneTete.echelle() / 0.125,
-      a = [H[0] - (4.2 * nc + 5.5 * ns) * q, H[1] + (5.5 * nc - 4.2 * ns) * q],
+      a = [H[0] - (3.8 * nc + 5.2 * ns) * q, H[1] + (5.2 * nc - 3.8 * ns) * q],
       r = -pan * (libres ? 0.65 : 0.4),
       w = Math.sin(t * 2.3) * 0.6,
       K = o.couche,
       b = K ? [a[0] - cL * 0 - sL * 8, a[1] + cL * 8 - 1] : [a[0] - 2.2 - r * 0.5 + w * 0.5, a[1] + 8 - Math.abs(r) * 0.35],
       c = K ? [b[0] - sL * 7, b[1] + cL * 7] : [b[0] - 1 - r * 0.8 + w, b[1] + 8.5 - Math.abs(r) * 0.5];
     if (libres) cheveuxLibres(a, b, c, lit);
-    else tresse(o.natte ? [a, ...o.natte] : [a, b, c], 2.6, 1.5, 5, lit);
+    else tresse(o.natte ? [a, ...o.natte] : [a, b, c], 2.6, 1.5, 5, lit, undefined, { tour: Math.PI / 2 });
     /* sa natte sort de dessous le suroît */
     if (cire && chap) at(H[0], H[1], 1, n * 0.85, () => uneTete.recouvrir(sienne));
   }
@@ -615,6 +649,8 @@ function demiTour(o, f) {
         1.5,
         5,
         lit,
+        undefined,
+        { tour: Math.PI / 2 + f },
       );
     }
   });
@@ -722,8 +758,8 @@ function demiTour(o, f) {
   L.sort((a, b) => a[0] - b[0]);
   for (const [, fn] of L) fn();
 }
-/* de dos, face à l'échelle : une main, un pied, puis les autres. u : où elle en est ; chaque main tient son barreau pendant que l'autre monte */
-function deDos({ u, lit = 1, cire = 1, sac = 0, t = 0 }) {
+/* de dos, face à l'échelle : une main, un pied, puis les autres. u : où elle en est ; chaque main tient son barreau pendant que l'autre monte. main : où est la main qui porte quelque chose ; ce bras-là ne grimpe pas. */
+function deDos({ u, main, lit = 1, cire = 1, sac = 0, t = 0 }) {
   const CHEMISE = chemise(lit),
     J = cire ? (lit ? 14 : 6) : CHEMISE[0],
     j = cire ? (lit ? 6 : 0) : CHEMISE[1],
@@ -756,7 +792,10 @@ function deDos({ u, lit = 1, cire = 1, sac = 0, t = 0 }) {
     });
   }
   for (const k of [-1, 1]) {
-    const g = plie(hx + k * 5.6, ye + 2.4, k * 7.4, -53 - barreau(k > 0 ? u : u + 0.5), 19, k),
+    const g =
+        main && main[0] * k > 0
+          ? ik(hx + k * 5.6, ye + 2.4, main[0], main[1], 9.6, 9.4, k)
+          : plie(hx + k * 5.6, ye + 2.4, k * 7.4, -53 - barreau(k > 0 ? u : u + 0.5), 19, k),
       c = k < 0 ? J : j;
     limb(c, hx + k * 5.6, ye + 2.4, 3.4, g[0], g[1], 3);
     limb(c, g[0], g[1], 3, lp(g[0], g[2], 0.84), lp(g[1], g[3], 0.84), 2.6);
@@ -888,7 +927,8 @@ function dessineOriane(P, m) {
     cire = P.cire ?? 1,
     t = P.t;
   if (P.mode === 'echelle' && P.etat.e.face) {
-    at(P.x, P.y, EO, 0, () => deDos({ u: P.etat.u, lit, cire, sac, t }));
+    const main = P.porte && [(P.main[0] - P.x) / EO, (P.main[1] - P.y) / EO];
+    at(P.x, P.y, EO, 0, () => deDos({ u: P.etat.u, main, lit, cire, sac, t }));
     return;
   }
   const [hx, hy, ln, na, A, Q, m1, m2, rot, ox, oy] = P.Z;

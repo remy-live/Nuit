@@ -2,7 +2,7 @@
       ce qu'on prenait pour un écueil est une montagne, avec un phare au sommet. */
 import { Oeil, ciel, etoiles, houle, mer, nuages } from '../ciel.js';
 import { T, borne, dans, doux, entre, halo, hasard, lumiere, melange, placer, poly, rond, trait } from '../dessin.js';
-import { AXE, EPAVE, PLAN, PROFIL, relief, versLePhare } from '../../monde/plan.js';
+import { AXE, EPAVE, MER, PLAN, PROFIL, relief, versLePhare } from '../../monde/plan.js';
 import { TABLEAUX, heureDuFilm } from '../film.js';
 import { phare, voilier } from '../phare.js';
 export const ROCHE = { x: AXE, z: PLAN };
@@ -161,7 +161,8 @@ TABLEAUX.push({
   dessine(t) {
     const { W } = T,
       k = doux(t, 1.6, 22.5),
-      niveau = entre(-3.5, -90, doux(t, 0.3, 19.6)),
+      /* quand on ressort, elle a déjà quitté le hublot */
+      niveau = entre(MER - 1.2, -90, doux(t, 0.3, 19.6)),
       h = heureDuFilm(this, t),
       n = 0.55 + 0.45 * doux(t, 0, 12),
       oe = Oeil({

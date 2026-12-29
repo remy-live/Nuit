@@ -5,10 +5,11 @@ import { lieu } from '../monde/niveau.js';
 import { doux } from '../film/dessin.js';
 import { cadrer, derriere, devant, pas as peindrePas, corde, planche, teinte } from './decor.js';
 import { AU_VENT, CORDE, ECHELLES, GALERIE, LONGUEUR, PAS, PLANCHES, cap, ou } from './plan.js';
-import { PARVIS } from '../monde/plan.js';
+import { MER, PARVIS, enY } from '../monde/plan.js';
 
 const EPAIS = { roche: 60, granit: 14, pierre: 9, bois: 5, fer: 5, galerie: 12 };
-const RAD = Math.PI / 180;
+const RAD = Math.PI / 180,
+  ANCIENNE = enY(-MER); // elle repart de là où elle était
 /* les rafales : l'air se retient, puis pousse. De 0 à 1. */
 const PERIODE = 4.6;
 export const rafale = t => doux(t % PERIODE, 0.3, 1.1) * (1 - doux(t % PERIODE, 2.7, 3.5));
@@ -53,7 +54,7 @@ export function Tour({ feu = 1 } = {}) {
       },
     ],
   };
-  const e = { mer: 158, vent: 0, fin: 0, carte: 0 };
+  const e = { mer: ANCIENNE, vent: 0, fin: 0, carte: 0 };
   sc.decor = {
     derriere: (g, r, m, P) => derriere(g, e, r, m, P),
     roches: (g, r, m) => peindrePas(g, e, r, m),
@@ -83,7 +84,7 @@ export function Tour({ feu = 1 } = {}) {
     m.vent0 = m.ventEn(P.x)[0] * 0.8;
     /* la mer monte derrière elle, et ne la rattrape jamais tout à fait */
     haut = Math.min(haut, P.sauf[1]);
-    e.mer += (Math.max(-250, Math.min(158, haut + 150)) - e.mer) * dt * 0.12;
+    e.mer += (Math.max(-250, Math.min(ANCIENNE, haut + 150)) - e.mer) * dt * 0.12;
     /* tombée à la mer : la vague la rend au dernier endroit où elle tenait */
     if (P.y > e.mer + 8 && P.mode === 'libre') {
       m.sons.push('plouf');

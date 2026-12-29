@@ -44,18 +44,22 @@ const Coiffures = ({ relief, fond }) => {
     [-68, 65, 33, 33.6, -4, -62],
     [-90, 58, 33, 33, -10, -56],
   ]);
-  /* tirés vers la nuque : la natte part de là */
+  /* tirés vers la nuque : de la tempe, ils passent sur le haut de l'oreille, puis derrière elle, et la natte part de là */
   const NOUES = [
-    ...ANNEAUX.filter(a => a[0] > -10),
+    ...ANNEAUX.filter(a => a[0] > 10),
     ...calotte([
-      [-20, 53, 36, 37, 24, -62],
-      [-31, 46, 34, 35, 10, -60],
-      [-41, 38, 31, 31, -14, -59],
-      [-51, 28, 20, 20, -34, -58],
-      [-60, 17, 8, 8, -42, -56],
+      [9, 55.5, 40, 41, 31, -67],
+      [2, 56, 45, 46, 18, -66],
+      [-4, 56, 49.5, 49.5, 0, -65],
+      [-9, 55, 51.5, 51.5, -22, -63],
+      [-20, 52, 47, 47, -30, -60],
+      [-30, 45, 39, 39, -30, -57],
+      [-39, 35, 28, 28, -30, -55],
+      [-47, 25, 17, 17, -30, -54],
+      [-54, 14, 3, 3, -30, -54],
     ]),
   ];
-  const tisser = R => {
+  const tisser = (R, meches) => {
     const P = [[0, R[0][0] + 2, ZC]],
       T = [],
       mats = [],
@@ -86,7 +90,7 @@ const Coiffures = ({ relief, fond }) => {
           for (let j = 0; j <= COL; j++) {
             if (s < 0) T.push([H[j], L[j + 1], L[j]], [H[j], H[j + 1], L[j + 1]]);
             else T.push([H[j], L[j], L[j + 1]], [H[j], L[j + 1], H[j + 1]]);
-            const m = i > 1 && i < 8 && (j === 3 || j === 4) ? 'meche' : 'cheveux';
+            const m = i > 1 && meches(i, j) ? 'meche' : 'cheveux';
             mats.push(m, m);
           }
         }
@@ -133,68 +137,101 @@ const Coiffures = ({ relief, fond }) => {
     return [x * lp(1, 0.78, k), y > 34 ? 34 + (y - 34) * 0.7 : y, -8 + (z + 8) * lp(1, 0.84, k)];
   };
 
-  /* la natte, dans le dos : des losanges enfilés, de la nuque aux reins. x, y, z, demi-largeur */
-  const NATTE = [
-    [0, -28, -58, 10],
-    [0, -45, -67, 12.5],
-    [0, -62, -68, 13],
-    [-1, -79, -65, 12.5],
-    [-2, -96, -60, 11.5],
-    [-3, -112, -56, 9],
-    [-3, -125, -54, 2],
+  /* où pend la natte, de la nuque aux reins. x, y, z, demi-largeur */
+  const DOS = [
+    [0, -38, -50, 9],
+    [0, -50, -58, 11.5],
+    [0, -64, -61, 12],
+    [-1, -79, -61, 11.5],
+    [-2, -96, -58, 10.5],
+    [-3, -112, -55, 9],
+    [-3, -125, -54, 7],
   ].map(([x, y, z, l]) => [x, y, fond(z), l]);
-  const tresser = N => {
-    const L = [];
-    for (let i = 0; i < N.length - 1; i++) {
-      const [x, y, z, r] = N[i],
-        [u, v, w, q] = N[i + 1],
-        fin = i === N.length - 2,
-        n = 6,
-        P = [],
-        T = [];
-      /* chaque maille recouvre la suivante : large en haut, rentrée en bas */
-      const anneau = (t, k) => {
+  /* la natte du jeu (NATTE, dans corps.js), en volume. N : ses nœuds ; yaw : de combien son dos est tourné */
+  const TOURS = 6,
+    POINTE = 1.7; // ce qui dépasse du lien, en tours
+  const tresser = (N, yaw) => {
+    const L = [0],
+      S = [],
+      flanc = [Math.cos(yaw), 0, -Math.sin(yaw)],
+      dos = [-Math.sin(yaw), 0, -Math.cos(yaw)];
+    for (let i = 1; i < N.length; i++) L.push(L[i - 1] + ecart(N[i], N[i - 1]));
+    const pas = L.at(-1) / (TOURS + POINTE);
+    /* un point : u, en tours depuis le haut ; b, l'angle autour d'elle ; k, à quelle distance du milieu */
+    const point = (u, b, k) => {
+      const m = u * pas;
+      let i = 1;
+      while (i < N.length - 1 && L[i] < m) i++;
+      const [p, q] = [N[i - 1], N[i]],
+        f = (m - L[i - 1]) / (L[i] - L[i - 1]),
+        l = lp(p[3], q[3], cl(f, 0, 1)) * k,
+        t = norme(q.slice(0, 3).map((v, c) => v - p[c])),
+        droit = v => {
+          const d = v.reduce((e, x, c) => e + x * t[c], 0);
+          return norme(v.map((x, c) => x - d * t[c]));
+        },
+        [x, w] = [droit(flanc), droit(dos)];
+      return x.map((v, c) => lp(p[c], q[c], f) + (v * Math.sin(b) * NATTE.large + w[c] * Math.cos(b) * NATTE.epaisse) * l);
+    };
+    /* un tuyau : hauteurs et grosseurs */
+    const tuyau = (R, mat) => {
+      const P = [],
+        T = [],
+        n = 8;
+      R.forEach(([u, k], i) => {
         for (let j = 0; j < n; j++) {
-          const a = (j / n) * TAU + 0.5;
-          P.push([
-            lp(x, u, t) + Math.cos(a) * lp(r, q, t) * k,
-            lp(y, v, t) + Math.cos(a) * 2.5,
-            lp(z, w, t) + Math.sin(a) * lp(r, q, t) * k * 0.75,
-          ]);
-        }
-      };
-      anneau(-0.12, 0.7);
-      anneau(0.3, 1);
-      anneau(0.85, fin ? 1 : 0.86);
-      anneau(1.1, fin ? 1.2 : 0.65);
-      for (let k = 0; k < 3; k++)
-        for (let j = 0; j < n; j++) {
-          const a = k * n + j,
-            b = k * n + ((j + 1) % n);
+          P.push(point(u, (j / n) * TAU, k));
+          if (!i) continue;
+          const [a, b] = [(i - 1) * n + j, (i - 1) * n + ((j + 1) % n)];
           T.push([a, a + n, b + n], [a, b + n, b]);
         }
-      for (let j = 1; j < n - 1; j++) T.push([3 * n, 3 * n + j, 3 * n + j + 1]);
-      L.push({ P, T, mat: 'cheveux', haut: y });
-      /* un reflet en travers de chaque maille, comme dans l'intro */
-      if (!fin && i) {
-        const a = [lp(x, u, 0.45), lp(y, v, 0.45), lp(z, w, 0.45) + r * 0.78];
-        L.push({
-          P: [
-            [a[0] - r * 0.7, a[1] + 3, a[2]],
-            [a[0] + r * 0.55, a[1] - 1.5, a[2]],
-            [a[0] + r * 0.5, a[1] - 3.8, a[2]],
-            [a[0] - r * 0.75, a[1] + 0.4, a[2]],
-          ],
-          T: [
-            [0, 3, 2],
-            [0, 2, 1],
-          ],
-          mat: 'lien',
-          haut: y,
-        });
+      });
+      S.push({ P, T, mat });
+    };
+    tuyau(
+      [
+        [-0.5, 0.5],
+        [0.3, 0.92],
+        [TOURS, 0.8],
+        [TOURS + 0.8, 0.7],
+        [TOURS + POINTE, 0.06],
+      ],
+      'cheveux',
+    );
+    for (let i = 0; i < TOURS * 2; i++) {
+      const c = i % 2 ? 1 : -1,
+        P = [],
+        T = [],
+        mats = [];
+      for (let j = 0; j <= 8; j++) {
+        const a = lp(NATTE.debut, 1, j / 8),
+          m = i / 2 + NATTE.milieu(a),
+          h = NATTE.demi(j / 8);
+        /* le haut passe sur la maille d'avant, le bas glisse sous la suivante */
+        for (const [d, k] of [
+          [-h, 1.02],
+          [-h * 0.1, 1.16],
+          [h, 0.9],
+        ])
+          P.push(point(m + d, c * a * Math.PI, k));
+        if (!j) continue;
+        for (const r of [0, 1]) {
+          const q = 3 * (j - 1) + r;
+          T.push([q, q + 1, q + 4], [q, q + 4, q + 3]);
+          const t = r ? 'creux' + (c < 0 ? 'A' : 'B') : c < 0 ? 'lueurA' : 'brinA';
+          mats.push(t, t);
+        }
       }
+      S.push({ P, T, mat: 'cheveux', mats });
     }
-    return L;
+    tuyau(
+      [
+        [TOURS - 0.15, 1],
+        [TOURS + 0.25, 0.98],
+      ],
+      'laine',
+    );
+    return S;
   };
 
   /* un pan de cheveux : de la raie, il longe le visage et tombe devant l'épaule. Cinq colonnes, du bord du visage (0) vers l'oreille (1).
@@ -266,8 +303,8 @@ const Coiffures = ({ relief, fond }) => {
 
   /* ═══ LES COIFFURES ═══ vole : à partir de quel anneau la calotte elle-même est de l'étoffe */
   const COIFFURES = {
-    natte: { nom: 'Natte', base: NOUES, vole: 99, tasse },
-    libres: { nom: 'Détachés', base: AMPLES, vole: 7, tasse: tasseAmples },
+    natte: { nom: 'Natte', base: NOUES, vole: 99, tasse, meches: (i, j) => j === 2 || (j === 4 && i < 11) || (j === 6 && i > 3) },
+    libres: { nom: 'Détachés', base: AMPLES, vole: 7, tasse: tasseAmples, meches: () => 0 },
   };
 
   /* ═══ LE MOUVEMENT ═══ */
@@ -428,7 +465,7 @@ const Coiffures = ({ relief, fond }) => {
 
   /* ce qui ne dépend pas du moment se prépare une fois */
   for (const c of Object.values(COIFFURES)) {
-    c.tissee = tisser(c.base);
+    c.tissee = tisser(c.base, c.meches);
   }
   /* la calotte détachée : chaque côté a sa lumière */
   {
@@ -493,7 +530,7 @@ const Coiffures = ({ relief, fond }) => {
       );
     } else
       L.push(
-        etoffe([NATTE.map(([x, y, z, r]) => place([x, y, z], r * 0.8, -1))], { mou: 0.5, poids: 1.5, pris: 2, e: 7, cote: -1 }),
+        etoffe([DOS.map(([x, y, z, r]) => place([x, y, z], r * 0.8, -1))], { mou: 0.5, poids: 1.5, pris: 2, e: 7, cote: -1 }),
       );
     const E = o.etat;
     if (E) avancer(E, L, o, monde);
@@ -512,9 +549,10 @@ const Coiffures = ({ relief, fond }) => {
     /* natte: 0 : elle est ailleurs, couchée sur l'oreiller, ou hors de l'image */
     if (!libres && o.natte === 0) return S;
     if (!libres)
-      tresser(ou[0][0].map((q, i) => [...q, NATTE[i][3]])).forEach((n, i) =>
-        S.push({ mat: n.mat, id: 20 + i, dur: 1, sansOmbre: 1, P: n.P, T: n.T }),
-      );
+      tresser(
+        ou[0][0].map((q, i) => [...q, DOS[i][3]]),
+        o.corps || 0,
+      ).forEach((n, i) => S.push({ ...n, id: 20 + i, dur: 1, sansOmbre: 1 }));
     else
       L.forEach(({ teintes }, k) => {
         if (teintes)

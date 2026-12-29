@@ -159,7 +159,13 @@ function bande(oe, z0, z1, t, bas) {
       g.fill();
     };
     trace(sec, sable(k, l));
-    trace(mouille, eau, 1);
+    if (mouille.length > 2) {
+      trace(mouille, eau, 1);
+      /* l'eau est d'un seul tenant : pas de cheveu entre deux triangles */
+      g.strokeStyle = eau;
+      g.lineWidth = 0.5;
+      g.stroke();
+    }
   };
   /* on coud les deux rangs : à chaque fois, le fil le plus court */
   let i = 0,
