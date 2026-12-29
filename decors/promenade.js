@@ -3,7 +3,7 @@
    x : où il est sur la carte, en mètres ; large : sa longueur ; choses : ce qui s'y trouve ;
    sol(x) : la hauteur du sol sous ses pieds, sans quoi c'est le sable ; coupes : là où il s'arrête net ; echelles : [x, haut, bas] ;
    plaine : le sable ne commence qu'à cette distance, derrière la ville ; mur : elle marche devant un mur, qui reçoit la lumière ;
-   fond : la rue de derrière { z, sol, de, a, passages } (monde/plans.js) ; choses est alors une fonction de ces deux plans ;
+   fond : la rue de derrière { z, sol, de, a, passages, marches } (monde/plans.js) ; choses est alors une fonction de ces deux plans ;
    assise : de combien elle est sous le milieu de l'image ; vh : la hauteur du cadre, devant et derrière */
 import { T, borne, entre, halo, lumiere } from '../film/dessin.js';
 import { teinte } from '../descente/decor.js';
@@ -79,7 +79,7 @@ export const promenade = ({
     const L = fond ? choses(plans) : choses,
       pres = L.filter(q => q.z <= PLAN).sort((a, b) => b.z - a.z),
       loin = L.filter(q => q.z > PLAN),
-      vu = () => plans?.vu() || { x: P.x, y: P.y, k: 0 },
+      vu = () => plans?.vu() || { x: P.x, y: P.y, z: PLAN, k: 0, avance: P.f },
       peinte = r => q => ({ z: q.z, dessin: oe => q.dessin(oe, m.lampe, m.t, r) });
     /* la lanterne fait une île de lumière sur le sol */
     const clarteAuSol = r => {
@@ -118,10 +118,16 @@ export const promenade = ({
       },
       teinte: teinte(m),
       cadrer(r, P, m, k) {
-        const { x, y, k: q } = vu(),
+        const { x, y, z, k: q, avance } = vu(),
           h = entre(vh[0], vh[1] ?? vh[0], q),
           w = (h * r.vw0) / r.vh0;
-        viser(r, k, { x: x + P.f * w * 0.08, y: y - h * assise - 14, vh: h, tout: { x: milieu, y: y - 250, vh: 760 } });
+        viser(r, k, {
+          x: x + avance * w * 0.08,
+          y: y - h * assise - 14,
+          vh: h,
+          plan: z,
+          tout: { x: milieu, y: y - 250, vh: 760 },
+        });
       },
     };
     N.essai = 1;

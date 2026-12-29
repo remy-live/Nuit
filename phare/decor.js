@@ -6,6 +6,7 @@ import { HUBLOT, chambre } from '../film/chambre.js';
 import {
   T,
   TAU,
+  aPart,
   borne,
   dans,
   entre,
@@ -22,8 +23,9 @@ import {
 } from '../film/dessin.js';
 import { anneau, echelle } from '../film/objets.js';
 import { DE_LOIN, optique } from '../film/tableaux/4-lampe.js';
-import { carteDeLaLanterne, devantElle, horizon } from '../monde/paysage.js';
-import { K, PHARE, PORTE, X0, Y0, demiPhare } from '../monde/plan.js';
+import { camera, dansLImage, devantElle, epave, horizon } from '../monde/paysage.js';
+import { phare } from '../film/phare.js';
+import { AXE, K, PHARE, PLAN, PORTE, X0, Y0, demiPhare } from '../monde/plan.js';
 import { creux, montagneDePres } from '../monde/roche.js';
 import { viser } from '../monde/vue.js';
 
@@ -528,17 +530,36 @@ export function interieur(e, r, t, cire) {
     else if (q.y1 > r.cy && q.y0 - 14 < r.cy + r.vh) barreaux(q, k, w);
   }
 }
-/* vu de très loin, le phare ouvert comme une maison de poupée */
-export function ecorche(e, r, t, cire) {
-  const avant = T.nuit;
-  T.nuit = 0.18;
-  interieur(e, r, t, cire);
-  T.nuit = avant;
-  lumiere(() => halo('#ff9d55', enJeu(296, 0)[0], enJeu(0, 154)[1], 90, 0.7, 5));
+const ETEINTE = { lum: 0, x: 0, y: 0 }; // la montagne, vue d'ici, n'a que la lune
+/* de loin, on ne regarde plus dans le phare : on le voit du dehors, fermé. Sa lanterne à elle brille à la fenêtre la plus proche : on sait à quel étage elle est. */
+const JOURS = [
+  PHARE.hublot,
+  [PHARE.porte[0], PHARE.porte[1] - 1.2],
+  ...PHARE.fenetres,
+  [0, (PHARE.verre[1] + PHARE.tour[2]) / 2],
+].map(([u, v]) => [X0 + u * K, Y0 + v * K]);
+export function dehors(r, t, { ouverte = 0, a = 1 } = {}) {
+  dansLImage(r, () => {
+    const peindre = () =>
+      phare(camera(r), AXE, PLAN, { h: HEURES.nuit, nuit: 0.82, allume: 0, hublot: 0.8, t, sansRoche: 1, ouverte });
+    a < 1 ? aPart(0, 0, T.W, 200, a, 'source-over', peindre) : peindre();
+  });
+}
+function fermer(e, r, l, t) {
+  const a = borne((r.vh - 300) / 360, 0, 1);
+  if (!a) return;
+  aPart(r.cx, r.cy, r.vw, r.vh, a, 'source-over', () => {
+    montagneDePres(r, ETEINTE, t);
+    dehors(r, t, e.porte > 0.5);
+    dansLImage(r, () => epave(camera(r)));
+  });
+  if (l.lum < 0.02) return;
+  const [x, y] = JOURS.reduce((p, q) => (Math.abs(q[1] - l.y) < Math.abs(p[1] - l.y) ? q : p));
+  rond('#ffd894', x, y, 7, 7, a * l.lum, 10);
+  lumiere(() => halo('#ffb454', x, y, 70, 0.5 * a * l.lum, 6));
 }
 
 /* ── ce qu'on voit derrière elle ── */
-const ETEINTE = { lum: 0, x: 0, y: 0 };
 export function derriere(e, r, m, P) {
   const t = m.t;
   T.nuit = 0;
@@ -697,12 +718,12 @@ export function devant(e, r, m, P) {
   g0.imageSmoothingQuality = 'high';
   g0.drawImage(carte, 0, 0, g0.canvas.width, g0.canvas.height);
   g0.restore();
-  devantElle(r, t);
-  if (r.vh > 700) carteDeLaLanterne(r, l);
   /* l'air s'allume à peine autour des flammes */
   lumiere(() => {
     for (const [x, y, R, c, f, n] of feux) halo(c, x, y, R * (n === 3 ? 0.5 : 0.34), 0.3 * f, 4);
   });
+  fermer(e, r, l, t);
+  devantElle(r, t);
 }
 
 /* ── LE CADRE ── le même que dans le film tant qu'elle est dans une pièce. Dans la cage, il s'ouvre : on voit le phare, et la nuit autour. */

@@ -64,7 +64,7 @@ function Transition(D) {
     const C = R.map((q, i) => q - brut[i]);
     if (bond) {
       /* pendant qu'elle pivote, son avant n'est pas encore du côté où elle va */
-      const face = P.f * (P.demi > 0 ? Math.cos(P.demi * Math.PI) : 1);
+      const face = P.f * Math.cos(azimut(P));
       for (const i of EN_X) C[i] += (sx * face) / EO;
       for (const i of EN_Y) C[i] += sy / EO;
     }

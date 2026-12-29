@@ -2067,6 +2067,8 @@ function Rendu(cv) {
     g.globalCompositeOperation = 'source-over';
   }
   r.dessine = (m0, P0, o) => {
+    /* il y a plusieurs vues (le jeu, les aperçus) : chacune reprend sa toile avant de peindre */
+    G = g;
     /* en pause, l'image ne bouge plus du tout, la vue non plus */
     const suit = o.fige ? 0 : 1;
     m = m0;

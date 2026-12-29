@@ -24,7 +24,7 @@ export const algues = promenade({
   mot: 'Couchées dans le noir. La lanterne les relève.',
   x: X,
   large: 30,
-  vh: 250,
+  vh: [250],
   choses: [
     rides(119, 126, 0.55),
     rides(111.8, 118, 0.46),

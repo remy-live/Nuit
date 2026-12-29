@@ -272,7 +272,7 @@ function Objets(D) {
   function tenirObjet() {
     const q = P.porte;
     const Z = P.Z;
-    const ct = P.demi > 0 ? Math.cos(P.demi * Math.PI) : 1;
+    const ct = Math.cos(azimut(P));
     const monde = ([x, y]) => [P.x + P.f * x * ct * EO, P.y + y * EO];
     const u = monde(Z[6]);
     const w = monde(Z[7]);

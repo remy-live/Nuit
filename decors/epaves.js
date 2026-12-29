@@ -130,7 +130,7 @@ export const epaves = promenade({
   mot: 'Tous ceux qui n’avaient plus de lumière pour rentrer.',
   x: X,
   large: 34,
-  vh: 250,
+  vh: [250],
   choses: [
     rides(118.4, 142, 0.6),
     rides(111.8, 118, 0.46),

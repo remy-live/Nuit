@@ -17,10 +17,9 @@ import {
   rond,
   trait,
 } from '../film/dessin.js';
-import { phare, voilier } from '../film/phare.js';
-import { NUIT, camera, carteDeLaLanterne, dansLImage, devantElle, horizon } from '../monde/paysage.js';
-import { AXE, BORD, EPAVE, GLISSIERE, K, PARVIS, PLAN, X0, Y0, demiPhare, duPhare, surLEpave } from '../monde/plan.js';
-import { ecorche } from '../phare/decor.js';
+import { NUIT, camera, carteDeLaLanterne, dansLImage, devantElle, epave, horizon } from '../monde/paysage.js';
+import { BORD, EPAVE, GLISSIERE, K, PARVIS, X0, Y0, demiPhare, duPhare, surLEpave } from '../monde/plan.js';
+import { dehors } from '../phare/decor.js';
 import { eclaire, lueur, rayonner } from '../monde/clarte.js';
 import { creux, montagneDePres } from '../monde/roche.js';
 import { viser } from '../monde/vue.js';
@@ -148,11 +147,7 @@ function mat(l) {
   for (const u of [a + 7, b - 7, x1 + 8])
     for (const s of [-1, 1]) trait(c('#a8834c', l, u, v), u + s * 1.6, v - 6, 0.7, u + s * 1.6, v + 2, 0.7);
 }
-/* l'épave : le voilier du film ; de près, ses planches, sa toile, son rouf */
-function epave(oe) {
-  voilier(oe, EPAVE.x, EPAVE.y, EPAVE.z, { h: NUIT, nuit: 0.82, taille: EPAVE.taille, couche: EPAVE.couche, feu: 0.9 });
-}
-/* De près : un vieux cotre couché. Sa coque est bordée de virures qui se rejoignent aux deux bouts, sa voile est encore gonflée de sa dernière brise. Tout se dit dans ses mesures à lui, avant qu'on le couche. */
+/* L'épave, de près : un vieux cotre couché. Sa coque est bordée de virures qui se rejoignent aux deux bouts, sa voile est encore gonflée de sa dernière brise. Tout se dit dans ses mesures à lui, avant qu'on le couche. */
 const QUILLE = [
   -9, -2.6, -8.5, -0.7, -7.6, 0.8, -6.4, 1.8, -5, 2.6, -2, 2.6, 1, 2.6, 4, 2.6, 5.6, 1.9, 7, 1.2, 8.2, -0.9, 9.4, -3.4,
 ];
@@ -371,10 +366,9 @@ export function roches(e, r, m) {
   const t = m.t,
     l = m.lampe;
   montagneDePres(r, l, t);
+  dehors(r, t, e.porte > 0.5);
   dansLImage(r, () => {
-    const oe = camera(r);
-    phare(oe, AXE, PLAN, { h: NUIT, nuit: 0.82, allume: 0, hublot: 0.8, t, sansRoche: 1, ouverte: e.porte > 0.5 });
-    epave(oe);
+    epave(camera(r));
   });
   epaveDePres(l, t, borne((1500 - r.vh) / 600, 0, 1));
   ruisseau(r, l, t);
@@ -388,15 +382,7 @@ export function roches(e, r, m) {
   if (vu(poupe.x - 20, poupe.y0, poupe.x + 20, poupe.y1)) echelleDeFer(poupe, l, t, 1);
   if (vu(MAT.x0 - 40, MAT.y - 40, MAT.x1 + 40, MAT.y + 20)) mat(l);
   devantElle(r, t);
-  if (r.vh > 700) {
-    if (e.phare) ouvrir(e.phare, r, t, borne((r.vh - 1300) / 900, 0, 1));
-    carteDeLaLanterne(r, l);
-  }
-}
-/* de loin, le mur du phare s'efface de haut en bas : on voit les pièces à leur place */
-function ouvrir({ e, P }, r, t, k) {
-  if (k <= 0) return;
-  dans([-60, -700, 300, -700, 300, entre(-640, 240, k), -60, entre(-640, 240, k)], () => ecorche(e, r, t, P.cire));
+  if (r.vh > 700) carteDeLaLanterne(r, l);
 }
 export function devant(e, r, m) {
   const l = m.lampe;

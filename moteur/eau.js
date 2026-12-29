@@ -19,6 +19,7 @@ function Eau(m, sc, lire) {
   const sol = [],
     plaf = [],
     col = [],
+    VIDE = [], // les cases sans fond : ce qui y tombe est perdu
     PREM = new Int32Array(NC + 1),
     fin = (x, y, d) => {
       let a = y - d,
@@ -48,6 +49,12 @@ function Eau(m, sc, lire) {
         }
       }
       libre = l;
+    }
+    if (libre) {
+      VIDE.push(sol.length);
+      sol.push(LH + 60);
+      plaf.push(haut);
+      col.push(c);
     }
   }
   PREM[NC] = sol.length;
@@ -153,9 +160,53 @@ function Eau(m, sc, lire) {
     return -1;
   };
   const profond = k => sol[k] - Y[k];
-  /* deux cases voisines de part et d'autre d'un vantail fermé */
+  /* ce qui est posé à plat sur le sol, ou en travers d'une ouverture, retient l'eau comme un petit mur : elle ne passe que par-dessus.
+     DESSUS : jusqu'où monte ce qui barre ce passage. */
+  const DESSUS = new Float64Array(NE).fill(1e9),
+    BARRES = new Set(), // les passages barrés, par paire de cases
+    barres = [], // et par numéro, pour les rouvrir
+    PAR = Array.from({ length: NC }, () => []); // les passages au bord droit de chaque colonne
+  for (let e = 0; e < NE; e++) PAR[col[A[e]]].push(e);
+  const seuil = e => Math.min(SEUIL[e], DESSUS[e]);
+  /* l'eau prise sous ce qui glisse est chassée de part et d'autre */
+  function chasser(b, l, haut, bas) {
+    const [c0, c1] = [colonne(b.x - l) + 1, colonne(b.x + l) - 1];
+    let v = 0;
+    for (let c = c0; c <= c1; c++)
+      for (let k = PREM[c]; k < PREM[c + 1]; k++)
+        if (V[k] > 0 && Math.abs(sol[k] - bas) < 2.6 && Y[k] > haut) {
+          v += V[k];
+          V[k] = 0;
+        }
+    if (!v) return;
+    const bords = [caseEn(xc(c0 - 1), bas - 1), caseEn(xc(c1 + 1), bas - 1)].filter(k => k >= 0);
+    for (const k of bords) V[k] += v / bords.length;
+  }
+  function barrages() {
+    for (const e of barres) DESSUS[e] = 1e9;
+    barres.length = 0;
+    BARRES.clear();
+    for (const b of m.corps) {
+      if (b.fantome || b.lampe || b.rond || b.creux || b.bete || Math.abs(b.w > b.h ? b.s : b.c) > 0.06) continue;
+      if (!b.fixe && Math.abs(m.vitesse(b)[1]) > 14) continue;
+      const [l, h] = b.w > b.h || Math.abs(b.s) < 0.5 ? [b.w / 2, b.h / 2] : [b.h / 2, b.w / 2],
+        [haut, bas] = [b.y - h, b.y + h];
+      for (let c = colonne(b.x - l), z = colonne(b.x + l); c <= z; c++) {
+        const x = X0 + (c + 1) * DX;
+        if (x < b.x - l || x > b.x + l) continue;
+        for (const e of PAR[c]) {
+          if (Math.abs(SEUIL[e] - bas) > 2.6 || SEUIL[e] - haut < 1) continue;
+          DESSUS[e] = haut;
+          barres.push(e);
+          if (Math.min(Y[A[e]], Y[B[e]]) > haut) BARRES.add(cle2(A[e], B[e]));
+        }
+      }
+      chasser(b, l, haut, bas);
+    }
+  }
+  /* deux cases voisines de part et d'autre d'un vantail fermé, ou d'une chose posée là */
   const cle2 = (a, b) => Math.min(a, b) * 65536 + Math.max(a, b),
-    separe = (a, b) => FERMES.size > 0 && FERMES.has(cle2(a, b));
+    separe = (a, b) => (FERMES.size > 0 && FERMES.has(cle2(a, b))) || (BARRES.size > 0 && BARRES.has(cle2(a, b)));
   /* le niveau au point x, lissé entre les centres de deux colonnes voisines */
   const niv = (x, y) => {
     const k = caseEn(x, y);
@@ -496,7 +547,7 @@ function Eau(m, sc, lire) {
         continue;
       }
       /* z : l'altitude, vers le haut. Au bord d'une marche, l'eau ne sent que la marche, pas le vide en dessous. */
-      const s = -SEUIL[e],
+      const s = -seuil(e),
         za = -Y[a],
         zb = -Y[b],
         mi = s - DX,
@@ -550,7 +601,7 @@ function Eau(m, sc, lire) {
     for (let e = 0; e < NE; e++) {
       const a = A[e],
         b = B[e],
-        s = SEUIL[e];
+        s = seuil(e);
       if (
         V[a] <= DX ||
         V[b] <= DX ||
@@ -580,13 +631,14 @@ function Eau(m, sc, lire) {
         U[e] *= 0.7;
       }
       V[k] -= Math.abs(q);
-      if (Y[r] > SEUIL[e] + 11) {
+      const bord = seuil(e);
+      if (Y[r] > bord + 11) {
         /* une vraie chute : l'eau quitte le bord et tombe */ CHUTE[e] += Math.abs(q);
         if (tour === 3 && (CHUTE[e] > 7 || (CHUTE[e] > 1 && HF[e] < 0.5))) {
           const s = q > 0 ? 1 : -1;
           goutte(
             X0 + (col[A[e]] + 1) * DX + s * 2,
-            /* le dessus du paquet prolonge la surface qui déborde */ SEUIL[e] -
+            /* le dessus du paquet prolonge la surface qui déborde */ bord -
               Math.min(HF[e] * 0.5, Math.max(-1, HF[e] - 1 - Math.sqrt(CHUTE[e] / 3.1416) * 1.38)),
             U[e] * 0.8 + s * 8,
             4,
@@ -669,7 +721,47 @@ function Eau(m, sc, lire) {
       goutte(q.x + s * 2, q.y - 2.5, q.vx * 0.3 + s * (22 + Math.random() * 62) * u, -(38 + Math.random() * 74) * u, p);
     }
   }
+  /* une goutte sur un objet : dessus, elle court vers le bord le plus proche et en tombe ; sur le côté, elle coule le long */
+  function ruisseler(q, b, dt) {
+    const dx = q.x - b.x,
+      dy = q.y - b.y;
+    if (b.rond) {
+      const d = Math.hypot(dx, dy) || 0.1;
+      if (d >= b.r) return;
+      q.x = b.x + (dx / d) * (b.r + 0.3);
+      q.y = b.y + (dy / d) * (b.r + 0.3);
+      q.vx += ((dx < 0 ? -1 : 1) * 30 - q.vx) * 0.2;
+      q.vy = Math.max(0, q.vy * 0.2);
+      return;
+    }
+    const u = dx * b.c + dy * b.s,
+      v = -dx * b.s + dy * b.c,
+      ex = b.w / 2 - Math.abs(u),
+      ey = b.h / 2 - Math.abs(v);
+    if (ex <= 0 || ey <= 0) return;
+    /* par où elle est entrée : la face qui regarde le ciel, si elle en est près */
+    const faces = [
+      [u < 0 ? -b.c : b.c, u < 0 ? -b.s : b.s, ex],
+      [v < 0 ? b.s : -b.s, v < 0 ? -b.c : b.c, ey],
+    ];
+    const [nx, ny, e] = faces.sort((p, r) => p[2] + r[1] * 3 - (r[2] + p[1] * 3))[0];
+    q.x += nx * (e + 0.3);
+    q.y += ny * (e + 0.3);
+    if (ny < -0.6) {
+      /* contre une paroi, ce bord-là est fermé : elle s'en va par l'autre */
+      const ferme = s => dist(b.x + s * (b.w / 2 + 2), q.y) < 1;
+      let vers = Math.sign(dx) || 1;
+      if (ferme(vers)) vers = -vers;
+      if (ferme(vers)) return void ((q.vx *= 0.9), (q.vy = 0));
+      q.vx += (vers * 46 + b.s * 60 - q.vx) * Math.min(1, dt * 5);
+      q.vy = 0;
+    } else {
+      q.vx = nx * 4;
+      q.vy = Math.max(q.vy * 0.8, 0);
+    }
+  }
   function voler(dt) {
+    const solides = m.corps.filter(b => !b.fantome && !b.lampe && !b.bete && !b.creux && !b.oriane && b.mat !== 'corde');
     for (let i = gouttes.length - 1; i >= 0; i--) {
       const q = gouttes[i];
       if (q.a <= 0) {
@@ -684,6 +776,7 @@ function Eau(m, sc, lire) {
       } else q.vx += (m.vent * 6 - q.vx) * dt * 0.3;
       q.x += q.vx * dt;
       q.y += q.vy * dt;
+      for (const b of solides) if (Math.abs(q.x - b.x) < b.R && Math.abs(q.y - b.y) < b.R) ruisseler(q, b, dt);
       /* contre une pierre encore en place, elle s'arrête et coule le long */
       const bloc = m.murs?.length && m.blocEn(q.x, q.y);
       if (bloc) {
@@ -1068,8 +1161,10 @@ function Eau(m, sc, lire) {
       tour = (tour + 1) % 4;
       if (!mouille) return;
       placer();
+      barrages();
       filtrer();
       couler(dt);
+      for (const k of VIDE) V[k] = 0;
       for (const k of pris) Y[k] = surface(k);
       for (const b of m.corps) {
         b.sub = b.fantome || b.fixe ? null : tremper(b);
@@ -1108,8 +1203,8 @@ function Eau(m, sc, lire) {
       for (let k = PREM[c]; k < PREM[c + 1]; k++) {
         if (SOL0[k] < mi || PLAF0[k] > mi) continue;
         touches.add(k);
-        /* le trou le plus bas ; à défaut, le dessus du mur */
-        const L = vides(x)
+        /* le trou le plus bas, et d'abord celui qu'il y a dessous s'il ne descend pas jusqu'au sol ; à défaut, le dessus du mur */
+        const L = [...vides(x), [y1, SOL0[k]]]
           .map(([a, b]) => [Math.max(a, PLAF0[k]), Math.min(b, SOL0[k])])
           .filter(([a, b]) => b - a > 2.5);
         const [a, b] = L.at(-1) || [y0, y0];
@@ -1344,7 +1439,7 @@ function Eau(m, sc, lire) {
       /* au bord d'une chute, la nappe s'arrondit et épouse l'arête : c'est de là que part l'eau qui tombe */ const verse = (
           k,
           s,
-        ) => VO[k].some(j => col[j] === col[k] + s && sol[j] > sol[k] + 5 && !(V[j] > 0 && Y[j] < sol[k] + 5)),
+        ) => VO[k].some(j => col[j] === col[k] + s && sol[j] > sol[k] + 5 && !(V[j] > 0 && Y[j] < sol[k] + 5) && !separe(k, j)),
         va = verse(a, -1),
         vz = verse(z, 1),
         ha = sol[a] - y[0],
@@ -1368,9 +1463,11 @@ function Eau(m, sc, lire) {
           [xg - 1 - q * 1.5, sol[a] - ha * lp(0.82, 0.9, q)],
         );
       } else {
-        /* contre une paroi, elle passe derrière la roche */ const j = GA[a] < 0 ? -1 : A[GA[a]],
-          e = j < 0 || sol[j] < Y[a] - 5 ? epais(xg, -1, Y[a], sol[a]) : nez(j);
-        l.push([xg - e, bord(a, GA[a], j < 0 ? 0 : j, dessus(0))]);
+        /* contre une paroi, elle passe derrière la roche ; contre ce qui la retient, derrière lui */ const j =
+            GA[a] < 0 ? -1 : A[GA[a]],
+          tenue = j >= 0 && DESSUS[GA[a]] < Y[a],
+          e = tenue ? 3 : j < 0 || sol[j] < Y[a] - 5 ? epais(xg, -1, Y[a], sol[a]) : nez(j);
+        l.push([xg - e, tenue ? dessus(0) : bord(a, GA[a], j < 0 ? 0 : j, dessus(0))]);
       }
       for (let i = 0; i < n; i++) {
         const k = R[i],
@@ -1402,8 +1499,9 @@ function Eau(m, sc, lire) {
         l.haut = l.length;
       } else {
         const j = DR[z] < 0 ? -1 : B[DR[z]],
-          e = j < 0 || sol[j] < Y[z] - 5 ? epais(xd, 1, Y[z], sol[z]) : nez(j);
-        l.push([xd + e, bord(z, DR[z], j < 0 ? 0 : j, dessus(n - 1))]);
+          tenue = j >= 0 && DESSUS[DR[z]] < Y[z],
+          e = tenue ? 3 : j < 0 || sol[j] < Y[z] - 5 ? epais(xd, 1, Y[z], sol[z]) : nez(j);
+        l.push([xd + e, tenue ? dessus(n - 1) : bord(z, DR[z], j < 0 ? 0 : j, dessus(n - 1))]);
         /* là s'arrête la surface ; le reste touche la roche */ l.haut = l.length;
         l.push([xd + e, sol[z] + 3]);
       }

@@ -13,7 +13,7 @@ export const jardin = promenade({
   mot: 'La nuit garde ses couleurs. La lanterne les rend, une à une.',
   x: X,
   large: 30,
-  vh: 236,
+  vh: [236],
   choses: [
     rides(118.6, 134, 0.6),
     rides(111.8, 118, 0.46),

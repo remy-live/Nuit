@@ -784,13 +784,15 @@ function Postures(D) {
     const Z = P.Z;
     const c = Math.cos(Z[8]);
     const n = Math.sin(Z[8]);
-    const ct = P.demi > 0 ? Math.cos(P.demi * Math.PI) : 1;
-    const monde = (x, y) => {
-      const X = x * ct - Z[9];
+    const f = azimut(P);
+    const ct = Math.cos(f);
+    /* z : sur le côté. Quand elle marche vers nous ou vers le fond, sa main est à son flanc, pas devant elle. */
+    const monde = (x, y, z = 0) => {
+      const X = x * ct - z * Math.sin(f) - Z[9];
       const Y = y - Z[10];
       return [P.x + P.f * (X * c - Y * n + Z[9]) * EO, P.y + (X * n + Y * c + Z[10]) * EO];
     };
-    P.main = monde(Z[6][0], Z[6][1]);
+    P.main = monde(Z[6][0], Z[6][1], P.large ? FLANC : 0);
     P.hanche = monde(Z[0] - 3.5, Z[1] - 2);
   }
 

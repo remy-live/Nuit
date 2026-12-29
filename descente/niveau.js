@@ -7,7 +7,7 @@ import { cadrer, canot as peindreCanot, derriere, devant, fanal, roches, teinte 
 import { BAS, ECUEIL, HAUT, LAGUNE, LARGEUR, MASSIF, PARVIS, PORTE, surLEpave } from '../monde/plan.js';
 import { COQUE, EAU, ECHELLES, FANAUX, MAT, RIVAGE, ROUF, VOILE } from './choses.js';
 
-/* phare : le lieu d'où elle vient, pour le montrer ouvert quand on regarde de loin ; ici : où elle est, quand on commence plus bas */
+/* phare : le lieu d'où elle vient, où elle peut rentrer ; ici : où elle est, quand on commence plus bas */
 export function Descente({ phare = null, feu = 1, ici: depart = null } = {}) {
   const canot = { k: 'canot', x: 610, y: 542, w: 22, h: 60, d: 0.5, mat: 'bois', anneaux: [[0, -30]] },
     radeau = { k: 'caisse', x: 480, y: 656, w: 56, h: 13, d: 0.26 },
@@ -67,7 +67,7 @@ export function Descente({ phare = null, feu = 1, ici: depart = null } = {}) {
     ],
   };
   /* ce que le niveau retient */
-  const e = { porte: 0, large: 0, vague: 0, carte: 0, phare };
+  const e = { porte: 0, large: 0, vague: 0, carte: 0 };
   const ici = f => (g, r, m, P) => {
     const avant = T.g;
     T.g = g;

@@ -4,19 +4,19 @@
 import { FOYER, HEURES, Oeil, ciel, etoiles, nuages } from '../film/ciel.js';
 import { T, borne, eclat, entre, halo, hasard, lumiere, melange, placer, poly, rond, teinte } from '../film/dessin.js';
 import { voilier } from '../film/phare.js';
-import { AXE, K, LAGUNE, PLAN, X0 as MILIEU, Y0, relief } from './plan.js';
+import { AXE, EPAVE, K, LAGUNE, PLAN, X0 as MILIEU, Y0, relief } from './plan.js';
 
 export const NUIT = HEURES.nuit;
 export const LOIN = 3140; // la hauteur du cadre quand on voit tout, de la coupole au fond
 const HORIZON = [118, 150]; // où est l'horizon dans l'image : de près, de loin
 export const recul = r => borne((r.vh - 150) / 900, 0, 1);
 
-/* la caméra qui voit exactement ce que montre le cadre r. L'image fait 200 de haut. */
+/* la caméra qui voit exactement ce que montre le cadre r. L'image fait 200 de haut. r.plan : à quelle distance est ce qu'elle regarde ; d'ordinaire, le plan où marche Doriane. */
 export function camera(r) {
   const q = r.vh / 200,
     hz = entre(...HORIZON, recul(r)),
     d = FOYER / (K / q); // à quelle distance du plan
-  return Oeil({ x: (r.cx + r.vw / 2 - MILIEU) / K + AXE, y: -(r.cy + hz * q - Y0) / K, z: PLAN - d, hz });
+  return Oeil({ x: (r.cx + r.vw / 2 - MILIEU) / K + AXE, y: -(r.cy + hz * q - Y0) / K, z: (r.plan ?? PLAN) - d, hz });
 }
 /* dessiner dans l'image, 200 de haut, alors que la toile est déjà réglée sur le cadre */
 export function dansLImage(r, f) {
@@ -234,6 +234,9 @@ export const BATEAUX = [
   [-20, 520, 1.7, 0.4],
   [104, 236, 1.4, 0.36],
 ];
+/* l'épave, au pied de la montagne, vue de loin : le voilier du film */
+export const epave = oe =>
+  voilier(oe, EPAVE.x, EPAVE.y, EPAVE.z, { h: NUIT, nuit: 0.82, taille: EPAVE.taille, couche: EPAVE.couche, feu: 0.9 });
 /* tout ce qui est derrière le plan : le ciel, puis la plaine jusqu'à nous, et ce qui est posé dessus à son rang. depuis : là où une ville la cache, elle s'arrête à cette distance */
 export function horizon(r, t, choses = [], depuis = 0) {
   dansLImage(r, () => {

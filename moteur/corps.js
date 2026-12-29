@@ -518,8 +518,60 @@ const hull = P => {
   }
   return h;
 };
+/* EN MARCHE, VUE DE FACE OU DE DOS ── ses jambes et ses bras ont une profondeur : x, devant elle ; z, sur le côté ; y, vers le bas.
+   u : où elle en est, un tour pour deux pas ; s : jusqu'où va son pied, devant et derrière ; pente : de combien le sol monte devant elle ; k : 0 arrêtée, 1 elle marche. */
+const LEVEE = 0.6; // la part du temps où un pied reste posé
+function enjambee({ u, s = 6, pente = 0, k = 1 }, hy, cote) {
+  const p = cycle(u + (cote > 0 ? 0 : 0.5)),
+    pose = p < LEVEE,
+    q = pose ? p / LEVEE : (p - LEVEE) / (1 - LEVEE),
+    x = k * s * (pose ? 1 - 2 * q : 2 * ease(q) - 1),
+    /* le talon quitte le sol avant la pointe ; en l'air, le genou monte */
+    talon = k * (pose ? Math.max(0, (q - 0.7) / 0.3) * 0.6 : (1 - q) ** 1.4 * 0.6),
+    y = -4 - pente * x - k * (pose ? 0 : (3.2 + 0.42 * s + 5 * Math.max(0, pente)) * Math.sin(Math.PI * q ** 0.8)) - talon * 2.4,
+    [gx, gy] = ik(0, hy, x, Math.max(y, hy + 6), CUISSE, TIBIA, 1);
+  return { x, y, gx, gy, talon };
+}
+/* le bras de ce côté : il va à l'envers de la jambe. Rend sa main [x, y, z], puis son coude : il se plie en arrière. */
+function balancer({ u, k = 1 }, ye, cote) {
+  const a = -k * Math.cos(TAU * (cycle(u + (cote > 0 ? 0 : 0.5)) - LEVEE * 0.06)),
+    x = 6.6 * a + 1.5 * k;
+  const y = ye + 20.5 - 0.05 * x * x - 1.6 * Math.max(0, a),
+    [ex, ey] = ik(0, ye + 2.2, x, y, 9.6, 9.4, -1);
+  return [
+    [x, y, cote * (8 - Math.max(0, a))],
+    [ex, ey, cote * 7.6],
+  ];
+}
+/* ce qui est plus loin de nous paraît un peu plus haut */
+const FUITE = 0.16;
+/* sa botte, vue de biais : c, ce qu'on voit de sa longueur ; s, si la pointe vient vers nous ; talon : de combien il est levé */
+function botte(x, y, c, s, talon) {
+  const [a, b] = c < 0 ? [5 * c, 0] : [0, 5 * c],
+    h = talon * 5.5;
+  /* elle s'en va : le talon levé montre la semelle */
+  const bas = s < 0 ? 4 + h * 0.15 : 4 - h * 0.35;
+  poly(0, [
+    x - 2.8,
+    y - 6,
+    x + 2.8,
+    y - 6,
+    x + 3 + b * 0.9,
+    y + 0.8,
+    x + 3 + b,
+    y + bas,
+    x - 3 + a,
+    y + bas,
+    x - 3 + a * 0.9,
+    y + 0.8,
+  ]);
+  const l = s < 0 ? Math.max(0.8, h * 0.9) : 0.8;
+  poly(2, [x - 3 + a, y + bas - l, x + 3 + b, y + bas - l, x + 3 + b, y + bas, x - 3 + a, y + bas]);
+}
+
 /* le demi-tour : le même corps, mais avec une épaisseur. On le fait tourner sur lui-même et on le regarde passer de face.
-   Chaque point a un avant (x) et un côté (z, vers nous) ; f : 0 elle regarde où elle va, pi/2 elle nous regarde, pi d'où elle vient. */
+   Chaque point a un avant (x) et un côté (z, vers nous) ; f : 0 elle regarde où elle va, pi/2 elle nous regarde, pi d'où elle vient. En dessous de 0, elle nous tourne le dos.
+   o.pas : elle marche en même temps (enjambee). */
 function demiTour(o, f) {
   const c = Math.cos(f),
     s = Math.sin(f),
@@ -546,46 +598,60 @@ function demiTour(o, f) {
     yb = hy + 11.5,
     g = Math.sign(c) || 1;
   // les jambes : un pied pivote pendant que l'autre porte, puis l'inverse
-  for (const k of [-1, 1]) {
-    const P0 = k > 0 ? o.A : o.Q,
-      z = k * 2.7,
-      lev = Math.max(0, Math.sin(f * 2 + (k > 0 ? 0 : Math.PI))) * 3.2,
-      x = X(P0[0] * 0.55, z),
-      y = P0[1] - lev,
-      a = k > 0 ? Math.min(Math.PI, Math.max(0, f * 1.5 - 0.2)) : Math.max(0, Math.min(Math.PI, f * 1.5 - Math.PI * 0.44)),
-      tx = Math.cos(a),
-      lg = Math.abs(tx);
-    met(D(0, z) * 0.3 - 20, () => {
-      const kx = x * 0.55 + X(1.8, z) * 0.5,
-        ky = (hy + y) / 2 + 1;
-      limb(k * c > 0 ? PA : B, X(0, z * 0.8), hy, 4, kx, ky, 3.2);
-      limb(k * c > 0 ? PA : B, kx, ky, 3.2, x, y, 2.4);
-      poly(B, [
-        x - 3 - (tx < 0 ? lg * 4.5 : 0),
-        y - 5.5,
-        x + 3 + (tx > 0 ? lg * 0 : 0),
-        y - 5.5,
-        x + 3 + (tx > 0 ? lg * 4.8 : 0),
-        y + 1.2,
-        x + 3 + (tx > 0 ? lg * 5 : 0),
-        y + 4,
-        x - 3 - (tx < 0 ? lg * 5 : 0),
-        y + 4,
-        x - 3 - (tx < 0 ? lg * 4.8 : 0),
-        y + 1.2,
-      ]);
-      poly(2, [
-        x - 3 - (tx < 0 ? lg * 5 : 0),
-        y + 3.2,
-        x + 3 + (tx > 0 ? lg * 5 : 0),
-        y + 3.2,
-        x + 3 + (tx > 0 ? lg * 5 : 0),
-        y + 4,
-        x - 3 - (tx < 0 ? lg * 5 : 0),
-        y + 4,
-      ]);
-    });
-  }
+  if (o.pas)
+    for (const k of [-1, 1]) {
+      const z = k * 2.7,
+        q = enjambee(o.pas, hy, k),
+        [x, y] = [X(q.x, z * 1.15), q.y + FUITE * q.x * s];
+      met(D(q.x, z) * 0.3 - 20, () => {
+        const c1 = k * c > 0 ? PA : B,
+          [kx, ky] = [X(q.gx, z * 1.2), q.gy + FUITE * q.gx * s];
+        limb(c1, X(0, z * 0.8), hy, 4, kx, ky, 3.3);
+        limb(c1, kx, ky, 3.3, x, y, 2.5);
+        botte(x, y, c, s, q.talon);
+      });
+    }
+  else
+    for (const k of [-1, 1]) {
+      const P0 = k > 0 ? o.A : o.Q,
+        z = k * 2.7,
+        lev = Math.max(0, Math.sin(f * 2 + (k > 0 ? 0 : Math.PI))) * 3.2,
+        x = X(P0[0] * 0.55, z),
+        y = P0[1] - lev,
+        a = k > 0 ? Math.min(Math.PI, Math.max(0, f * 1.5 - 0.2)) : Math.max(0, Math.min(Math.PI, f * 1.5 - Math.PI * 0.44)),
+        tx = Math.cos(a),
+        lg = Math.abs(tx);
+      met(D(0, z) * 0.3 - 20, () => {
+        const kx = x * 0.55 + X(1.8, z) * 0.5,
+          ky = (hy + y) / 2 + 1;
+        limb(k * c > 0 ? PA : B, X(0, z * 0.8), hy, 4, kx, ky, 3.2);
+        limb(k * c > 0 ? PA : B, kx, ky, 3.2, x, y, 2.4);
+        poly(B, [
+          x - 3 - (tx < 0 ? lg * 4.5 : 0),
+          y - 5.5,
+          x + 3 + (tx > 0 ? lg * 0 : 0),
+          y - 5.5,
+          x + 3 + (tx > 0 ? lg * 4.8 : 0),
+          y + 1.2,
+          x + 3 + (tx > 0 ? lg * 5 : 0),
+          y + 4,
+          x - 3 - (tx < 0 ? lg * 5 : 0),
+          y + 4,
+          x - 3 - (tx < 0 ? lg * 4.8 : 0),
+          y + 1.2,
+        ]);
+        poly(2, [
+          x - 3 - (tx < 0 ? lg * 5 : 0),
+          y + 3.2,
+          x + 3 + (tx > 0 ? lg * 5 : 0),
+          y + 3.2,
+          x + 3 + (tx > 0 ? lg * 5 : 0),
+          y + 4,
+          x - 3 - (tx < 0 ? lg * 5 : 0),
+          y + 4,
+        ]);
+      });
+    }
   // le sac et la natte, dans le dos
   if (sac) {
     const q = X(-9.5),
@@ -708,29 +774,51 @@ function demiTour(o, f) {
         if (D(3.6, k * 3.9) > 0) limb(lit ? '#5e3b2c' : '#251c22', hx + u, ye, 0.9, hx + u * 1.06, ye + 11, 0.8);
       }
   });
-  // les bras : la lanterne passe d'une main à l'autre, devant elle
-  for (const k of [-1, 1]) {
-    const z = k * 6.3,
-      u = ye + 2.2,
-      p = o.lampe ? s ** 0.8 : 0,
-      near = k > 0,
-      M = near ? o.m1 : o.m2,
-      hz = [X(M[0] * 0.6, k * 7.6), lp(M[1], hy + 5.6, 0.7)],
-      ln = [X(o.m1[0]), o.m1[1]],
-      tient = o.porte ? 1 : o.lampe ? (near ? Math.max(p, c > 0 ? 1 : 0) : Math.max(p, c < 0 ? 1 : 0)) : 0,
-      h = [lp(hz[0], ln[0], tient), lp(hz[1], ln[1], tient)];
-    met(D(tient * 5, z) + (k * c > 0 ? 1 : -1) * 2 + tient * 3 * s, () => {
-      const S0 = [hx + X(0, z), u],
-        G0 = ik(S0[0], S0[1], h[0], h[1], 9.6, 9.4, h[0] > S0[0] ? 1 : -1),
-        C1 = k * c > 0 || s > 0.55 ? J : j;
-      limb(C1 === J && s > 0.55 && k * c < 0 ? j : C1, S0[0], S0[1], 3.3, G0[0], G0[1], 2.9);
-      limb(C1, G0[0], G0[1], 2.9, lp(G0[0], G0[2], 0.86), lp(G0[1], G0[3], 0.86), 2.6);
-      disc(k * c > 0 || s > 0.4 ? SK : s2, G0[2], G0[3], 2.1, 2.2, 7);
-    });
-  }
+  // les bras. Rend où est la main, devant ou derrière, puis le coude et la main tels qu'on les voit
+  const brasEnMarche = k => {
+    if (k > 0 && (o.porte || o.lampe)) {
+      const u = [X(o.m1[0], FLANC), o.m1[1]];
+      return [0, ik(hx + X(0, 6.3), ye + 2.2, ...u, 9.6, 9.4, c > 0.6 ? 1 : -Math.sign(X(0, 1)) || 1)];
+    }
+    const [m, e] = balancer(o.pas, ye, k);
+    return [m[0], [e, m].flatMap(([x, y, z]) => [X(x, z), y + FUITE * x * s])];
+  };
+  if (o.pas)
+    for (const k of [-1, 1]) {
+      const z = k * 6.3,
+        [x, G0] = brasEnMarche(k);
+      met(D(x, z) * 0.6 + (Math.abs(c) > 0.5 ? k * c * 6 : 2.6 * s), () => {
+        const S0 = [hx + X(0, z), ye + 2.2],
+          C1 = (Math.abs(s) > 0.6 ? S0[0] < hx : k * c > 0) ? J : j;
+        limb(C1, S0[0], S0[1], 3.3, G0[0], G0[1], 2.9);
+        limb(C1, G0[0], G0[1], 2.9, lp(G0[0], G0[2], 0.86), lp(G0[1], G0[3], 0.86), 2.6);
+        disc(k * c > 0 || s > 0.4 ? SK : s2, G0[2], G0[3], 2.1, 2.2, 7);
+      });
+    }
+  // sur place, la lanterne passe d'une main à l'autre, devant elle
+  else
+    for (const k of [-1, 1]) {
+      const z = k * 6.3,
+        u = ye + 2.2,
+        p = o.lampe ? s ** 0.8 : 0,
+        near = k > 0,
+        M = near ? o.m1 : o.m2,
+        hz = [X(M[0] * 0.6, k * 7.6), lp(M[1], hy + 5.6, 0.7)],
+        ln = [X(o.m1[0]), o.m1[1]],
+        tient = o.porte ? 1 : o.lampe ? (near ? Math.max(p, c > 0 ? 1 : 0) : Math.max(p, c < 0 ? 1 : 0)) : 0,
+        h = [lp(hz[0], ln[0], tient), lp(hz[1], ln[1], tient)];
+      met(D(tient * 5, z) + (k * c > 0 ? 1 : -1) * 2 + tient * 3 * s, () => {
+        const S0 = [hx + X(0, z), u],
+          G0 = ik(S0[0], S0[1], h[0], h[1], 9.6, 9.4, h[0] > S0[0] ? 1 : -1),
+          C1 = k * c > 0 || s > 0.55 ? J : j;
+        limb(C1 === J && s > 0.55 && k * c < 0 ? j : C1, S0[0], S0[1], 3.3, G0[0], G0[1], 2.9);
+        limb(C1, G0[0], G0[1], 2.9, lp(G0[0], G0[2], 0.86), lp(G0[1], G0[3], 0.86), 2.6);
+        disc(k * c > 0 || s > 0.4 ? SK : s2, G0[2], G0[3], 2.1, 2.2, 7);
+      });
+    }
   // la tête tourne avec elle, et le col passe devant
   met(3, () => {
-    at(hx + X(0.8), ye - COU, 1, 0, () => uneTete({ a: FIGURE.tour * Math.cos(f), cire, lit, sens: o.sens, ferme: 0 }));
+    at(hx + X(0.8), ye - COU, 1, 0, () => uneTete({ a: FIGURE.tour * (s < 0 ? 1 : c), cire, lit, sens: o.sens, ferme: 0 }));
     if (!cire)
       poly(CHEMISE[2], [
         hx - W(4.6, 5),
@@ -758,9 +846,9 @@ function demiTour(o, f) {
   L.sort((a, b) => a[0] - b[0]);
   for (const [, fn] of L) fn();
 }
-/* de dos. Face à l'échelle : une main, un pied, puis les autres ; chaque main tient son barreau pendant que l'autre monte. marche : elle s'en va, les bras le long du corps. u : où elle en est.
+/* de dos. Face à l'échelle : une main, un pied, puis les autres ; chaque main tient son barreau pendant que l'autre monte. pas : elle s'en va en marchant (enjambee). u : où elle en est.
    main : où est la main qui porte quelque chose ; ce bras-là ne grimpe pas, ne se balance pas. */
-function deDos({ u, main, marche = 0, lit = 1, cire = 1, sac = 0, t = 0 }) {
+function deDos({ u, main, pas = null, lit = 1, cire = 1, sac = 0, t = 0 }) {
   const CHEMISE = chemise(lit),
     J = cire ? (lit ? 14 : 6) : CHEMISE[0],
     j = cire ? (lit ? 6 : 0) : CHEMISE[1],
@@ -770,7 +858,7 @@ function deDos({ u, main, marche = 0, lit = 1, cire = 1, sac = 0, t = 0 }) {
       x = cycle(x);
       return (x < 0.5 ? lp(1, -1, x * 2) : lp(-1, 1, ease(x * 2 - 1))) * r;
     },
-    w = Math.sin(u * TAU),
+    w = Math.sin((pas ? pas.u : u) * TAU) * (pas?.k ?? 1),
     hx = w * 0.7,
     hy = -26,
     ye = hy - 17.5,
@@ -780,24 +868,36 @@ function deDos({ u, main, marche = 0, lit = 1, cire = 1, sac = 0, t = 0 }) {
         e = Math.sqrt(Math.max(0, (l * l - d * d) / 4)) * 0.42;
       return [(x + u) / 2 + k * e, (y + v) / 2 - Math.max(0, l - d) * 0.12, u, v];
     };
+  if (pas)
+    for (const k of [-1, 1].sort((a, b) => enjambee(pas, hy, b).x - enjambee(pas, hy, a).x)) {
+      const q = enjambee(pas, hy, k),
+        c = k < 0 ? (lit ? TOILE[0] : 1) : B,
+        [x, y] = [k * 3.1, q.y - FUITE * q.x],
+        [gx, gy] = [k * 3.3, q.gy - FUITE * q.gx];
+      limb(c, hx + k * 2.4, hy, 4, gx, gy, 3.3);
+      limb(c, gx, gy, 3.3, x, y, 2.5);
+      botte(x, y, 0, -1, q.talon);
+    }
+  else
+    for (const k of [-1, 1]) {
+      const y = -6 - barreau(k > 0 ? u + 0.5 : u),
+        g = plie(hx + k * 2.7, hy, k * 4, y, CUISSE + TIBIA, k),
+        c = k < 0 ? (lit ? TOILE[0] : 1) : B;
+      limb(c, hx + k * 2.7, hy, 4, g[0], g[1], 3.2);
+      limb(c, g[0], g[1], 3.2, g[2], g[3], 2.4);
+      at(g[2], g[3], 1, 0, () => {
+        poly(B, [-2.9, -6, 2.9, -6, 3.1, 3.2, -3.1, 3.2]);
+        poly(k < 0 ? 1 : 0, [-2.9, -6, 2.9, -6, 2.8, -4.3, -2.8, -4.3]);
+        poly(2, [-3.1, 3, 3.1, 3, 3.1, 4, -3.1, 4]);
+      });
+    }
   for (const k of [-1, 1]) {
-    const y = marche ? -4 - 5.5 * Math.max(0, k * w) : -6 - barreau(k > 0 ? u + 0.5 : u),
-      g = plie(hx + k * 2.7, hy, k * 4, y, CUISSE + TIBIA, k),
-      c = k < 0 ? (lit ? TOILE[0] : 1) : B;
-    limb(c, hx + k * 2.7, hy, 4, g[0], g[1], 3.2);
-    limb(c, g[0], g[1], 3.2, g[2], g[3], 2.4);
-    at(g[2], g[3], 1, 0, () => {
-      poly(B, [-2.9, -6, 2.9, -6, 3.1, 3.2, -3.1, 3.2]);
-      poly(k < 0 ? 1 : 0, [-2.9, -6, 2.9, -6, 2.8, -4.3, -2.8, -4.3]);
-      poly(2, [-3.1, 3, 3.1, 3, 3.1, 4, -3.1, 4]);
-    });
-  }
-  for (const k of [-1, 1]) {
-    const g =
+    const vu = ([x, y, z]) => [hx + z, y - FUITE * x],
+      g =
         main && main[0] * k > 0
           ? ik(hx + k * 5.6, ye + 2.4, main[0], main[1], 9.6, 9.4, k)
-          : marche
-            ? ik(hx + k * 5.6, ye + 2.4, k * 8.4, -24.5 - k * w * 1.8, 9.6, 9.4, k)
+          : pas
+            ? balancer(pas, ye, k).toReversed().flatMap(vu)
             : plie(hx + k * 5.6, ye + 2.4, k * 7.4, -53 - barreau(k > 0 ? u : u + 0.5), 19, k),
       c = k < 0 ? J : j;
     limb(c, hx + k * 5.6, ye + 2.4, 3.4, g[0], g[1], 3);
@@ -929,14 +1029,17 @@ function dessineOriane(P, m) {
     sac = P.sac ?? (m.crabe?.sac ? 2 : 1),
     cire = P.cire ?? 1,
     t = P.t;
-  const dos = P.dos || (P.mode === 'echelle' && P.etat.e.face && { u: P.etat.u });
+  const pas = P.large,
+    dos = pas
+      ? pas.f < -1.05 && { u: 0, pas: { ...pas, u: pas.u + (P.f < 0 ? 0.5 : 0) } }
+      : P.mode === 'echelle' && P.etat.e.face && { u: P.etat.u };
   if (dos) {
-    const main = (P.porte || (P.dos && P.lampe)) && [(P.main[0] - P.x) / EO, (P.main[1] - P.y) / EO];
+    const main = (P.porte || (pas && P.lampe)) && [(P.main[0] - P.x) / EO, (P.main[1] - P.y) / EO];
     at(P.x, P.y, EO, 0, () => deDos({ ...dos, main, lit, cire, sac, t }));
     return;
   }
   const [hx, hy, ln, na, A, Q, m1, m2, rot, ox, oy] = P.Z;
-  if (P.demi > 0) {
+  if (pas || P.demi > 0) {
     at(
       P.x,
       P.y,
@@ -944,8 +1047,25 @@ function dessineOriane(P, m) {
       0,
       () =>
         demiTour(
-          { hx, hy, ln, na, A, Q, m1, m2, t, lit, sac, cire, lampe: P.lampe && !(P.ceint > 0.5), porte: !!P.porte, sens: P.f },
-          P.demi * Math.PI,
+          {
+            hx,
+            hy,
+            ln,
+            na,
+            A,
+            Q,
+            m1,
+            m2,
+            t,
+            lit,
+            sac,
+            cire,
+            pas,
+            lampe: P.lampe && !(P.ceint > 0.5),
+            porte: !!P.porte,
+            sens: P.f,
+          },
+          azimut(P),
         ),
       P.f,
     );

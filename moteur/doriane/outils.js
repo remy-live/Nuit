@@ -21,6 +21,9 @@ const ease = t => {
 
 /* une phase, toujours entre 0 et 1 */
 const cycle = u => ((u % 1) + 1) % 1;
+/* sous quel angle on la voit : 0, elle regarde où elle va ; pi/2, elle nous regarde ; -pi/2, elle nous tourne le dos. P.demi : elle fait demi-tour. P.large : elle marche vers nous, ou vers le fond (corps.js, enjambee). */
+const azimut = P => (P.large ? P.large.f : (P.demi || 0) * Math.PI);
+const FLANC = 9.4; // à quelle distance de son flanc est la main qui porte
 
 /* deux points à mi-chemin l'un de l'autre */
 const mele = (a, b, k) => a.map((v, i) => lp(v, b[i], k));

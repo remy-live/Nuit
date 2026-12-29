@@ -11,7 +11,7 @@ with sync_playwright() as p:
             if (g.evaluate("NUIT.N.ou().ou")-u)*(1 if k=='ArrowRight' else -1)>=0:break
             g.wait_for_timeout(50)
         g.keyboard.up(k);g.wait_for_timeout(500)
-    jusque(12.6);print(g.evaluate(X));g.keyboard.press('ArrowUp',delay=80);g.wait_for_timeout(3500);print(g.evaluate(X))
-    jusque(22);print(g.evaluate(X));g.screenshot(path='/tmp/vi0.png');g.keyboard.press('n');g.wait_for_timeout(2200);print(g.evaluate(X));g.keyboard.press('n');g.wait_for_timeout(2200);print(g.evaluate(X));g.screenshot(path='/tmp/vi1.png')
-    jusque(33.6);print(g.evaluate(X));g.keyboard.press('ArrowDown',delay=80);g.wait_for_timeout(3500);print(g.evaluate(X));jusque(38);print(g.evaluate(X));g.screenshot(path='/tmp/vi2.png')
+    jusque(12.8);print(g.evaluate(X));g.keyboard.press('ArrowUp',delay=80);g.wait_for_timeout(5000);print(g.evaluate(X))
+    jusque(22);print(g.evaluate(X));g.screenshot(path='/tmp/vi0.png');g.keyboard.press('n');g.wait_for_timeout(2200);print(g.evaluate(X));g.screenshot(path='/tmp/vi1.png')
+    jusque(33.6);print(g.evaluate(X));g.keyboard.press('ArrowDown',delay=80);g.wait_for_timeout(5000);print(g.evaluate(X));jusque(38);print(g.evaluate(X));g.screenshot(path='/tmp/vi2.png')
     print('ERR',er);b.close()

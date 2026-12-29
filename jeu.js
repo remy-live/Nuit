@@ -213,6 +213,7 @@ function jouerA(lieu, autour = lieu.autour || {}) {
   N = lieu;
   lieux = autour;
   carte = false;
+  loupe = 1;
   rendu.saut = 1;
   reste = 0;
   lacherTout();
@@ -234,11 +235,11 @@ function regarder(tout) {
   page.dataset.vue = tout ? 'loin' : 'pres';
   $('#loin').setAttribute('aria-pressed', tout);
 }
-/* la loupe : la molette, deux doigts sur le pavé tactile, ou + et −. Un quart de la hauteur normale, ou seize fois. */
+/* la loupe : la molette, deux doigts sur le pavé tactile, ou + et −. D'un quart de la hauteur normale jusqu'à l'image d'ensemble du lieu. */
 let loupe = 1;
 function approcher(k) {
   if (scene !== 'jeu') return;
-  loupe = Math.max(0.25, Math.min(16, loupe * k));
+  loupe = Math.max(0.25, Math.min(rendu.ampleur || 1, loupe * k));
   if (Math.abs(Math.log(loupe)) < 0.06) loupe = 1; // on retombe pile sur la vue normale
 }
 function regler(oui) {

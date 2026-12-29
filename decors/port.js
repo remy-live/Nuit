@@ -278,7 +278,7 @@ export const port = promenade({
   mot: 'Le quai est devenu une falaise. Une grue tient encore son canot.',
   x: X,
   large: 34,
-  vh: 262,
+  vh: [262],
   choses: [
     ...maisons,
     lueurDe(X + 9.3, HAUT + 4.4, QUAI + 6, 2.2),

@@ -3,6 +3,7 @@
 function Appuis(D) {
   const { m, P } = D;
   const plein = q => !q.fantome && !q.lampe;
+  const CORPS = 12; // l'épaisseur qu'elle prend, pendue contre une paroi
 
   /* le dessus de ce qui est là, cherché de haut en bas. Un départ dans l'épaisseur d'un mur ne compte pas :
      on y prendrait le joint entre deux pierres pour une marche. */
@@ -113,6 +114,8 @@ function Appuis(D) {
       const fond = m.sonde(x + d * 5, y - 2, x + d * 5, y + 60);
       if ((fond && fond.y - y < 22) || m.dist(x + d * 3, y + 14) < 1 || (m.dist(x + d * 3, y + 34) < 1 && !fond)) continue;
       if (m.sonde(x + d * 1.5, y + 12, x - d * 2.5, y + 12) == null) continue;
+      /* il lui faut la place de son corps : dans une fente, elle ne passe pas */
+      if ([12, 26].some(v => (!fond || v < fond.y - y - 3) && m.sonde(x + d * 1.5, y + v, x + d * CORPS, y + v))) continue;
       return { x, y, b: s.b, d: -d, vide: fond ? fond.y - y : 99 };
     }
     return null;

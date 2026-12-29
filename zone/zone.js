@@ -37,7 +37,7 @@ const ranger = () => [
     rayons: [
       ['Le fond de la mer', FOND],
       ['Le port', PORT],
-      ['Les vieilles rues, dans six styles', VILLES],
+      ['Les vieilles rues', VILLES],
     ],
   },
   {

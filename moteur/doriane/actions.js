@@ -219,7 +219,8 @@ function Actions(D) {
     /* rien ne doit être entre la flamme et elle */
     const libre = (q, k) => !q.brule[k] && !m.sonde(P.x, P.y - 14, q.x[k], q.y[k] - 1.5),
       h =
-        m.pres(c.mx, P.y - 4, 15, (q, k) => q.meche && libre(q, k)) || m.pres(c.mx, P.y - 20, 17, (q, k) => q.seche && libre(q, k));
+        m.pres(c.mx, P.y - 4, 15, (q, k) => q.meche && libre(q, k)) ||
+        m.pres(c.mx, P.y - 20, 17, (q, k) => q.seche && libre(q, k));
     if (!h || h.c.brule.some(b => b > 0)) return;
     const { c: corde, k } = h,
       [x, y] = [corde.x[k], corde.y[k]];
