@@ -4,7 +4,7 @@ import { entre, hasard, melange } from '../film/dessin.js';
 import { PLAN, relief } from '../monde/plan.js';
 import { promenade } from './promenade.js';
 import { STYLES } from './styles.js';
-import { barque, barre, boite, clocher, maison, mat, pendre, sombre, toile, toits, tonneau } from './toile.js';
+import { barque, barre, boite, clocher, fenetre, maison, mat, pendre, sombre, toile, toits, tonneau } from './toile.js';
 
 const X = 404,
   Y = -68,
@@ -22,7 +22,7 @@ const quai = u => (MONTE.filter(q => u > q).length - DESCEND.filter(q => u > q).
 const LARGE = [0.6, 1.3], // de l'arête à ses pieds, de ses pieds aux façades
   RUE = PLAN + LARGE[1], // les façades du quai
   BORD = PLAN - LARGE[0], // l'arête du quai
-  MARCHES = [PLAN + 2, 13, 0.3], // où est la première, combien, leur giron
+  MARCHES = [PLAN + 2.7, 13, 0.4], // où est la première, combien, leur giron
   TERRASSE = MARCHES[0] + (MARCHES[1] - 1) * MARCHES[2], // l'arête de la rue haute ; et le dos des maisons du quai
   FOND = TERRASSE + LARGE[0],
   RUE_HAUTE = FOND + LARGE[1];
@@ -300,30 +300,151 @@ const MURS = RUELLES.map(([a, b]) =>
     en: v => (i ? q.x0 : q.x1) + ((q.penche || 0) * (v - (q.y || 0))) / q.h,
   })),
 );
-/* les flancs des maisons, le long de chaque ruelle ; et l'arche qui les relie */
+/* LE PASSAGE ── une porte de pierre sous une maison qui enjambe la ruelle ; puis les marches, à ciel ouvert, entre deux murs dont les pierres filent vers le fond ; en haut, une seconde arche, plus fine, qui encadre la rue haute. */
+const VOUTE = 2.3, // de quoi elle s'enfonce
+  PIERRE = '#8d7a94',
+  SECONDE = [TERRASSE - 1.3, TERRASSE - 0.8];
+/* l'ouverture d'une arche, d'un pied à l'autre : deux montants, un arc. e : de combien elle est en retrait des murs ; bas, naissance : où commencent les montants, puis l'arc */
+const ouverture = (a, b, e, bas, naissance, n = 12) => {
+  const c = (a + b) / 2,
+    r = (b - a) / 2 - e;
+  return [
+    [c - r, bas],
+    ...Array.from({ length: n + 1 }, (_, i) => {
+      const w = Math.PI * (1 - i / n);
+      return [c + r * Math.cos(w), naissance + r * 0.94 * Math.sin(w)];
+    }),
+    [c + r, bas],
+  ];
+};
+/* ce qu'on voit sous une arche, d'une distance à l'autre */
+const dessous = (d, P, z, w) => [...P.flatMap(q => d.a(z, ...q)), ...P.toReversed().flatMap(q => d.a(w, ...q))];
+/* une ligne sur un mur qui s'éloigne */
+const fil = (d, en, z, v, w, u, l) => [
+  ...d.a(z, en(v), v),
+  ...d.a(w, en(u), u),
+  ...d.a(w, en(u), u + l),
+  ...d.a(z, en(v), v + l),
+];
+
 function peindreLesRuelles(d) {
-  for (const { y = 0, h, c, en } of MURS.flat()) {
-    const pan = (v, w) => [...d.a(RUE, en(v), v), ...d.a(RUE, en(w), w), ...d.a(TERRASSE, en(w), w), ...d.a(TERRASSE, en(v), v)];
-    d.p(sombre(c, 0.34), pan(y - 0.4, y + h + 0.1));
-    d.p(melange(sombre(c, 0.46), '#3f5a5c', 0.12), pan(y - 0.4, MAREE));
+  const [z0, n, giron] = MARCHES;
+  RUELLES.forEach(([a, b], j) => {
+    if (!d.voit(a - 6, b + 6)) return;
+    const bas = quai((a + b) / 2);
+    MURS[j].forEach(({ y = 0, h, c, en, cle }, droite) => {
+      const pan = (v, w, z = RUE, q = TERRASSE) => [
+          ...d.a(z, en(v), v),
+          ...d.a(z, en(w), w),
+          ...d.a(q, en(w), w),
+          ...d.a(q, en(v), v),
+        ],
+        haut = y + h,
+        mur = sombre(c, 0.3),
+        joint = sombre(c, 0.62),
+        vers = droite ? -1 : 1;
+      d.p(mur, pan(y - 0.4, haut + 0.1));
+      d.p(melange(sombre(c, 0.44), '#3f5a5c', 0.12), pan(y - 0.4, MAREE));
+      /* les rangs de pierres : tous vont au même point, là-bas */
+      for (let v = bas + 0.75, i = 0; v < haut - 0.3; v += 0.75, i++) {
+        d.p(joint, fil(d, en, RUE, v, TERRASSE, v, 0.035), 0.6);
+        for (let q = RUE + 0.5 + 1.1 * hasard(i, cle); q < TERRASSE; q += 1.25 + 0.5 * hasard(i, cle + 3))
+          d.p(
+            joint,
+            [
+              ...d.a(q, en(v), v),
+              ...d.a(q, en(v + 0.75), v + 0.75),
+              ...d.a(q + 0.05, en(v + 0.75), v + 0.75),
+              ...d.a(q + 0.05, en(v), v),
+            ],
+            0.45,
+          );
+      }
+      /* l'avancée du toit, au-dessus de la ruelle */
+      const bord = (z, v, e) => d.a(z, en(v) + vers * e, v);
+      d.p(sombre('#5a5c8a', 0.4), [
+        ...bord(RUE, haut, 0),
+        ...bord(RUE, haut - 0.12, 0.42),
+        ...bord(TERRASSE, haut - 0.12, 0.42),
+        ...bord(TERRASSE, haut, 0),
+      ]);
+      d.p('#5a5c8a', [
+        ...bord(RUE, haut - 0.12, 0.42),
+        ...bord(RUE, haut + 0.1, 0.42),
+        ...bord(TERRASSE, haut + 0.1, 0.42),
+        ...bord(TERRASSE, haut - 0.12, 0.42),
+      ]);
+      /* le limon : une longue pierre claire qui monte avec les marches */
+      const pierre = sombre(c, 0.16);
+      d.p(pierre, fil(d, en, RUE, bas + 0.1, z0 - giron, bas + 0.1, 0.16));
+      d.p(pierre, fil(d, en, z0 - giron, bas + 0.1, TERRASSE - giron / 2, HAUTE + 0.1, 0.16));
+    });
+  });
+}
+/* la seconde arche, en haut des marches */
+function peindreLesSecondes(d) {
+  for (const [a, b] of RUELLES) {
+    const P = ouverture(a, b, 0.05, 4.9, 4.9),
+      [z, w] = SECONDE;
+    d.p(sombre(PIERRE, 0.42), dessous(d, P, z, w));
+    d.p(sombre(PIERRE, 0.14), [...P.flatMap(q => d.a(z, ...q)), ...d.a(z, b, 7.2), ...d.a(z, a, 7.2)]);
+    d.p(sombre('#5a5c8a', 0.1), [...d.a(z, a, 7.2), ...d.a(z, b, 7.2), ...d.a(z, b, 7.45), ...d.a(z, a, 7.45)]);
   }
 }
-function peindreLesArches(d) {
-  for (const [g, r] of MURS) {
-    const x = (k, v) => [entre(g.en(v), r.en(v), k), v];
-    d.p('#8a7690', [
-      ...[
-        [0, 3.9],
-        [0.1, 4.5],
-        [0.3, 4.85],
-        [0.7, 4.85],
-        [0.9, 4.5],
-        [1, 3.9],
-        [1, 5.5],
-        [0, 5.5],
-      ].flatMap(q => x(...q)),
-    ]);
-    d.p('#5a5c8a', [...x(0, 5.45), ...x(1, 5.45), ...x(1, 5.95), ...x(0, 5.95)]);
+/* sous la voûte : des anneaux de pierre, de plus en plus sombres, puis le dernier que la lumière du fond éclaire */
+function peindreLesVoutes(d) {
+  for (const [a, b] of RUELLES) {
+    const P = ouverture(a, b, 0.22, quai((a + b) / 2) - 0.1, 3.05),
+      N = 4;
+    for (let i = 0; i < N; i++) {
+      const [z, w] = [RUE + (VOUTE * i) / N, RUE + (VOUTE * (i + 1)) / N];
+      d.p(sombre(PIERRE, [0.4, 0.54, 0.66, 0.5][i]), dessous(d, P, z, w));
+      /* les joints, un anneau sur deux décalé */
+      for (let k = 1 + (i % 2); k < P.length - 1; k += 2)
+        d.p(
+          sombre(PIERRE, 0.74),
+          [...d.a(z, ...P[k]), ...d.a(w, ...P[k]), ...d.a(w, P[k][0], P[k][1] - 0.05), ...d.a(z, P[k][0], P[k][1] - 0.05)],
+          0.5,
+        );
+    }
+  }
+}
+/* la maison qui enjambe : sa porte de pierre taillée, sa fenêtre, son toit. Vue de la rue, elle est dans l'alignement des autres. */
+function peindreLesPortes(d, t) {
+  for (const [a, b] of RUELLES) {
+    const bas = quai((a + b) / 2) - 0.1,
+      P = ouverture(a, b, 0.22, bas, 3.05),
+      D = ouverture(a, b, -0.24, bas, 3.05),
+      c = (a + b) / 2,
+      mur = '#a08aa2';
+    /* le mur au-dessus de l'arc */
+    d.p(mur, [...D.slice(1, -1).flat(), b + 0.02, 6.5, a - 0.02, 6.5]);
+    d.p(sombre(mur, 0.2), boite(a, 6.15, b, 6.5), 0.8);
+    /* les claveaux : un clair, un sombre ; la clef dépasse */
+    for (let k = 0; k < P.length - 1; k++) {
+      const clef = k === (P.length - 1) >> 1;
+      d.p(sombre(PIERRE, clef ? -0.02 : k % 2 ? 0.02 : 0.12), [...P[k], ...P[k + 1], ...D[k + 1], ...D[k]]);
+    }
+    const n = 5;
+    for (const [i, k] of [
+      [0, 0],
+      [P.length - 1, D.length - 1],
+    ])
+      for (let q = 0; q < n; q++) {
+        const [u, v] = [bas + ((3.05 - bas) * q) / n, bas + ((3.05 - bas) * (q + 1)) / n],
+          l = q % 2 ? 0 : (i ? 1 : -1) * 0.16;
+        d.p(sombre(PIERRE, q % 2 ? 0.12 : 0.02), [P[i][0], u, D[k][0] + l, u, D[k][0] + l, v, P[i][0], v]);
+      }
+    const haut = 3.05 + 0.94 * ((b - a) / 2 - 0.22);
+    d.p(sombre(PIERRE, 0), [c - 0.17, haut - 0.08, c + 0.17, haut - 0.08, c + 0.25, haut + 0.62, c - 0.25, haut + 0.62]);
+    /* le toit, d'une maison à l'autre */
+    const R = [a - 0.1, 6.45, b + 0.1, 6.45, b - 0.2, 7.5, a + 0.2, 7.5];
+    d.p('#5a5c8a', R);
+    d.p(sombre('#5a5c8a', 0.16), barre(a + 0.1, 6.85, b - 0.2, 6.85, 0.05));
+    d.p(sombre('#5a5c8a', 0.16), barre(a + 0.4, 7.18, b - 0.5, 7.18, 0.05));
+    d.p(sombre('#5a5c8a', 0.42), boite(a - 0.1, 6.38, b + 0.1, 6.5));
+    fenetre(d, [c, 5.32, 0.8, 0.78], mur, 0, 0, a);
+    pendre(d, a + 0.3, b - 0.3, 6.38, 3, a * 3, t);
   }
 }
 function peindreLesFacades(d, t) {
@@ -399,8 +520,10 @@ const ville = style => {
       la(TERRASSE, peindreLesMarches, { rang: FOND + 0.05 }),
       /* ce qui suit nous cache la rue haute : quand on y monte, cela s'écarte */
       la(TERRASSE, peindreLesRuelles, { coulisse, rang: FOND + 0.02 }),
-      la(RUE + 1.6, peindreLesArches, { coulisse }),
+      la(SECONDE[1], peindreLesSecondes, { coulisse, rang: SECONDE[0] }),
+      la(RUE + VOUTE, peindreLesVoutes, { coulisse }),
       la(RUE, peindreLesFacades, { coulisse }),
+      la(RUE, peindreLesPortes, { coulisse, rang: RUE - 0.02 }),
       la(RUE - 0.1, peindreLaRue, { coulisse }),
       /* il passe devant les façades, et sous ses pieds */
       la(BORD, peindreLeQuai, { coulisse, rang: PLAN + 0.02 }),

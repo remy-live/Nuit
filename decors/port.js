@@ -4,7 +4,9 @@ import { PLAN, relief } from '../monde/plan.js';
 import { BOIS, coque, corde, espar, feu, filet, flaque, pieu } from './choses.js';
 import { algue, chemin } from './plat.js';
 import { promenade } from './promenade.js';
-import { JOINT, casier, lueurDe, maison, mur, pendre, tonneau } from './ville.js';
+import { STYLES } from './styles.js';
+import { clocher, maison, toile, toits } from './toile.js';
+import { JOINT, casier, mur, pendre, tonneau } from './ville.js';
 import { objet } from './volume.js';
 
 const X = 352,
@@ -12,107 +14,91 @@ const X = 352,
   QUAI = 127,
   HAUT = y(X + 16, 124) + 4.7,
   PIED = y(X + 16, 126) - 2;
+/* les maisons du quai : les mêmes qu'aux vieilles rues, l'une contre l'autre, toutes sur la même ligne. Derrière elles, les toits de la ville, puis son clocher. */
+const [ROSE, BLEU, CREME, MAUVE, BRIQUE] = ['#b98478', '#7484a8', '#c9b096', '#9680a4', '#a86458'],
+  VOLET = ['#4f6f98', '#8a4a55', '#587a68'],
+  etage = (v, volets, ...u) => u.map(q => [q, v, 0.84, 1.3, volets]);
+const MAISONS = [
+  [5.8, 5.4, 2.4, BRIQUE, { cheminee: 0.3, fen: etage(3.4, 0, 0.3, 0.7) }],
+  [5.2, 5, 3.4, CREME, { pignon: 1, porte: [0.5, 1.2, 2.3, '#5a4460'], fen: etage(3.2, VOLET[2], 0.28, 0.72) }],
+  [6, 5, 2.4, MAUVE, { cheminee: 0.7, porte: [0.3, 1.2, 2.3, '#4f3a4c'], fen: etage(3.1, 0, 0.3, 0.72) }],
+  [
+    5.4,
+    5.2,
+    3.4,
+    CREME,
+    {
+      pignon: 1,
+      poutres: 1,
+      porte: [0.7, 1.2, 2.3, '#5a4460'],
+      fen: [[0.3, 1.3, 1, 1.1, VOLET[0]], ...etage(3.3, VOLET[0], 0.28, 0.72)],
+    },
+  ],
+  [
+    5.6,
+    5.8,
+    2.4,
+    BLEU,
+    { cheminee: 0.8, porte: [0.26, 1.3, 2.4, '#4c6a8c'], fen: [[0.7, 1.3, 1, 1.2, 0], ...etage(3.7, 0, 0.27, 0.72)] },
+  ],
+  [5, 4.8, 3.4, ROSE, { pignon: 1, porte: [0.5, 1.7, 2.6, '#7a4450'], fen: [[0.5, 4, 0.84, 1.1, VOLET[1]]] }],
+  [
+    6.4,
+    6.2,
+    2.6,
+    MAUVE,
+    {
+      cheminee: 0.2,
+      lucarne: 0.55,
+      porte: [0.5, 1.4, 2.4, '#587a68'],
+      fen: [
+        [0.18, 1.3, 0.95, 1.2, VOLET[2]],
+        [0.82, 1.3, 0.95, 1.2, VOLET[2]],
+        [0.2, 4, 0.84, 1.3, 0],
+        [0.5, 4, 0.84, 1.3, 0, 1],
+        [0.8, 4, 0.84, 1.3, 0],
+      ],
+    },
+  ],
+  [
+    5.6,
+    5.4,
+    3.6,
+    CREME,
+    {
+      pignon: 1,
+      poutres: 1,
+      cheminee: 0.76,
+      porte: [0.28, 1.2, 2.3, '#5a4460'],
+      fen: [[0.72, 1.3, 1, 1.1, VOLET[1]], ...etage(3.4, VOLET[1], 0.28, 0.72), [0.5, 6.4, 0.6, 0.8]],
+    },
+  ],
+  [
+    5.8,
+    5.6,
+    2.4,
+    BRIQUE,
+    { cheminee: 0.3, porte: [0.72, 1.3, 2.4, '#4f3a4c'], fen: [[0.28, 1.3, 1, 1.2, 0], ...etage(3.6, 0, 0.27, 0.72)] },
+  ],
+  [5.2, 5, 3.4, BLEU, { pignon: 1, porte: [0.5, 1.2, 2.3, '#4c6a8c'], fen: etage(3.2, VOLET[0], 0.28, 0.72) }],
+  [6, 6, 2.4, ROSE, { cheminee: 0.7, porte: [0.3, 1.2, 2.3, '#7a4450'], fen: etage(3.8, VOLET[2], 0.27, 0.72) }],
+  [6, 5.2, 2.4, MAUVE, { cheminee: 0.4, fen: etage(3.2, 0, 0.3, 0.7) }],
+  [5.4, 5.2, 3.4, CREME, { pignon: 1, poutres: 1, porte: [0.3, 1.2, 2.3, '#5a4460'], fen: etage(3.3, VOLET[0], 0.28, 0.72) }],
+  [6, 5.8, 2.4, BLEU, { cheminee: 0.7, porte: [0.7, 1.2, 2.3, '#4c6a8c'], fen: etage(3.7, 0, 0.27, 0.72) }],
+  [5.4, 5, 3.4, BRIQUE, { pignon: 1, fen: etage(3.2, 0, 0.3, 0.7) }],
+].reduce((L, [l, h, t, c, o], i) => {
+  const x0 = L.at(-1)?.x1 ?? -24;
+  return [...L, { x0, x1: x0 + l, h, t, c, cle: i * 7 + 41, ...o }];
+}, []);
+const ville = (z, peindre) => toile(STYLES[0], X, HAUT, z, peindre);
 const maisons = [
-  {
-    x0: -8,
-    x1: -2.4,
-    h: 5,
-    t: 2.6,
-    c: '#7d6a86',
-    cle: 41,
-    fen: [
-      [0.3, 3, 0.8, 1.1],
-      [0.72, 3, 0.8, 1.1],
-    ],
-  },
-  {
-    x0: -2.4,
-    x1: 3,
-    h: 4.8,
-    t: 3.8,
-    c: '#a08078',
-    cle: 43,
-    pignon: 1,
-    colombes: 1,
-    porte: [0.7, 1.2, 2.2, '#4f3a4c'],
-    fen: [
-      [0.3, 1.4, 0.9, 1.1, { volets: '#3f5a72' }],
-      [0.5, 3.4, 0.8, 1],
-    ],
-  },
-  {
-    x0: 5.4,
-    x1: 11,
-    h: 5.8,
-    t: 2.6,
-    c: '#84748e',
-    cle: 47,
-    porte: [0.24, 1.3, 2.3, '#6a4048'],
-    fen: [
-      [0.7, 1.4, 1, 1.2, { volets: '#6a4048' }],
-      [0.3, 3.8, 0.8, 1.2],
-      [0.7, 3.8, 0.8, 1.2, { feu: 1 }],
-    ],
-    cheminee: 0.8,
-  },
-  {
-    x0: 11,
-    x1: 15.4,
-    h: 4.6,
-    t: 3.9,
-    c: '#94807c',
-    cle: 51,
-    pignon: 1,
-    porte: [0.5, 1.8, 2.5, '#3f5a72'],
-    fen: [[0.5, 3.9, 0.9, 1]],
-  },
-  {
-    x0: 15.4,
-    x1: 22,
-    h: 6.4,
-    t: 3,
-    c: '#7d7090',
-    cle: 53,
-    porte: [0.5, 1.4, 2.4, '#5a6a4a'],
-    fen: [
-      [0.18, 1.4, 0.9, 1.2, { volets: '#5a6a4a' }],
-      [0.82, 1.4, 0.9, 1.2, { volets: '#5a6a4a', pend: 1 }],
-      [0.2, 4.2, 0.8, 1.3],
-      [0.5, 4.2, 0.8, 1.3],
-      [0.8, 4.2, 0.8, 1.3],
-    ],
-    lucarne: 0.4,
-    cheminee: 0.1,
-  },
-  {
-    x0: 24.6,
-    x1: 30,
-    h: 5.2,
-    t: 4,
-    c: '#a58a80',
-    cle: 57,
-    pignon: 1,
-    colombes: 1,
-    fen: [
-      [0.3, 3, 0.8, 1.1],
-      [0.7, 3, 0.8, 1.1],
-      [0.5, 5.4, 0.7, 0.9],
-    ],
-    porte: [0.5, 1.2, 2.2, '#4f3a4c'],
-  },
-  {
-    x0: 30,
-    x1: 36,
-    h: 5.8,
-    t: 2.8,
-    c: '#84748e',
-    cle: 59,
-    fen: [
-      [0.3, 3.8, 0.8, 1.2],
-      [0.7, 3.8, 0.8, 1.2],
-    ],
-  },
-].map(q => maison({ ...q, x0: X + q.x0, x1: X + q.x1, y: HAUT, z: QUAI + 6, p: 6 }));
+  ville(QUAI + 34, d => {
+    toits(d, -40, 84, u => 1 + 7 * Math.exp(-(((u - 22) / 26) ** 2)), 5, { l: 6, h: 5 });
+    clocher(d, 29, 8, 10);
+  }),
+  ville(QUAI + 18, d => toits(d, -26, 66, u => 1 + 3 * Math.exp(-(((u - 20) / 22) ** 2)), 23, { h: 5.2 })),
+  ville(QUAI + 6, (d, t) => MAISONS.forEach(q => maison(d, q, t))),
+];
 /* le quai : un mur de grosses pierres, sa margelle, ses anneaux, et une échelle qui s'arrête à mi-hauteur */
 const quai = objet(QUAI + 0.2, v => {
   v.pan('#6b5a72', [X - 14, HAUT, QUAI], [X + 46, HAUT, QUAI], [X + 46, HAUT, QUAI + 6], [X - 14, HAUT, QUAI + 6], 44, 5, {
@@ -281,7 +267,6 @@ export const port = promenade({
   vh: [262],
   choses: [
     ...maisons,
-    lueurDe(X + 9.3, HAUT + 4.4, QUAI + 6, 2.2),
     quai,
     escalier,
     grue,

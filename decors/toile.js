@@ -250,7 +250,7 @@ function porte(d, [a, v], [, l, h, k], c) {
   d.p(sombre(p, 0.3), boite(a - w - 0.42, v - 0.4, a + w + 0.42, v - 0.02));
 }
 /* une fenêtre. x : son milieu ; y : son appui. Un linteau, un appui, et la vitre au fond de l'épaisseur du mur */
-function fenetre(d, [x, y, l, h], c, feu = 0, volets = 0, cle = 1) {
+export function fenetre(d, [x, y, l, h], c, feu = 0, volets = 0, cle = 1) {
   const a = l / 2,
     pierre = clair(c, 0.2);
   d.p(pierre, boite(x - a - 0.11, y - 0.02, x + a + 0.11, y + h + 0.02));
