@@ -48,15 +48,16 @@ export const dansLOmbre = (k, f) => {
 
 export const poly = (c, p, a = 1) => {
   if (a <= 0.002) return;
-  const { g } = T;
-  g.globalAlpha = Math.min(1, a);
+  const { g } = T,
+    avant = g.globalAlpha;
+  g.globalAlpha = avant * Math.min(1, a);
   g.fillStyle = teinte(nocturne(c));
   g.beginPath();
   g.moveTo(p[0], p[1]);
   for (let i = 2; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]);
   g.closePath();
   g.fill();
-  g.globalAlpha = 1;
+  g.globalAlpha = avant;
 };
 export const rect = (c, x, y, w, h, a) => poly(c, [x, y, x + w, y, x + w, y + h, x, y + h], a);
 export const trait = (c, x, y, w, u, v, z, a) => {

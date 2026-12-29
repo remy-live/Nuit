@@ -1,17 +1,15 @@
 /* ═════════════ LA ROCHE, DE PRÈS ═════════════
-   De loin, la montagne est faite des grands pans du film. De près, chaque pan est taillé en facettes : une maille irrégulière de triangles, chacun avec sa pente. La lune les éclaire de gauche, la lanterne de là où elle est ;
-   une facette tournée vers elle s'allume, sa voisine reste dans l'ombre. Les couleurs viennent des pans du film : de près et de loin, c'est la même pierre. */
+   De loin, la montagne est faite des grands pans du film, et de ses contreforts. De près, on voit toute la pierre (falaise.js) : ses dalles, ses éclats, ses couches. Les couleurs viennent des pans du film : de près et de loin, c'est la même montagne. */
 import { T, TAU, borne, dans, entre, hasard, melange, poly, rvb } from '../film/dessin.js';
 import { CONTOUR, PANS, algues, roche, tonDeLaRoche } from '../film/tableaux/6-reflux.js';
 import { rocheDuPhare } from '../film/phare.js';
+import { LUNE_HAUTE, blanchir, eclaire, facetteEclairee, lueur } from './clarte.js';
+import { falaise } from './falaise.js';
 import { NUIT } from './paysage.js';
 import { BAS, ECUEIL, K, LARGEUR, MASSIF, MER, X0, Y0, duPhare, enY, sable } from './plan.js';
 
 const C = 34, // la taille d'une maille
-  ton = tonDeLaRoche(NUIT, 1),
-  FLAMME = [255, 158, 74],
-  CHAUD = [1.7, 1.05, 0.4], // une pierre près de la flamme : son rouge monte, son bleu à peine
-  PORTEE = 150; // jusqu'où la lanterne éclaire la pierre
+  ton = tonDeLaRoche(NUIT, 1);
 const dedans = (p, x, y) => {
   let n = false;
   for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2)
@@ -53,52 +51,48 @@ const noeud = (i, j) => [
   (j + 0.5 + (hasard(i, j + 300) - 0.5) * 0.8) * C,
   hasard(i, j + 600) * C * 0.75,
 ];
-/* la lumière qui tombe ici : de 0 à 1 */
-export const lueur = (l, x, y) => (l.lum > 0.02 ? l.lum * Math.max(0, 1 - Math.hypot(l.x - x, l.y - y) / PORTEE) ** 1.6 : 0);
-/* une couleur du décor, sous cette lumière */
-export const eclaire = (c, k) => rvb(c).map((v, i) => Math.min(255, v * (0.6 + 0.62 * CHAUD[i] * k) + FLAMME[i] * 0.06 * k));
-
-/* le seul endroit où la montagne est creuse */
-const CAVITE = [296, 530, 660, 1000];
-function maille(r, l, sombre) {
-  const [x0, y0, x1, y1] = sombre ? CAVITE : [-1e4, -1e4, 1e4, 1e4],
-    i0 = Math.floor(Math.max(r.cx, x0) / C) - 1,
-    i1 = Math.ceil(Math.min(r.cx + r.vw, x1) / C) + 1,
-    j0 = Math.floor(Math.max(r.cy, y0) / C) - 1,
-    j1 = Math.ceil(Math.min(r.cy + r.vh, y1) / C) + 1;
+/* la pierre bâtie : les dalles de falaise.js, dans les couleurs du film. Une tablette tournée vers le ciel blanchit un peu. */
+const CAVITE = [296, 530, 660, 1000]; // le seul endroit où la montagne est creuse
+function pierre(r, l, sombre) {
+  const [a, b, c, d] = sombre ? CAVITE : [-1e4, -1e4, 1e4, 1e4],
+    cadre = [Math.max(a, r.cx), Math.max(b, r.cy), Math.min(c, r.cx + r.vw), Math.min(d, r.cy + r.vh)];
+  falaise(cadre, r.vh > 420 ? 2 : 3, sombre ? 0.2 : 1, (f, i, j) => {
+    const c = pan(i + 2048, j + 2048, f.x, f.y);
+    return facetteEclairee(f.haut && !sombre ? blanchir(c, 0.24) : c, f.n, f.x, f.y, { l, dedans: sombre, large: f.large });
+  });
+}
+/* le sable, lui, est un filet de triangles */
+function maille(r, l) {
+  const i0 = Math.floor(r.cx / C) - 1,
+    i1 = Math.ceil((r.cx + r.vw) / C) + 1,
+    j0 = Math.floor(r.cy / C) - 1,
+    j1 = Math.ceil((r.cy + r.vh) / C) + 1;
   for (let j = j0; j < j1; j++)
     for (let i = i0; i < i1; i++) {
       const a = noeud(i, j),
         b = noeud(i + 1, j),
         c = noeud(i + 1, j + 1),
         d = noeud(i, j + 1);
-      facette(a, b, hasard(i, j + 900) < 0.5 ? c : d, 2 * i, j, l, sombre);
-      if (hasard(i, j + 900) < 0.5) facette(a, c, d, 2 * i + 1, j, l, sombre);
-      else facette(b, c, d, 2 * i + 1, j, l, sombre);
+      facette(a, b, hasard(i, j + 900) < 0.5 ? c : d, 2 * i, j, l);
+      if (hasard(i, j + 900) < 0.5) facette(a, c, d, 2 * i + 1, j, l);
+      else facette(b, c, d, 2 * i + 1, j, l);
     }
 }
-function facette(a, b, c, i, j, l, sombre) {
+function facette(a, b, c, i, j, l) {
   const x = (a[0] + b[0] + c[0]) / 3,
     y = (a[1] + b[1] + c[1]) / 3,
     [ux, uy, uz] = [b[0] - a[0], b[1] - a[1], b[2] - a[2]],
     [vx, vy, vz] = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
-  let [nx, ny, nz] = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx];
-  const n = Math.sign(nz) / (Math.hypot(nx, ny, nz) || 1);
-  nx *= n;
-  ny *= n;
-  nz *= n;
-  const lune = -0.5 * nx - 0.55 * ny + 0.67 * nz, // elle est en haut à gauche, un peu vers nous
-    p = pan(i + 2048, j + 1024, x, y),
-    f = sombre ? 0.4 + 0.12 * lune : 0.66 + 0.48 * lune;
-  let k = 0;
-  const e = Math.min(0.62, lueur(l, x, y));
-  if (e > 0) {
-    const [dx, dy, dz] = [l.x - x, l.y - y, 30],
-      d = Math.hypot(dx, dy, dz);
-    k = e * Math.max(0.12, (nx * dx + ny * dy + nz * dz) / d);
-  }
-  const { g } = T;
-  g.fillStyle = `rgb(${p.map((v, q) => Math.min(255, v * f * (1 + CHAUD[q] * k) + FLAMME[q] * (sombre ? 0.14 : 0.2) * k) | 0)})`;
+  const N = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx],
+    n = Math.sign(N[2]) / (Math.hypot(...N) || 1),
+    { g } = T;
+  g.fillStyle = facetteEclairee(
+    pan(i + 2048, j + 1024, x, y),
+    N.map(v => v * n),
+    x,
+    y,
+    { l, ombre: 0.66, part: 0.48 },
+  );
   /* un peu plus grande que nature : sans ça, un cheveu clair passe entre deux facettes */
   g.beginPath();
   g.moveTo(x + (a[0] - x) * 1.03, y + (a[1] - y) * 1.03);
@@ -130,55 +124,41 @@ const hors = (r, a, m) =>
   Math.min(a.x, a.u) > r.cx + r.vw + m ||
   Math.max(a.y, a.v) < r.cy - m ||
   Math.min(a.y, a.v) > r.cy + r.vh + m;
-/* La tranche : là où la roche se termine, elle est taillée. Une rangée de facettes court le long du bord, épaisse sur le dessus, mince sur les parois, mordue sous les surplombs.
-   Elle a la couleur du pan qui est dessous, prise par la lune ; elle est d'un seul tenant d'un angle à l'autre. */
-const LUNE_HAUTE = '#cdb3cb';
+/* La tranche : là où la roche se termine, elle s'use. Sur le dessus, des plaques claires, plus ou moins épaisses, où la lune se pose ; sur les parois et sous les surplombs, une écaille ici ou là.
+   Elle a la couleur du pan qui est dessous. */
 const TRANCHE = [ARETES.filter(a => a.a === MASSIF), ARETES.filter(a => a.a === ECUEIL)].flatMap((L, q) => {
-  /* des points tous les tant de pixels, jamais régulièrement ; aux angles, la normale est celle du coin */
+  /* des points de loin en loin, jamais régulièrement ; aux angles, la normale est celle du coin */
   const P = [];
   L.forEach((a, k) => {
     const avant = L[k - 1] || (q ? L.at(-1) : a),
       plage = a.x > PIED + 40 && a.y > 2050,
-      n = Math.max(1, Math.round(a.d / (plage ? 24 : 15)));
+      n = Math.max(1, Math.round(a.d / (plage ? 24 : 19)));
     for (let i = 0; i < n; i++) {
-      const u = i ? (i + (hasard(a.i + q * 999, i) - 0.5) * 0.5) / n : 0;
+      const u = i ? (i + (hasard(a.i + q * 999, i) - 0.5) * 0.8) / n : 0,
+        g = a.i * 40 + i;
       let [nx, ny] = i ? [a.nx, a.ny] : [a.nx + avant.nx, a.ny + avant.ny];
-      const d = Math.hypot(nx, ny) || 1;
-      P.push([entre(a.x, a.u, u), entre(a.y, a.v, u), nx / d, ny / d, a.i * 40 + i, plage]);
+      const d = Math.hypot(nx, ny) || 1,
+        e = entre(0.8, ny / d < -0.3 ? 9 : 3, hasard(g, 11) ** 1.4),
+        [x, y] = [entre(a.x, a.u, u), entre(a.y, a.v, u)];
+      P.push({ x, y, ny: ny / d, nx: nx / d, g, plage, fx: x - (nx / d) * e + (hasard(g, 12) - 0.5) * 5, fy: y - (ny / d) * e });
     }
   });
-  const fond = P.map(([x, y, nx, ny, g]) => {
-      const e = entre(1.4, ny < -0.3 ? 8 : 3.4, hasard(g, 11) * 0.7 + 0.3);
-      return [x - nx * e, y - ny * e];
-    }),
-    F = [];
-  const n = q ? P.length : P.length - 1;
-  for (let i = 0; i < n; i++) {
-    const k = (i + 1) % P.length,
-      [a, b, c, d] = [P[i], P[k], fond[k], fond[i]],
-      haut = -(a[3] + b[3]) / 2,
-      g = a[4];
-    if (Math.hypot(a[0] - b[0], a[1] - b[1]) > 60) continue;
-    const x = (a[0] + b[0]) / 2,
-      y = (a[1] + b[1]) / 2,
-      base = pan(Math.floor(x / 17) + 2048, Math.floor(y / 34) + 1500, d[0] - a[2] * 6, d[1] - a[3] * 6),
-      ton1 = v =>
-        haut > 0.25
-          ? melange(base, LUNE_HAUTE, v * (a[5] ? 0.7 : 1))
-          : haut < -0.3
-            ? melange(base, '#0d0a20', 0.62 - v)
-            : melange(base, a[2] < 0 ? LUNE_HAUTE : '#1a1230', 0.18 + v * 0.3),
-      croise = hasard(g, 13) < 0.5,
-      t1 = croise ? [a, b, c] : [a, b, d],
-      t2 = croise ? [a, c, d] : [b, c, d];
-    [
-      [t1, ton1(0.3 + 0.2 * hasard(g, 14))],
-      [t2, ton1(0.08 + 0.16 * hasard(g, 15))],
-    ].forEach(([t, coul]) => {
-      const cx = (t[0][0] + t[1][0] + t[2][0]) / 3,
-        cy = (t[0][1] + t[1][1] + t[2][1]) / 3;
-      F.push({ x, y, coul: coul.map(v => v * 1.5), p: t.flatMap(([u, v]) => [cx + (u - cx) * 1.05, cy + (v - cy) * 1.05]) });
-    });
+  const F = [];
+  for (let i = 0; i < (q ? P.length : P.length - 1); i++) {
+    const [a, b] = [P[i], P[(i + 1) % P.length]],
+      haut = -(a.ny + b.ny) / 2,
+      dessus = haut > 0.25;
+    if (Math.hypot(a.x - b.x, a.y - b.y) > 60 || (!dessus && hasard(a.g, 13) < 0.5)) continue;
+    const x = (a.x + b.x) / 2,
+      y = (a.y + b.y) / 2,
+      base = pan(Math.floor(x / 17) + 2048, Math.floor(y / 34) + 1500, a.fx - a.nx * 6, a.fy - a.ny * 6),
+      v = hasard(a.g, 14),
+      coul = dessus
+        ? melange(base, LUNE_HAUTE, (0.1 + 0.34 * v) * (a.plage ? 0.7 : 1))
+        : haut < -0.3
+          ? melange(base, '#0d0a20', 0.5)
+          : melange(base, a.nx < 0 ? LUNE_HAUTE : '#1a1230', 0.14 + v * 0.24);
+    F.push({ x, y, coul: coul.map(v => v * 1.4), p: [a.x, a.y, b.x, b.y, b.fx, b.fy, a.fx, a.fy] });
   }
   return F;
 });
@@ -286,19 +266,30 @@ const proche = r => borne((620 - r.vh) / 260, 0, 1);
 export function creux(r, l) {
   const pres = proche(r);
   poly(melange(ton('#2a1a40'), '#0a0c1e', 0.62), BORDS);
-  if (pres > 0) dans(BORDS, () => estompe(pres, () => maille(r, l, 1)));
+  if (pres > 0) dans(BORDS, () => estompe(pres, () => pierre(r, l, 1)));
 }
+/* plusieurs contours d'un seul trait : là où ils se touchent, pas de couture. Tous tournent dans le même sens, pour s'ajouter et non s'annuler. */
+const horaire = p => {
+  let aire = 0;
+  for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) aire += p[j] * p[i + 1] - p[i] * p[j + 1];
+  return aire > 0;
+};
+const tracer = L => {
+  const { g } = T;
+  g.beginPath();
+  for (const p of L) {
+    const sens = horaire(p) ? 2 : -2;
+    g.moveTo(p[0], p[1]);
+    for (let i = p.length + sens; i % p.length; i += sens) g.lineTo(p[i % p.length], p[(i % p.length) + 1]);
+    g.closePath();
+  }
+};
 /* puis la roche elle-même, devant l'eau qu'elle retient */
 export function montagneDePres(r, l, t) {
   const pres = proche(r),
     { g } = T;
   g.save();
-  g.beginPath();
-  for (const p of PLEIN) {
-    g.moveTo(p[0], p[1]);
-    for (let i = 2; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]);
-    g.closePath();
-  }
+  tracer(PLEIN);
   g.clip();
   if (pres < 1) {
     g.save();
@@ -309,11 +300,18 @@ export function montagneDePres(r, l, t) {
     algues(ton, t);
     g.restore();
   }
-  if (pres > 0) estompe(pres, () => [BORDS, SOMMET].forEach(p => dans(p, () => maille(r, l, 0))));
+  if (pres > 0)
+    estompe(pres, () => {
+      g.save();
+      tracer([BORDS, SOMMET]);
+      g.clip();
+      pierre(r, l, 0);
+      g.restore();
+    });
   g.restore();
   /* le sable, en coupe comme la roche */
   poly(melange(NUIT.relief, NUIT.creux, 0.2), PLAGE);
-  if (pres > 0) estompe(pres, () => dans(PLAGE, () => maille(r, l, 0)));
+  if (pres > 0) estompe(pres, () => dans(PLAGE, () => maille(r, l)));
   if (pres > 0.4) {
     tranche(r, l);
     restes(r, l, t);

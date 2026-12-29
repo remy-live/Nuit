@@ -1,8 +1,10 @@
 /* 6. LA MER S'EN VA. Sans lumière, elle n'a plus de raison de rester. Elle est déjà sous le hublot. Elle descend, et nous descendons avec elle :
       ce qu'on prenait pour un écueil est une montagne, avec un phare au sommet. */
 import { Oeil, ciel, etoiles, houle, mer, nuages } from '../ciel.js';
-import { T, borne, dans, doux, entre, halo, hasard, lumiere, melange, placer, poly, rond, trait } from '../dessin.js';
-import { AXE, EPAVE, MER, PLAN, PROFIL, relief, versLePhare } from '../../monde/plan.js';
+import { T, borne, dans, doux, entre, halo, hasard, lumiere, melange, placer, poly, rond, rvb, trait } from '../dessin.js';
+import { blanchir, facetteEclairee } from '../../monde/clarte.js';
+import { falaise } from '../../monde/falaise.js';
+import { AXE, EPAVE, K, MER, PLAN, PROFIL, X0, Y0, duPhare, relief, versLePhare } from '../../monde/plan.js';
 import { TABLEAUX, heureDuFilm } from '../film.js';
 import { phare, voilier } from '../phare.js';
 export const ROCHE = { x: AXE, z: PLAN };
@@ -28,11 +30,40 @@ export const PANS = [
   ['#1b102c', [60, 50, 62, 92, 20, 92, 14, 60]],
 ];
 /* la montagne sous le phare. Le même dessin quel que soit le niveau de l'eau : c'est elle qui la cache ou la montre. (Autour de l'axe du phare, en mètres.) */
+/* ses plus grosses dalles, les mêmes que de près : elles prennent la couleur du pan où elles sont */
+const CADRE = (() => {
+  const p = duPhare(CONTOUR),
+    [x, y] = [0, 1].map(k => p.filter((_, i) => i % 2 === k));
+  return [Math.min(...x), Math.min(...y), Math.max(...x), Math.max(...y)];
+})();
+const panDe = (x, y) => {
+  const [u, v] = [(x - X0) / K, (y - Y0) / K];
+  return PANS.findLastIndex(([, p]) => {
+    let n = false;
+    for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2)
+      if (p[i + 1] > v !== p[j + 1] > v && u < ((p[j] - p[i]) * (v - p[i + 1])) / (p[j + 1] - p[i + 1]) + p[i]) n = !n;
+    return n;
+  });
+};
+function dalles(ton) {
+  const { g } = T,
+    couleurs = [...PANS.map(q => q[0]), '#2a1a40'].map(c => rvb(ton(c)));
+  g.save();
+  g.globalAlpha *= 0.62;
+  g.scale(1 / K, 1 / K);
+  g.translate(-X0, -Y0);
+  falaise(CADRE, 1, 0.5, f => {
+    const c = couleurs.at((f.pan ??= panDe(f.x, f.y)));
+    return facetteEclairee(f.haut ? blanchir(c, 0.3) : c, f.n, f.x, f.y);
+  });
+  g.restore();
+}
 export function roche(ton) {
   const P = (c, p) => poly(ton(c), p);
   P('#2a1a40', CONTOUR);
   dans(CONTOUR, () => {
     for (const [c, p] of PANS) P(c, p);
+    dalles(ton);
     /* les corniches, où l'eau s'attarde et coule */
     for (const [u, v, w] of [
       [-16, 26, 11],

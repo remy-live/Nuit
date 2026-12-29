@@ -21,7 +21,8 @@ import { phare, voilier } from '../film/phare.js';
 import { NUIT, camera, carteDeLaLanterne, dansLImage, devantElle, horizon } from '../monde/paysage.js';
 import { AXE, BORD, EPAVE, GLISSIERE, K, PARVIS, PLAN, X0, Y0, demiPhare, duPhare, surLEpave } from '../monde/plan.js';
 import { ecorche } from '../phare/decor.js';
-import { creux, eclaire, lueur, montagneDePres } from '../monde/roche.js';
+import { eclaire, lueur } from '../monde/clarte.js';
+import { creux, montagneDePres } from '../monde/roche.js';
 import { viser } from '../monde/vue.js';
 import { COQUE, ECHELLES, MAT, ROUF, VOILE } from './choses.js';
 

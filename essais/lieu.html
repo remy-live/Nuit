@@ -58,7 +58,7 @@ let R;
 window.VOIR = (carte = 0, n = 200) => {
   const c = document.querySelector('#c');
   R ??= Rendu(c);
-  R.vw0 = 200 * c.width / c.height; R.vh0 = 200; R.carte = carte === 1; R.pres = carte === 2 ? { x: N.P.x, y: N.P.y - 20, vh: 62 } : carte === 3 ? { x: N.P.x, y: N.P.y - 31, vh: 24 } : null; R.saut = n ? 1 : 0; T.W = R.vw0;
+  R.vw0 = 200 * c.width / c.height; R.vh0 = 200; R.carte = carte === 1; R.pres = carte === 2 ? { x: N.P.x, y: N.P.y - 20, vh: 62 } : carte === 3 ? { x: N.P.x, y: N.P.y - 31, vh: 24 } : carte > 9 ? { x: N.P.x, y: N.P.y - 20, vh: carte } : null; R.saut = n ? 1 : 0; T.W = R.vw0;
   const t = performance.now(); G = c.getContext('2d');
   R.dessine(N.m, N.P, { but: N.but });
   window.MS = performance.now() - t;

@@ -1,4 +1,4 @@
-# lieu.py "scénario" [sortie colonnes] : un lieu tout seul : « @tour » d'abord, sinon la descente. « ! » une image, « !! » la carte, « !g » elle de près, « !z » son visage, « !!s » un film du geste en cours. « x,y » pose Doriane ; « touches:s » joue ; « ap » agit ; « o:deg » la pose à cet endroit de la tour, « o>deg » elle y marche ; « va:x » marche jusqu'à x ; « js:… » dit ce que vaut une expression
+# lieu.py "scénario" [sortie colonnes] : un lieu tout seul : « @tour » d'abord, sinon la descente. « ! » une image, « !! » la carte, « !g » elle de près, « !z » son visage, « !400 » le cadre haut de 400, « !!s » un film du geste en cours. « x,y » pose Doriane ; « touches:s » joue ; « ap » agit ; « o:deg » la pose à cet endroit de la tour, « o>deg » elle y marche ; « va:x » marche jusqu'à x ; « js:… » dit ce que vaut une expression
 import sys,json,time,base64,io
 from PIL import Image
 V=[]
@@ -10,7 +10,7 @@ with sync_playwright() as p:
     for s in SC:
         t=time.time()
         if s[0]=='!':
-            d=g.evaluate('c=>VOIR(c)',{'!!':1,'!g':2,'!z':3}.get(s,0));V.append(Image.open(io.BytesIO(base64.b64decode(d.split(',')[1]))).convert('RGB'));print('  image',len(V),round(g.evaluate('MS')),'ms');continue
+            d=g.evaluate('c=>VOIR(c)',{'!!':1,'!g':2,'!z':3}.get(s,int(s[1:]) if s[1:].isdigit() else 0));V.append(Image.open(io.BytesIO(base64.b64decode(d.split(',')[1]))).convert('RGB'));print('  image',len(V),round(g.evaluate('MS')),'ms');continue
         if s=='ap':g.evaluate("()=>{J('',.02);J('a',.1);J('',.9)}")
         elif s[:3]=='va:':g.evaluate("x=>{let n=0;while(Math.abs(N.P.x-x)>4&&n++<900)J(N.P.x<x?'r':'l',1/60);J('',.3)}",float(s[3:]))
         elif s[:3]=='js:':print('  ',s[3:],g.evaluate('()=>JSON.stringify('+s[3:]+')'));continue
