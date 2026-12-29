@@ -2,6 +2,7 @@
    Des salles d'un seul écran, hors de l'histoire. Partout le même but : porter la flamme jusqu'au fanal éteint. L'eau l'éteint ; un fanal allumé la rend.
    Une salle, c'est des données ; ce que les choses font, le moteur le sait déjà. */
 import { lieu } from '../monde/niveau.js';
+import { barque, greer } from './barque.js';
 
 const terre = (...p) => [-60, p[1], ...p, p.at(-2) + 60, p.at(-1), p.at(-2) + 60, 320, -60, 320];
 const salle = q => ({
@@ -236,6 +237,18 @@ export const FEU = [
 
 /* ═════════════ L'EAU, LA LUMIÈRE, LES LEVIERS ═════════════ la lanterne ne fait pas que voir : l'eau la suit */
 export const ATTIRANCE = [
+  salle({
+    nom: 'La barque aux deux lanternes',
+    mot: 'Derrière, la lumière pousse. Devant, elle retient. Des deux côtés, elle porte.',
+    L: 560,
+    depart: [40, 150],
+    but: [500, 55],
+    feux: [[14, 121]],
+    rocs: [[-60, 150, 76, 150, 77, 230, 424, 230, 425, 84, 620, 84, 620, 320, -60, 320]],
+    eaux: [[77, 161, 425, 230]],
+    objets: [barque(132, 158)],
+    regler: greer,
+  }),
   salle({
     nom: 'Par-dessus le mur',
     mot: 'Un crochet, juste au-dessus. L’eau monte vers la lumière.',

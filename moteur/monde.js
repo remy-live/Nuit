@@ -973,6 +973,8 @@ function Monde(sc) {
     l.sur = sous?.b || null;
     const r0 = l.feu ? (l.tenue ? 21 : 16) * (0.5 + 0.5 * l.air) : 0;
     lumiere.refleter(l);
+    /* une torche plantée sur un objet va où il va */
+    for (const t of m.torches) if (t.b) [t.x, t.y] = m.monter(t.b, t.u, t.v);
     m.appels.forEach(([x, y, f], i) => m.aimants.push([x, y, f, -2 - i]));
     m.lumieres = [
       ...(l.feu
@@ -989,7 +991,7 @@ function Monde(sc) {
             },
           ]
         : []),
-      ...m.torches.filter(t => t.feu).map(t => ({ x: t.x, y: t.y, R: 46, F: 700, r0: 7, torche: 1 })),
+      ...m.torches.filter(t => t.feu).map(t => ({ x: t.x, y: t.y, R: 46, F: t.F || 700, r0: 7, torche: 1 })),
       ...m.fanaux.filter(t => t.feu),
       ...m.flammes.filter(f => f.tete).map(f => ({ x: f.x, y: f.y, R: 30, F: 300, r0: 5, torche: 1 })),
       ...m.taches,
