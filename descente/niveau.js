@@ -86,9 +86,11 @@ export function Descente({ phare = null, feu = 1, ici: depart = null } = {}) {
   m.torches.forEach(t => (t.dessin = fanal(t)));
   /* ── ce qui se passe tout seul ── */
   const l = m.lampe,
-    /* l'endroit où l'eau se dresse, quand la mer répond : [x, y, force] ; et la clarté qu'elle a prise à la lanterne */
+    /* la clarté que la vague prend à la lanterne ; et ce que la mer en soulève, tout autour : [x, y, force] */
+    clarte = { x: 0, y: 0, R: 1, F: 0, r0: 0, lampe: 1, feu: 1, lum: 0 },
     appel = [0, 0, 0],
-    clarte = { x: 0, y: 0, R: 1, F: 0, r0: 0, lampe: 1, feu: 1, lum: 0 };
+    grande = { x: 0, y: 0, l: 96, H: 88, sens: -1, k: 0, t: 0, mince: 1.6, corps: '#10485f' };
+  m.ennemis = [{ dessine: () => grande.k > 0.01 && dresserVague(grande) }];
   N.occupe = () => e.vague > 0 || rentre > 0;
   /* la porte du phare : elle peut toujours rentrer */
   let rentre = 0;
@@ -130,18 +132,17 @@ export function Descente({ phare = null, feu = 1, ici: depart = null } = {}) {
       m.sons.push('vague');
     }
   };
-  /* l'eau se gonfle devant elle, se dresse, plus haute qu'elle, et se penche vers la flamme. Elle ne tombe pas. Puis on recule, et on voit d'où elle vient. */
+  /* la mer se gonfle au large, une vague s'y dresse, vient vers elle, plus haute qu'elle, et se penche sur la flamme. Elle ne tombe pas. Puis on recule, et on voit d'où elle vient. */
   function vague(t) {
-    const monte = doux(t, 0.6, 6.5),
-      salue = doux(t, 6.5, 9.5);
-    appel[0] = P.x + entre(104, 70, salue) + Math.sin(t * 0.9) * 3 * monte;
-    appel[1] = LAGUNE + 20;
-    appel[2] = monte * (1 + 0.03 * Math.sin(t * 2.1));
-    clarte.x = appel[0] - 10;
-    clarte.y = (m.niveau(clarte.x, LAGUNE + 14, 2) ?? LAGUNE) - 9;
+    const monte = doux(t, 1.6, 8),
+      vient = doux(t, 0.8, 9.5);
+    Object.assign(grande, { x: P.x + entre(210, 104, vient) + Math.sin(t * 0.7) * 4, y: LAGUNE + 13, k: monte, t });
+    Object.assign(appel, [grande.x + 50, LAGUNE + 20, 0.22 * doux(t, 0.3, 5)]);
+    clarte.x = grande.x - 40 * monte;
+    clarte.y = LAGUNE - 60 * monte;
     e.large = 215;
-    if (t > 12) e.carte = 1;
-    if (t > 19) N.fini = 1;
+    if (t > 13) e.carte = 1;
+    if (t > 20) N.fini = 1;
   }
   N.poser();
   return N;

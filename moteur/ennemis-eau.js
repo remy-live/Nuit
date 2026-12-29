@@ -16,25 +16,132 @@ const appelDe = (m, x, y, porte) => {
   }
   return best;
 };
-/* L'ONDÉE : une flaque qui dort. Une lumière passe, elle se dresse, et la suit sur le sol. Elle ne grimpe pas, elle tombe dans les trous ; dans un bassin, elle redevient de l'eau.
+/* L'ONDÉE : une flaque qui dort. Une lumière passe, elle se lève en vague, et la suit sur le sol. Elle ne grimpe pas, elle tombe dans les trous ; dans un bassin, elle s'enfonce et redevient de l'eau.
    { k: 'ondee', x, y, w (sa largeur) } */
+/* son profil, du dos à la lèvre, tournée vers la lumière : [de long, de haut]. Couchée, ce n'est qu'une flaque. */
+const VAGUE = [
+  [-1.15, 0],
+  [-0.86, 0.1],
+  [-0.6, 0.3],
+  [-0.38, 0.56],
+  [-0.16, 0.8],
+  [0.08, 0.95],
+  [0.32, 1],
+  [0.54, 0.93],
+  [0.68, 0.78],
+  [0.7, 0.66],
+  [0.56, 0.76],
+  [0.4, 0.74],
+  [0.3, 0.6],
+  [0.27, 0.42],
+  [0.34, 0.24],
+  [0.52, 0.09],
+  [0.8, 0],
+];
+const CRETE = 8; // jusqu'à ce point-là, le bord prend la lumière
+/* une ligne brisée, passée au plus doux : n points entre deux */
+const arrondie = (L, n) =>
+  L.flatMap((p, i) => {
+    const [a, b, c] = [L[Math.max(0, i - 1)], L[Math.min(L.length - 1, i + 1)], L[Math.min(L.length - 1, i + 2)]];
+    if (i === L.length - 1) return [p];
+    return Array.from({ length: n }, (_, j) => {
+      const t = j / n;
+      return [0, 1].map(
+        q =>
+          0.5 *
+          (2 * p[q] +
+            (b[q] - a[q]) * t +
+            (2 * a[q] - 5 * p[q] + 4 * b[q] - c[q]) * t * t +
+            (3 * p[q] - a[q] - 3 * b[q] + c[q]) * t ** 3),
+      );
+    });
+  });
+/* une vague, le pied en (x, y), longue de 2 l, haute de H, penchée vers sens. k : 0 elle dort, 1 elle est dressée. Elle respire, son dos se creuse, sa lèvre tremble.
+   mince : l'épaisseur du bord qui prend la lumière ; corps : sa couleur, celle de l'eau d'où elle vient */
+function dresserVague({ x, y, l, H, sens, k, t, mince = 1, corps = '#1b6076' }) {
+  const e = H / 34, // ce qui bouge est à sa taille
+    fin = e > 1.5 ? 4 : 1, // une grande vague a plus de points : on n'y voit pas d'angles
+    profil = fin === 1 ? VAGUE : arrondie(VAGUE, fin),
+    lent = 1 / Math.sqrt(e),
+    couche = u => Math.sin(cl((u + 1.15) / 1.95, 0, 1) * Math.PI),
+    en = ([u, v]) => [
+      x + (u * (0.9 + 0.1 * k) * l + k * v * e * (3.2 * Math.sin(t * 2.3 * lent - v * 2.6) + 1.5)) * sens,
+      y - v * lp(2.6, H, k) * (1 + 0.05 * Math.sin(t * 3.4 * lent + u * 4)),
+    ],
+    bord = profil.map(([u, v]) => en([u, lp(couche(u), v, k)]));
+  poly(corps, bord.flat());
+  if (k > 0.2) {
+    /* des nappes plus claires remontent son dos jusqu'à la lèvre */
+    const L = profil.slice(fin, 6 * fin + 1);
+    for (const [a, b, c] of [
+      [0.84, 0.72, '#24788a'],
+      [0.58, 0.48, '#2b8896'],
+    ])
+      poly(
+        c,
+        [...L.map(([u, v]) => en([u * a + 0.03, v * a])), ...L.toReversed().map(([u, v]) => en([u * b + 0.05, v * b]))].flat(),
+        k,
+      );
+    /* le creux, sous la lèvre */
+    const creux = [
+      [0.66, 0.68],
+      [0.54, 0.73],
+      [0.38, 0.71],
+      [0.28, 0.58],
+      [0.25, 0.42],
+      [0.12, 0.5],
+      [0.16, 0.74],
+      [0.36, 0.86],
+    ];
+    poly('#123f58', creux.flatMap(en), 0.7 * k);
+  }
+  /* le bord qui prend la lumière, le même que celui de toutes les eaux */
+  const E = bord.slice(fin - 1, k > 0.5 ? CRETE * fin + 1 : undefined);
+  E.forEach((p, i) => {
+    if (!i) return;
+    const w = (0.35 + 0.75 * Math.sin((Math.PI * i) / (E.length + 1))) * mince;
+    limb('#5fc6cc', ...E[i - 1], w, ...p, w);
+  });
+  if (k < 0.5) return;
+  /* quelques gouttes se détachent de la lèvre */
+  for (let i = 0; i < 3 * Math.ceil(e); i++) {
+    const q = (t * 0.8 * lent + i * 0.37) % 1,
+      [a, b] = en([0.66 + 0.24 * ((i * 0.618) % 1), 0.7]),
+      Y = b + q * q * H * 0.7,
+      s = Math.sqrt(e);
+    if (Y < y - 1) poly('#7fdcd8', [a - 0.9 * s, Y, a, Y - 1.9 * s, a + 0.9 * s, Y, a, Y + 1.2 * s], k * (1 - q));
+  }
+}
 function Ondee(m, P, o) {
-  const g = { k: 'ondee', x: o.x, y: o.y, w: o.w || 26, h: 0, vx: 0, vy: 0, f: 1, repos: 0, fondu: 0, noie: 0 };
+  const g = { k: 'ondee', x: o.x, y: o.y, w: o.w || 26, h: 0, vx: 0, vy: 0, f: 1, sens: 1, repos: 0, eau: null, fini: 0 };
   const sous = (x, y) => m.sonde(x, y - 12, x, y + 5);
+  const dt = 1 / 60;
+  const HAUT = 34;
+  /* rendue à l'eau : elle s'enfonce, et le bassin reçoit ce qu'elle était */
+  function seFondre() {
+    const { eau } = g;
+    g.vy += (74 - g.vy) * dt * 6;
+    g.y += g.vy * dt;
+    g.x += g.vx * dt;
+    g.vx *= 0.97;
+    eau.n = m.niveau(g.x, Math.max(g.y - 2, eau.n + 1), 200) ?? eau.n;
+    const k = cl((g.y - eau.n) / Math.max(4, HAUT * g.h), 0, 1);
+    for (; eau.verse < k * 30; eau.verse++) m.verse(g.x + (hz(eau.verse) - 0.5) * g.w * 1.3, eau.n - 1, g.vx, 30, 8);
+    if (k >= 1) g.fini = 1;
+  }
+  const hz = i => (i * 0.618) % 1;
   g.pas = () => {
-    const dt = 1 / 60;
-    if (g.noie) {
-      g.fondu = Math.min(1, g.fondu + dt * 1.4);
-      return;
-    }
+    if (g.fini) return;
+    if (g.eau) return seFondre();
     g.repos = Math.max(0, g.repos - dt);
     const l = g.repos ? null : appelDe(m, g.x, g.y - 14, 160),
       debout = l ? 1 : 0;
     g.h += (debout - g.h) * dt * (debout ? 1.6 : 2.6);
-    /* elle marche quand elle est dressée */
-    const but = l && g.h > 0.55 ? cl((l.x - g.x) * 1.4, -38, 38) : 0;
+    /* elle avance quand elle est levée, par poussées, comme la mer sur le sable */
+    const but = l && g.h > 0.55 ? cl((l.x - g.x) * 1.4, -44, 44) * (0.72 + 0.28 * Math.sin(m.t * 3.4)) : 0;
     g.vx += (but - g.vx) * dt * 3;
     if (l) g.f = Math.sign(l.x - g.x) || g.f;
+    g.sens += (g.f - g.sens) * dt * 5;
     const nx = g.x + g.vx * dt,
       mur = m.sonde(g.x, g.y - 13, nx + Math.sign(g.vx) * g.w * 0.4, g.y - 13),
       sol = sous(nx, g.y);
@@ -47,11 +154,14 @@ function Ondee(m, P, o) {
       g.vy = Math.min(260, g.vy + GRAV * dt);
       g.y += g.vy * dt;
     }
-    /* rendue à l'eau */
-    if (m.dedans(g.x, g.y - 2) || g.y > m.LH + 20) {
-      g.noie = 1;
-      m.onde(g.x, 70);
-      for (let i = 0; i < 9; i++) m.verse(g.x + (i - 4) * 2.2, g.y - 14 - (i % 3) * 5, (i - 4) * 9, -20, 26);
+    if (g.y > m.LH + 60) g.fini = 1;
+    if (m.dedans(g.x, g.y - 2)) {
+      g.eau = { n: m.niveau(g.x, g.y - 2, 200) ?? g.y - 2, verse: 0 };
+      m.onde(g.x, 60);
+      for (let i = 0; i < 8; i++) {
+        const c = i % 2 ? 1 : -1;
+        m.verse(g.x + c * g.w * 0.5, g.eau.n - 2, c * (24 + 9 * i), -70 - 12 * (i % 3), 9);
+      }
       m.sons.push('plouf');
       return;
     }
@@ -68,96 +178,65 @@ function Ondee(m, P, o) {
     }
   };
   g.dessine = () => {
-    const k = g.h * g.h * (3 - 2 * g.h),
-      a = 0.94 * (1 - g.fondu),
-      H = lp(2.4, 33, k),
-      w = lp(g.w * 0.8, g.w * 0.5, k),
-      t = m.t;
-    if (a <= 0.02) return;
-    /* une vague qui tient debout : elle penche vers la lumière, sa crête retombe devant */
-    const bord = (u, e = 1) => {
-      const pen = g.f * k * (u ** 2 * 9 + Math.sin(t * 3 - u * 3) * 1.6),
-        l = w * e * (1 - u ** 1.7 * 0.72) * (1 + 0.07 * Math.sin(t * 5 + u * 9));
-      return [g.x + pen, g.y - u * H, l];
-    };
-    const forme = (e, haut = 1) => {
-      const G = [],
-        D = [];
-      for (let i = 0; i <= 8; i++) {
-        const [x, y, l] = bord((i / 8) * haut, e);
-        G.push([x - l, y]);
-        D.unshift([x + l, y]);
-      }
-      return [...G, ...D].flat();
-    };
-    poly('#7fdcd8', forme(1.07), 0.9 * a);
-    poly('#17667a', forme(1), a);
-    /* le côté qui prend la lumière, et le ventre sombre */
-    const cote = [];
-    for (let i = 0; i <= 8; i++) {
-      const [x, y, l] = bord(i / 8);
-      cote.push([x + g.f * l * 0.94, y]);
-    }
-    const dedans = cote.map((_, i) => {
-      const [x, y, l] = bord(1 - i / 8);
-      return [x + g.f * l * 0.45, y];
-    });
-    poly('#2f94a0', [...cote, ...dedans].flat(), 0.85 * a);
-    poly('#0f4a62', forme(0.5, 0.62), 0.5 * a * k);
-    if (k < 0.25) return;
-    /* la crête d'écume, trois gouttes, et deux lueurs qui regardent */
-    const [cx, cy, cl0] = bord(1);
-    poly(
-      '#c8f4ee',
-      [
-        cx - g.f * cl0,
-        cy + 2,
-        cx - g.f * 2,
-        cy - 3.4 * k,
-        cx + g.f * 6,
-        cy - 1,
-        cx + g.f * 9.5,
-        cy + 5 * k,
-        cx + g.f * 5,
-        cy + 2.4,
-      ],
-      a * k,
-    );
-    for (let i = 0; i < 3; i++) {
-      const q = (t * 0.9 + i * 0.37) % 1,
-        X = cx + g.f * (8 + i * 2 + q * 5),
-        Y = cy + 3 + q * q * 24;
-      if (Y < g.y) poly('#7fdcd8', [X - 1, Y, X, Y - 1.8, X + 1, Y, X, Y + 1.4], a * k * (1 - q));
-    }
-    const [ex, ey] = bord(0.66),
-      clin = Math.sin(t * 0.9 + g.x) > 0.97 ? 0.15 : 1;
-    for (const u of [0.5, 5.6]) disc('#eafff6', ex + g.f * u, ey, 1.25, 1.9 * clin, 8, a * k);
+    if (g.fini) return;
+    const lever = () =>
+      dresserVague({ x: g.x, y: g.y, l: g.w * 0.68, H: HAUT, sens: g.sens, k: g.h * g.h * (3 - 2 * g.h), t: m.t });
+    if (!g.eau) return lever();
+    /* ce qui est sous la surface est déjà de l'eau comme une autre */
+    G.save();
+    G.beginPath();
+    G.rect(g.x - 90, g.eau.n - 90, 180, 90);
+    G.clip();
+    lever();
+    G.restore();
   };
   return g;
 }
-/* LES MÉDUSES : elles nagent dans l'air humide de la nuit, et viennent tourner autour de ce qui brille. Leurs fils engourdissent. Le vent les emporte.
-   { k: 'meduses', L: [[x, y]…] } */
+/* LES MÉDUSES : elles vivent dans l'eau. Une lumière, même au-dessus, les attire : elles montent sous la surface, aussi près d'elle qu'elles peuvent, et tournent là. Leurs fils engourdissent : pendant un moment, on ne nage plus. Sans eau, ce n'est qu'un peu de gelée sur le sol.
+   { k: 'meduses', L: [[x, y]…], porte: jusqu'où elles voient une lumière } */
 function Meduses(m, P, o) {
   const g = {
     k: 'meduses',
-    L: o.L.map(([x, y], i) => ({ x, y, x0: x, y0: y, vx: 0, vy: 0, p: i * 2.1, r: 7.5 + 2.4 * ((i * 0.618) % 1), pique: 0 })),
+    L: o.L.map(([x, y], i) => ({
+      x,
+      y,
+      x0: x,
+      y0: y,
+      vx: 0,
+      vy: 0,
+      p: i * 2.1,
+      r: 7 + 2.4 * ((i * 0.618) % 1),
+      pique: 0,
+      sec: 0,
+    })),
   };
+  const dt = 1 / 60;
   g.pas = () => {
-    const dt = 1 / 60;
     g.L.forEach((q, i) => {
-      q.p += dt * (1.7 + 0.2 * (i % 3));
       q.pique = Math.max(0, q.pique - dt);
-      const l = q.pique ? null : appelDe(m, q.x, q.y, 150),
-        tour = q.p * 0.5 + i,
+      const surface = m.niveau(q.x, q.y, 4);
+      q.sec = cl(q.sec + (surface == null ? dt : -dt) / 0.6, 0, 1);
+      if (surface == null) {
+        /* hors de l'eau : elle tombe, et reste où elle est */
+        q.vy = Math.min(200, q.vy + GRAV * dt);
+        q.vx *= 0.96;
+        const s = m.sonde(q.x, q.y, q.x, q.y + 4 + q.vy * dt);
+        if (s) q.vy = 0;
+        else q.y += q.vy * dt;
+        return;
+      }
+      q.p += dt * (1.7 + 0.2 * (i % 3));
+      const l = q.pique ? null : appelDe(m, q.x, q.y, o.porte || 130),
+        tour = q.p * 0.5 + i * 1.3,
+        plafond = surface + q.r * 1.15,
         [bx, by] = l
-          ? [l.x + Math.cos(tour) * 17, l.y - 6 + Math.sin(tour) * 11]
-          : [q.x0 + Math.cos(tour * 0.6) * 9, q.y0 + Math.sin(tour * 0.7) * 6],
+          ? [l.x + Math.cos(tour) * 24, Math.max(plafond, l.y + 4) + (1 + Math.sin(tour * 1.4)) * 7]
+          : [q.x0 + Math.cos(tour * 0.6) * 14, q.y0 + Math.sin(tour * 0.7) * 8],
         d = Math.hypot(bx - q.x, by - q.y) || 1,
-        /* elle avance par coups, quand son ombrelle se ferme */
-        coup = Math.max(0, Math.sin(q.p * 2)) ** 2 * (l ? 62 : 30),
-        [ux, uy] = m.ventEn(q.x, q.y);
-      q.vx += (((bx - q.x) / d) * coup * Math.min(1, d / 14) - q.vx) * dt * 2.4 + ux * 22 * dt;
-      q.vy += (((by - q.y) / d) * coup * Math.min(1, d / 14) - q.vy) * dt * 2.4 + uy * 22 * dt;
+        /* elle avance par coups, quand son ombrelle se ferme ; entre deux, elle coule un peu */
+        coup = Math.max(0, Math.sin(q.p * 2)) ** 2 * (l ? 74 : 30);
+      q.vx += (((bx - q.x) / d) * coup * Math.min(1, d / 14) - q.vx) * dt * 2.4;
+      q.vy += (((by - q.y) / d) * coup * Math.min(1, d / 14) + 2.5 - q.vy) * dt * 2.4;
       for (const s of g.L) {
         const e = Math.hypot(s.x - q.x, s.y - q.y);
         if (s !== q && e < 20 && e > 0.1) {
@@ -165,35 +244,36 @@ function Meduses(m, P, o) {
           q.vy += ((q.y - s.y) / e) * 40 * dt;
         }
       }
+      if (q.y < plafond) q.vy = Math.max(q.vy, (plafond - q.y) * 4);
       const nx = q.x + q.vx * dt,
         ny = q.y + q.vy * dt;
-      if (m.dist(nx, q.y) > q.r) q.x = nx;
+      if (m.dist(nx, q.y) > q.r * 0.8 && m.dedans(nx, q.y)) q.x = nx;
       else q.vx *= -0.4;
-      if (m.dist(q.x, ny) > q.r) q.y = ny;
+      if (m.dist(q.x, ny) > q.r * 0.8) q.y = ny;
       else q.vy *= -0.4;
       /* elle la touche */
-      if (!q.pique && Math.abs(q.x - P.x) < 9 && q.y > P.y - 46 && q.y < P.y - 4 && P.mode !== 'sonnee') {
+      if (!q.pique && P.im > 0.05 && Math.abs(q.x - P.x) < q.r + 5 && q.y > P.y - 40 && q.y < P.y + 12) {
         q.pique = 4;
         q.vx = (Math.sign(q.x - P.x) || 1) * 60;
         m.eclats.push({ x: (q.x + P.x) / 2, y: q.y, t: 0, c: '#d8c8ff' });
         m.sons.push('clac');
-        P.assommer(0, Math.sign(P.x - q.x) || 1);
+        P.engourdir(1.6, Math.sign(P.x - q.x) || 1);
       }
     });
   };
-  g.dessine = () => {};
-  g.dessus = () => {
+  g.dessine = () => {
     for (const q of g.L) {
       const f = 0.5 + 0.5 * Math.sin(q.p * 2), // elle se ferme, elle s'ouvre
-        r = q.r * lp(1.06, 0.82, f),
-        h = q.r * lp(0.86, 1.12, f),
+        mou = q.sec, // sans eau, elle s'affaisse
+        r = q.r * lp(lp(1.06, 0.82, f), 1.35, mou),
+        h = q.r * lp(lp(0.86, 1.12, f), 0.36, mou),
         l = Math.max(0, 1 - Math.hypot(m.lampe.x - q.x, m.lampe.y - q.y) / 90) * m.lampe.lum,
-        a = 0.86,
+        a = 0.9,
         c = l > 0.35 ? '#a99ae0' : '#7a78c0',
         pen = cl(q.vx * 0.006, -0.5, 0.5);
       for (let i = 0; i < 5; i++) {
         const u = (i / 4 - 0.5) * 1.5 * r,
-          L = q.r * (1.5 + 0.7 * ((i * 0.618) % 1));
+          L = q.r * (1.5 + 0.7 * ((i * 0.618) % 1)) * (1 - 0.9 * mou);
         let [x, y] = [q.x + u, q.y];
         for (let k = 1; k <= 4; k++) {
           const X = q.x + u * (1 - k * 0.06) - pen * k * 5 + Math.sin(q.p * 2 - k * 0.9 + i) * 1.5 * (k / 2),

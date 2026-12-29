@@ -60,12 +60,18 @@ function Feu(m, sc) {
     }
     if (!vif) return;
     c.dort = 0;
-    /* de proche en proche */
+    /* de proche en proche : le feu monte bien plus vite qu'il ne descend */
     const donne = c.brule.map(b => b > passe);
-    donne.forEach((d, i) => {
-      if (!d) return;
-      for (const j of [i - 1, i + 1]) if (j >= 0 && j < c.x.length && !c.brule[j] && c.eau[j] <= HUMIDE) c.brule[j] = 0.001;
+    const prend = [];
+    c.brule.forEach((b, i) => {
+      if (!b) return;
+      for (const j of [i - 1, i + 1]) {
+        if (j < 0 || j >= c.x.length || c.brule[j] || c.eau[j] > HUMIDE) continue;
+        const monte = (c.y[i] - c.y[j]) / (Math.hypot(c.x[i] - c.x[j], c.y[i] - c.y[j]) || 1);
+        if (b > passe * (c.meche ? 1 : monte > 0 ? 1 - 0.6 * monte : 1 - 0.7 * monte)) prend.push(j);
+      }
     });
+    for (const j of prend) c.brule[j] = 0.001;
     /* ce qui est au bout de la mèche */
     for (const k of [0, c.x.length - 1]) if (donne[k] && c.att[k]?.b?.k === 'dynamite') armer(c.att[k].b, 0.06);
     /* ce qui est consumé n'est plus là : la corde casse, puis ses bouts raccourcissent */

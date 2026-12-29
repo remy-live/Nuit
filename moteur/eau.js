@@ -468,20 +468,20 @@ function Eau(m, sc, lire) {
     const jointe = (k, j, e) => PRES[j] && YL[k] < SEUIL[e] + 11 && YL[j] < SEUIL[e] + 11,
       /* mais pas par-dessus une chute */ lie = (k, j, e) => jointe(k, j, e) && !COUV[j] && !COUV[k],
       raide = (k, j) => (COUV[k] || COUV[j] ? 1.3 : 0.9) * DX;
-    for (let k = 0; k < N; k++) {
-      const g = GA[k];
-      if (g >= 0 && jointe(k, A[g], g)) {
-        const m0 = CIB[A[g]] + raide(k, A[g]);
-        if (CIB[k] > m0) CIB[k] = m0;
-      }
-    }
-    for (let k = N - 1; k >= 0; k--) {
-      const d = DR[k];
-      if (d >= 0 && jointe(k, B[d], d)) {
-        const m0 = CIB[B[d]] + raide(k, B[d]);
-        if (CIB[k] > m0) CIB[k] = m0;
-      }
-    }
+    /* d'une colonne à l'autre, dans un sens puis dans l'autre */
+    const longer = f => {
+      for (let k = 0; k < N; k++) if (GA[k] >= 0 && jointe(k, A[GA[k]], GA[k])) f(k, A[GA[k]]);
+      for (let k = N - 1; k >= 0; k--) if (DR[k] >= 0 && jointe(k, B[DR[k]], DR[k])) f(k, B[DR[k]]);
+    };
+    /* l'eau soulevée entraîne un peu sa voisine, même à l'ombre : au bord d'une ombre, le sommet reste sous la lumière */
+    longer((k, j) => {
+      const m0 = CIB[j] - 1.5 * raide(k, j);
+      if (CIB[k] < m0) CIB[k] = m0;
+    });
+    longer((k, j) => {
+      const m0 = CIB[j] + raide(k, j);
+      if (CIB[k] > m0) CIB[k] = m0;
+    });
     for (let t = 0; t < 9; t++) {
       TMP.set(CIB);
       for (let k = 0; k < N; k++) {

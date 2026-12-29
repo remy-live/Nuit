@@ -1,7 +1,7 @@
 /* ── À L'ÉCHELLE ── RG : l'écart entre deux barreaux ── */
 const RG = 6.5;
-/* au bout d'une échelle dans le vide, ses pieds passent sous le dernier barreau */
-const PENDUE = 26;
+/* au bout d'une échelle dans le vide : elle n'a plus que le dernier barreau dans les mains, les bras tendus, les pieds loin dessous */
+const PENDUE = 37;
 /* en haut, ses mains sont au bord bien avant ses pieds : de là, elle se hisse */
 const AU_BORD = 30;
 
@@ -18,6 +18,8 @@ MOUVEMENTS.echelle = D => {
   /* où est son corps, quand elle y grimpe : de dos si on la voit de face, sinon à une longueur de bras */
   const devant = (e, f) => (e.face ? e.x : e.x - f * 6.3);
   /* le bord où l'échelle arrive */
+  /* de combien elle pend sous l'échelle : 0, un pied sur le dernier barreau ; 1, au bout de ses bras */
+  const pend = e => cl((P.y - e.y1 + 4) / (PENDUE + 4), 0, 1);
   const bord = (e, s) => ({ x: e.x + s * 9, y: e.y0, b: null, h: 12, d: s });
   /* de là-haut : dos au vide, un genou, un pied qui cherche le barreau. C'est monter, à l'envers. */
   D.descendreEchelle = e => {
@@ -37,28 +39,38 @@ MOUVEMENTS.echelle = D => {
       const q = P.etat;
       const { e } = q;
       const v = (I.u ? 1 : 0) - (I.d ? 1 : 0);
-      const dy = v > 0 ? -44 : v < 0 ? 62 : 0;
+      const k = pend(e);
+      q.k = k;
+      const dy = v > 0 ? -44 : v < 0 ? lp(62, 26, k) : 0;
       q.u += (Math.abs(dy) * dt) / (RG * 2);
       /* elle tient bon : sa hauteur est la sienne, son poids ne la fait pas glisser */
       const Y = (q.y = (q.y ?? P.y) + dy * dt);
-      const auVide = v < 0 && Y > e.y1 - 0.5 && !m.sonde(P.x, e.y1 - 14, P.x, e.y1 + 12);
+      /* jusqu'où elle peut descendre : le sol, s'il est à portée de ses pieds ; sinon, le bout de ses bras */
+      const sol = m.sonde(P.x, e.y1 - 14, P.x, e.y1 + PENDUE + 2);
+      const bas = sol ? sol.y : e.y1 + PENDUE;
+      /* suspendue, elle balance un peu */
+      q.bv = ((q.bv || 0) - (q.bal || 0) * 22 * dt) * (1 - 1.3 * dt) + (Math.abs(dy) * k * dt * (q.u % 1 < 0.5 ? 1 : -1)) / 9;
+      q.bal = (q.bal || 0) + q.bv * dt;
       /* une échelle vue de face : elle y grimpe de dos */
-      const X = lp(P.x, devant(e, P.f), 0.25);
+      const X = lp(P.x, lp(devant(e, P.f), e.x - (e.face ? 0 : P.f * 1.6), ease(k)), 0.25);
       if (Y <= e.y0 + AU_BORD && v > 0) {
         D.hisser(bord(e, e.s || P.f), 'pend');
         return;
       }
-      /* une échelle qui finit dans le vide : elle descend jusqu'à n'avoir plus que le dernier barreau dans les mains. Si une corde pend là, elle la prend ; sinon elle s'y tient, et c'est à elle de lâcher. */
-      if (auVide) {
-        if (Y < e.y1 + PENDUE) D.poser(X, Y, 0, 0);
-        else if (!D.prendreCordeVolante()) q.y = e.y1 + PENDUE;
-        return;
-      }
-      if (Y >= e.y1 - 0.5 && v < 0) {
-        D.solide(1);
-        D.poser(X, e.y1 - 0.2);
-        D.changer('libre');
-        return;
+      if (Y >= bas - 0.5 && v < 0) {
+        q.y = bas;
+        if (sol) {
+          D.solide(1);
+          D.poser(X, bas - 0.2);
+          D.changer('libre');
+          return;
+        }
+        /* le vide : elle attrape une corde qui pend là, ou s'arrête au dernier barreau. Lâcher, c'est redemander à descendre. */
+        if (D.prendreCordeVolante()) return;
+        if (P.dn) {
+          D.detacher(0, 0);
+          return;
+        }
       }
       if (d && I.up) {
         D.solide(1);
@@ -81,7 +93,7 @@ MOUVEMENTS.echelle = D => {
         P.air = 0.15;
         return;
       }
-      D.poser(X, Y, 0, 0);
+      D.poser(X, q.y, 0, 0);
     },
     /* une main tient pendant que l'autre monte : elle ne glisse jamais sur le barreau */
     pose(z) {
@@ -99,6 +111,18 @@ MOUVEMENTS.echelle = D => {
       z.A = [7.6, -6 - w(u + 0.5) * r, -0.06];
       z.Q = [7, -6 - w(u) * r, -0.06];
       z.na = -0.22;
+      /* sous le dernier barreau : ses mains y restent, son corps descend au bout de ses bras, ses jambes pendent */
+      const { e, k = 0, bal = 0 } = P.etat;
+      const barreau = (e.y1 - 2 - P.y) / EO; // le dernier, vu de ses pieds
+      for (const M of [z.m1, z.m2]) M[1] = Math.min(M[1], barreau);
+      if (!k) return;
+      const s = ease(k);
+      const j = bal * 26 * s;
+      z.hx = lp(z.hx, 0.6 + j * 0.3, s);
+      z.A = [lp(z.A[0], 3.4 + j, s), lp(z.A[1], -2, s), lp(-0.06, 0.55, s)];
+      z.Q = [lp(z.Q[0], -0.6 + j * 0.8, s), lp(z.Q[1], -3.4, s), lp(-0.06, 0.7, s)];
+      z.m1[0] = lp(z.m1[0], 3.4, s);
+      z.m2[0] = lp(z.m2[0], 1.8, s);
     },
   };
 };

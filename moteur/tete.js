@@ -39,11 +39,11 @@ const TETE_DESSIN = {
     [10.5, -35.5, 48.7],
     [0.5, -35.4, 56],
     [5.5, -37.6, 55.1],
-    [1, -39.5, 53.5],
+    [1, -39.5, 54.6],
     [17, -38, 44.6],
     [4.2, -43, 52.6],
     [10, -43, 49.2],
-    [3.8, -47.5, 52.4],
+    [3.8, -47.5, 53.1],
     [25.5, -33, 38.3],
     [19, -42, 34.3],
     [3, -52, 48.4],
@@ -366,7 +366,8 @@ const TETE_DE = F => {
       }
     return m;
   };
-  const pose = (mat, bas, haut, e = 0.9) => ({
+  /* e : de combien il est au-dessus de la peau. Presque rien : de profil, un trait ne doit pas dépasser du visage. */
+  const pose = (mat, bas, haut, e = 0.4) => ({
     mat,
     ...bande(
       ...[bas, haut].map(L =>
@@ -419,7 +420,6 @@ const TETE_DE = F => {
         [-21, 13.7],
         [-12, 11.5],
       ],
-      1.2,
     ),
     pose(
       'marque',

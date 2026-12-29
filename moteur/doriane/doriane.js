@@ -85,6 +85,8 @@ function Oriane(m, x, y) {
 
   /* ── ce que le joueur veut ── */
   function ecouter(I, dt) {
+    /* engourdie : ses bras ne répondent plus */
+    if (P.gourd > 0) I = { l: 0, r: 0, u: 0, d: 0, a: 0, up: 0, ap: 0 };
     /* « haut » pressé juste avant de toucher terre, ou juste après avoir quitté le bord, compte quand même */
     if (I.up) P.tampon = 0.14;
     else {
@@ -109,6 +111,12 @@ function Oriane(m, x, y) {
     P.demi = P.bas ? 0 : 1 - (P.demi || 0);
   };
 
+  /* une piqûre : pendant t secondes, elle ne fait plus rien, et part un peu du côté où on la pousse */
+  P.engourdir = (t, pousse) => {
+    P.gourd = Math.max(P.gourd || 0, t);
+    D.poser(P.x, P.y, pousse * 40, Math.min(P.vy, 10));
+  };
+
   /* les compteurs qui courent tout seuls */
   function vieillir(dt) {
     P.demi = Math.max(0, (P.demi || 0) - dt / 0.3);
@@ -117,6 +125,7 @@ function Oriane(m, x, y) {
     P.lache = Math.max(0, (P.lache || 0) - dt);
     P.lent = Math.max(0, (P.lent || 0) - dt);
     P.pousse = Math.max(0, P.pousse - dt);
+    P.gourd = Math.max(0, (P.gourd || 0) - dt);
     /* penchée en l'air, elle se redresse */
     const r = P.tourne || 0;
     P.tv = ((P.tv || 0) - r * 46 * dt) * (1 - 7.5 * dt);

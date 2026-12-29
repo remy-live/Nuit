@@ -1400,47 +1400,92 @@ function Rendu(cv) {
     poly(T0.f2, [x - 2.5, y + 2, x - 3.2, y - 3, x + w * 0.6, y - 11, x + 3.2, y - 3, x + 2.8, y + 2]);
     poly(T0.f1, [x - 1.3, y + 2, x - 1.5, y - 1, x + w * 0.3, y - 6, x + 1.6, y - 1, x + 1.5, y + 2]);
   }
-  /* ce qui brûle : la corde fait une flamme qui lèche vers le haut ; la mèche, une étincelle */
-  function flambee({ x, y, k, meche, tete }) {
-    if (!VU(x, 20)) return;
-    if (meche) {
-      if (!tete) return;
+  /* ce qui brûle. La mèche fait une étincelle. La corde, un seul feu : chaque brin en feu lâche des bouffées qui montent, s'étirent et s'éteignent ; peintes d'une même couleur, elles n'ont plus qu'un contour.
+     Trois passes, du plus large au cœur, et la fumée derrière. */
+  function incendies() {
+    const L = m.flammes.filter(f => VU(f.x, 30)),
+      F = L.filter(f => !f.meche),
+      force = f => Math.sin(Math.PI * Math.min(1, f.k) ** 0.7) ** 0.7;
+    for (const f of L) {
+      if (!f.tete) continue;
+      const v = m.brise(f.x, f.y - 20);
+      for (let i = 0; i < 7; i++) {
+        const u = (m.t * 0.3 + i / 7) % 1,
+          x = f.x + v * u * 30 + Math.sin(m.t * 0.9 + i * 2 + u * 5) * 5 * u,
+          y = f.y - (f.meche ? 3 : 15) - u * 54,
+          q = (f.meche ? 0.8 : 1.6) + u * 6;
+        poly(
+          '#6d7690',
+          [
+            x - q,
+            y,
+            x - q * 0.5,
+            y - q * 0.8,
+            x + q * 0.5,
+            y - q * 0.9,
+            x + q,
+            y,
+            x + q * 0.5,
+            y + q * 0.7,
+            x - q * 0.5,
+            y + q * 0.8,
+          ],
+          0.2 * (1 - u) * Math.min(1, u * 6),
+        );
+      }
+    }
+    for (const [c, large, fin] of [
+      [T0.f3, 1, 1],
+      [T0.f2, 0.68, 0.72],
+      [T0.f1, 0.38, 0.4],
+    ])
+      F.forEach((f, i) => {
+        const s = force(f),
+          v = m.brise(f.x, f.y - 8);
+        for (let j = 0; j < 5; j++) {
+          const u = (m.t * (1.7 + 0.5 * HZ(i, 3)) + j / 5 + HZ(i, 1)) % 1;
+          if (u > fin) continue;
+          const h = u * (6 + 14 * s),
+            x = f.x + (Math.sin(m.t * 6.5 - h * 0.35 + f.x * 0.2) * 1.5 + v * 9) * u + (HZ(i, j + 6) - 0.5) * 2.4 * u,
+            y = f.y + 0.6 - h,
+            q = (0.8 + 2.9 * s) * (1 - 0.8 * u * u) * large;
+          poly(c, [
+            x - q,
+            y,
+            x - q * 0.62,
+            y + q * 0.8,
+            x + q * 0.62,
+            y + q * 0.8,
+            x + q,
+            y,
+            x + q * 0.5,
+            y - q * 1.3,
+            x + q * 0.1,
+            y - q * 2.3,
+            x - q * 0.45,
+            y - q * 1.3,
+          ]);
+        }
+      });
+    /* des étincelles s'en échappent */
+    for (const f of F) {
+      if (!f.tete) continue;
+      for (let i = 0; i < 3; i++) {
+        const u = (m.t * 0.7 + i / 3 + HZ(i, 9)) % 1,
+          x = f.x + Math.sin(i * 2.4 + u * 7) * (3 + 6 * u),
+          y = f.y - 8 - u * 34;
+        poly('#ffb454', [x - 0.6, y, x, y - 0.9, x + 0.6, y, x, y + 0.9], (1 - u) * 0.9);
+      }
+    }
+    for (const { x, y, meche, tete } of L) {
+      if (!meche || !tete) continue;
       for (let i = 0; i < 7; i++) {
         const a = i * 0.9 + Math.floor(m.t * 30) * 1.7,
           l = 2.5 + 5 * HZ(i, Math.floor(m.t * 30));
         limb(i % 3 ? '#ffd27a' : '#fff6d8', x, y, 0.5, x + Math.cos(a) * l, y + Math.sin(a) * l * 0.9 - 1, 0.1);
       }
       disc('#fff6d8', x, y, 1.6, 1.6, 6);
-      return;
     }
-    const s = Math.sin(Math.min(1, k) * Math.PI) ** 0.6,
-      w = Math.sin(m.t * 11 + x) * 1.2,
-      h = (8 + 2.4 * Math.sin(m.t * 17 + y)) * s;
-    poly(T0.f3, [
-      x - 2.8 * s,
-      y + 1,
-      x - 2.2 * s + w * 0.4,
-      y - h * 0.45,
-      x + w,
-      y - h,
-      x + 2 * s + w * 0.3,
-      y - h * 0.4,
-      x + 2.6 * s,
-      y + 1,
-    ]);
-    poly(T0.f2, [
-      x - 1.7 * s,
-      y + 1,
-      x - 1.2 * s,
-      y - h * 0.3,
-      x + w * 0.6,
-      y - h * 0.66,
-      x + 1.4 * s,
-      y - h * 0.25,
-      x + 1.7 * s,
-      y + 1,
-    ]);
-    poly(T0.f1, [x - 0.8 * s, y + 0.8, x + w * 0.3, y - h * 0.34, x + 0.8 * s, y + 0.8]);
   }
   /* trois bâtons rouges, deux liens, et le bout de mèche qui dépasse */
   function dynamite(b) {
@@ -1592,7 +1637,11 @@ function Rendu(cv) {
             0.7 * (1 - q),
           );
         }
-        if (b > 0) lien('#120c14', i, E * (1.15 - 0.55 * Math.min(1, b)), 1);
+        if (b > 0) {
+          /* elle charbonne en s'amincissant ; au cœur, une braise */
+          lien('#120c14', i, E * (1.15 - 0.55 * Math.min(1, b)), 1);
+          if (b > 0.35) lien('#ff7a3a', i, E * 0.34, 0.55 + 0.45 * Math.sin(m.t * 7 + i * 1.9));
+        }
       }
     }
     let s0 = 0;
@@ -2216,14 +2265,15 @@ function Rendu(cv) {
     verres();
     const L = (nappes = m.contours(r.cx, r.cx + r.vw));
     eau(L);
+    /* ce qui est fait d'eau passe, comme elle, derrière la roche et les choses */
+    for (const e of m.ennemis || []) e.dessine();
     for (const t of m.torches) if (VU(t.x)) t.dessin ? t.dessin(g, t) : torche(t);
     for (const b of m.corps) if (!b.lampe && !b.bete && b !== P.porte) objet(b);
     if (decor) decor.roches?.(g, r, m, P);
     else roches();
     reserves();
     for (const c of m.cordes) decor?.corde && !c.brule ? decor.corde(g, c) : corde(c);
-    for (const f of m.flammes) flambee(f);
-    for (const e of m.ennemis || []) e.dessine();
+    incendies();
     if (m.crabe && !m.crabe.sac) dessineCrabe(m.crabe, clair(m.crabe.x, m.crabe.y) > 0.06, m.t);
     for (const t of m.treuils) if (!t.bob && VU(t.x, 40)) manivelle(t);
     if (P.absent) for (const q of m.fanaux) fanal(q);
