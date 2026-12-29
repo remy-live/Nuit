@@ -131,6 +131,36 @@ export const houle = (x, z, t, pas) => {
   }
   return h;
 };
+/* les éclats : à des places fixes sur l'eau, ils s'allument quand la vague les tourne vers la lumière. j : le numéro du rang ; d : sa distance ; w(x, z) : le niveau de l'eau ; o.relief, o.chemins : comme pour mer */
+export function scintiller(oe, h, t, j, d, w, o = {}) {
+  if (d <= 7 || d >= 900) return;
+  const { W } = T,
+    z = oe.z + d,
+    s = oe.S(z);
+  const M = 15;
+  for (let i = 0; i < M; i++) {
+    const u = hasard(i, j * 7 + 3),
+      X = u * (W + 40) - 20,
+      x = oe.x + (X - W / 2) / s,
+      y = w(x, z);
+    if (o.relief && o.relief(x, z) > y) continue;
+    const v = Math.sin(t * (0.7 + hasard(i, j) * 0.8) + hasard(j, i) * TAU);
+    let a = Math.max(0, v - 0.25) * 0.55;
+    let c1 = h.eclat,
+      k1 = 0;
+    for (const [cx, ck, cc, large] of o.chemins || []) {
+      const e = Math.abs(X - cx) / ((large || 6) + (d < 200 ? (200 - d) * 0.03 * (large || 6) : 0)),
+        v1 = ck * Math.exp(-e * e);
+      if (v1 > k1) {
+        k1 = v1;
+        c1 = cc || h.eclat;
+      }
+    }
+    a *= 0.16 + k1 * 2.2;
+    const l = borne(s * 1.5, 0.7, 9) * (0.6 + hasard(i, j + 50) * 0.9);
+    eclat(c1, X, oe.Y(y, z) + 0.2 + s * 0.05, l, borne(l * 0.09, 0.12, 0.6), a);
+  }
+}
 /* la mer, et ce qu'elle cache. o :
    niveau  : à quelle hauteur est l'eau      · force : la houle, de 0 à 1      · lisse : pas de crêtes, on ne voit d'elle que ce qui brille
    relief  : (x, z) → la hauteur du fond ; rien : la mer couvre tout
@@ -246,32 +276,7 @@ export function mer(oe, h, t, o = {}) {
           ]);
         }
       }
-    /* les éclats : à des places fixes sur l'eau, ils s'allument quand la vague les tourne vers la lumière */
-    if (d > 7 && d < 900) {
-      const M = 15;
-      for (let i = 0; i < M; i++) {
-        const u = hasard(i, j * 7 + 3),
-          X = u * (W + 40) - 20,
-          x = oe.x + (X - W / 2) / s,
-          w = niveau + houle(x, z, t, pas) * force;
-        if (o.relief && o.relief(x, z) > w) continue;
-        const v = Math.sin(t * (0.7 + hasard(i, j) * 0.8) + hasard(j, i) * TAU);
-        let a = Math.max(0, v - 0.25) * 0.55;
-        let c1 = h.eclat,
-          k1 = 0;
-        for (const [cx, ck, cc, large] of o.chemins || []) {
-          const e = Math.abs(X - cx) / ((large || 6) + (d < 200 ? (200 - d) * 0.03 * (large || 6) : 0)),
-            v1 = ck * Math.exp(-e * e);
-          if (v1 > k1) {
-            k1 = v1;
-            c1 = cc || h.eclat;
-          }
-        }
-        a *= 0.16 + k1 * 2.2;
-        const l = borne(s * 1.5, 0.7, 9) * (0.6 + hasard(i, j + 50) * 0.9);
-        eclat(c1, X, oe.Y(w, z) + 0.2 + s * 0.05, l, borne(l * 0.09, 0.12, 0.6), a);
-      }
-    }
+    scintiller(oe, h, t, j, d, (x, z) => niveau + houle(x, z, t, pas) * force, o);
   }
   poserJusqua(0);
 }

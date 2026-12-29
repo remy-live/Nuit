@@ -4,6 +4,7 @@ import { T, TAU, borne, doux, eclat, entre, halo, hasard, lumiere, melange, poly
 import { TABLEAUX, heureDuFilm } from '../film.js';
 import { TOUR_LAMPE } from '../phare.js';
 export const CASSE = 8.4; // l'instant où elle meurt
+const HORIZON = 176; // la mer, dans l'image : l'œil est à cette hauteur-là
 export const ALLURE = TAU / TOUR_LAMPE;
 /* l'angle de l'optique : elle tourne, puis elle finit sur sa lancée */
 export const angleOptique = t =>
@@ -17,23 +18,22 @@ export const filament = t => {
   return borne(1 - p * (0.35 + 0.55 * Math.max(0, n)) + 0.9 * Math.exp(-(((t - CASSE + 0.12) / 0.07) ** 2)), 0.05, 1.7);
 };
 
-/* comment on la regarde. fuite : la perspective ; oeil : la hauteur de l'œil ; penche : ce que l'appareil est baissé. Dans le film, on est tout près et dessous ; dans le jeu, on est loin et à hauteur de visage, comme pour le reste de la pièce. */
-const DESSOUS = { fuite: 0.0035, oeil: 0, penche: 0.1 };
-export const DE_LOIN = { fuite: 0.0007, oeil: 26, penche: 0 };
-export function optique(X, Y, s, t, l, { fuite, oeil: yeux, penche } = DESSOUS) {
+/* comment on la regarde. fuite : la perspective ; oeil : la hauteur de l'œil, celle de l'horizon. Dans le jeu, on est loin et à hauteur de visage, comme pour le reste de la pièce. */
+export const DE_LOIN = { fuite: 0.0007, oeil: 26 };
+export function optique(X, Y, s, t, l, { fuite, oeil: yeux }) {
   const N = 8,
     R = 40,
     H = 62,
     A = angleOptique(t) + 0.3,
     w = R * Math.tan(Math.PI / N) * 0.985,
     B = [9, 14, 18.5, 22.5, 26, 29.2, 32.2, 35, 37.6, 40];
-  /* un point (u, v) du panneau d'angle a : vu de face, à peine d'en dessous */
-  const P = (a, u, v) => {
-    const x = Math.cos(a) * R - Math.sin(a) * u,
-      z = Math.sin(a) * R + Math.cos(a) * u,
-      p = 1 + z * fuite;
-    return [X + x * s * p, Y + (yeux + (v - yeux) * p - z * penche) * s];
-  };
+  /* un point de l'espace : x sur le côté, v vers le bas, z vers nous. Ce qui est plus près est plus grand, et s'écarte de l'horizon. */
+  const voir = (x, v, z) => {
+      const p = 1 / (1 - Math.min(z * fuite, 0.86));
+      return [X + x * s * p, Y + (yeux + (v - yeux) * p) * s];
+    },
+    /* un point (u, v) du panneau d'angle a */
+    P = (a, u, v) => voir(Math.cos(a) * R - Math.sin(a) * u, v, Math.sin(a) * R + Math.cos(a) * u);
   const panneau = (a, devant) => {
     const face = Math.sin(a), // 1 : il nous regarde
       maitre = Math.abs(Math.round((a - A) / (Math.PI / 4)) % 4) === 0,
@@ -92,10 +92,8 @@ export function optique(X, Y, s, t, l, { fuite, oeil: yeux, penche } = DESSOUS) 
     const p = [],
       n = 48;
     for (let k = 0; k <= n; k++) {
-      const a = (k / n) * TAU,
-        x = Math.cos(a) * (R + 3) * 1.03,
-        z = Math.sin(a) * (R + 3);
-      p.push([X + x * s * (1 + z * fuite), Y + (yeux + (v - yeux) * (1 + z * fuite) - z * penche) * s]);
+      const a = (k / n) * TAU;
+      p.push(voir(Math.cos(a) * (R + 3.4), v, Math.sin(a) * (R + 3.4)));
     }
     for (let k = 0; k < n; k++) {
       const [a, b] = [p[k], p[k + 1]];
@@ -135,19 +133,18 @@ export function optique(X, Y, s, t, l, { fuite, oeil: yeux, penche } = DESSOUS) 
         const dx = Math.cos(a),
           dz = Math.sin(a),
           f = l * (0.4 + 0.6 * Math.max(0, dz)),
-          L1 = 420,
-          k = 1 + Math.max(0, dz) * 3.4;
-        const x0 = X + dx * R * s,
-          y0 = Y - dz * 4 * s,
-          x1 = X + dx * L1 * s,
-          y1 = Y - dz * 40 * s;
+          /* celui qui s'éloigne file jusqu'à l'horizon */
+          L1 = dz < 0 ? 420 - 2600 * dz : 420,
+          k = 1 / (1 - Math.min(dz * L1 * fuite, 0.86));
+        const [x0, y0] = voir(dx * R, 0, dz * R),
+          [x1, y1] = voir(dx * L1, 0, dz * L1);
         for (const [q, v] of [
           [1, 0.1],
           [0.66, 0.12],
           [0.34, 0.15],
         ]) {
           const e0 = 15 * s * q * (0.35 + 0.65 * Math.abs(dz)),
-            e1 = 34 * s * q * k,
+            e1 = (15 + L1 * 0.045) * s * q * k,
             d = Math.hypot(x1 - x0, y1 - y0) || 1,
             nx = -(y1 - y0) / d,
             ny = (x1 - x0) / d,
@@ -189,15 +186,15 @@ TABLEAUX.push({
       Y = 98,
       s = entre(0.92, 1.12, k),
       sombre = 1 - Math.min(1, l);
-    ciel(h, 176, t);
-    etoiles(176, t, 0.25 + 0.75 * sombre * doux(t, CASSE, CASSE + 3));
+    ciel(h, HORIZON, t);
+    etoiles(HORIZON, t, 0.25 + 0.75 * sombre * doux(t, CASSE, CASSE + 3));
     /* la mer, tout en bas, derrière les vitres */
-    rect(h.loin, -10, 176, W + 20, 40);
+    rect(h.loin, -10, HORIZON, W + 20, 40);
     for (let i = 0; i < 20; i++)
       eclat(
         h.eclat,
         hasard(i, 1) * W,
-        178 + hasard(i, 2) * 20,
+        HORIZON + 2 + hasard(i, 2) * 20,
         6 + hasard(i, 3) * 12,
         0.4,
         0.3 * Math.max(0, Math.sin(t + i * 2)),
@@ -209,23 +206,29 @@ TABLEAUX.push({
       trait(f, x, -10, 2.2, x, 210, 2.2);
       trait(melange(f, '#ffcf8a', 0.35 * Math.min(1, l)), x + (q < 0 ? 1.7 : -1.7), -10, 0.4, x + (q < 0 ? 1.7 : -1.7), 210, 0.4);
     }
-    for (const y of [14, 150]) poly(f, [-10, y + 5, X, y, W + 10, y + 5, W + 10, y + 8, X, y + 3, -10, y + 8]);
+    /* tout est au-dessus de l'œil : sur les côtés, plus près de nous, ces cercles de métal montent */
+    const pres = y => HORIZON + (y - HORIZON) * 1.09;
+    for (const y of [14, 150])
+      poly(f, [-10, pres(y), X, y, W + 10, pres(y), W + 10, pres(y) + 3.4, X, y + 3, -10, pres(y) + 3.4]);
     /* le plafond de la coupole */
-    poly(melange('#0a0818', '#7a3c22', Math.min(1, l) * 0.7), [-10, -20, W + 10, -20, W + 10, 9, X + 60, -3, X - 60, -3, -10, 9]);
+    poly(melange('#0a0818', '#7a3c22', Math.min(1, l) * 0.7), [
+      -10,
+      -20,
+      W + 10,
+      -20,
+      W + 10,
+      pres(4),
+      X + 60,
+      5,
+      X - 60,
+      5,
+      -10,
+      pres(4),
+    ]);
     /* le socle et ses engrenages, arrêtés avec elle */
     const so = melange('#120f22', '#6a4420', Math.min(1, l) * 0.7);
-    poly(so, [X - 40 * s, Y + 70 * s, X + 40 * s, Y + 70 * s, X + 30 * s, 230, X - 30 * s, 230]);
-    poly(melange(so, '#ffd98c', 0.25), [
-      X - 44 * s,
-      Y + 66 * s,
-      X + 44 * s,
-      Y + 66 * s,
-      X + 44 * s,
-      Y + 70 * s,
-      X - 44 * s,
-      Y + 70 * s,
-    ]);
-    optique(X, Y, s, t, l);
+    poly(so, [X - 40 * s, Y + 66 * s, X + 40 * s, Y + 66 * s, X + 34 * s, 230, X - 34 * s, 230]);
+    optique(X, Y, s, t, l, { fuite: 0.0024, oeil: (HORIZON - Y) / s });
     /* un fil de fumée, longtemps après */
     if (t > CASSE)
       for (const [large, a] of [

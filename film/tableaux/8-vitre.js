@@ -6,7 +6,7 @@ import { TABLEAUX, heureDuFilm } from '../film.js';
 import { cadrer } from './3-chambre.js';
 /* elle s'appuie à la vitre, les deux mains à la même hauteur, les coudes un peu ouverts */
 const APPUI = [
-  { coude: [11, -2.8], main: [11.3, -13.8] },
+  { coude: [12.2, -1.2], main: [14.6, -11.2] },
   { coude: [11.2, -3.2], main: [11.7, -14.6] },
 ];
 const aLaVitre = (x, y, s, o) =>
@@ -33,16 +33,18 @@ TABLEAUX.push({
       cycle = (t * TAU) / 3.8,
       souffle = Math.sin(cycle),
       /* elle cherche la mer, à gauche, à droite, puis elle voit le bateau */
+      /* sa tête suit ses yeux ; le verre et son dos racontent le même mouvement */
+      vers = -0.34 * doux(t, 2.7, 3.7) + 0.86 * doux(t, 4.7, 6),
       reg = -2.2 * doux(t, 2.6, 3.2) + 4.6 * doux(t, 4.6, 5.3) - 1 * doux(t, 7, 7.6),
       cligne = 1 - Math.max(...[2.75, 6.1, 9.4].map(q => doux(t, q, q + 0.07) * (1 - doux(t, q + 0.1, q + 0.24))));
     const reflet = () => {
       const v0 = doux(t, 0.6, 3.4);
       const visage = () =>
         VISAGE(T.g, {
-          x: 166.6,
-          y: 80.4 - souffle * 0.05,
-          s: 0.132,
-          tete: -0.04 + 0.26 * doux(t, 4.4, 6),
+          x: 170.4,
+          y: 80.6 - souffle * 0.05,
+          s: 0.116,
+          tete: vers * 0.55,
           corps: -0.04,
           lever: 0.03 + 0.05 * doux(t, 4.4, 6.4),
           yeux: cligne * (0.92 + 0.12 * doux(t, 5, 6)),
@@ -52,7 +54,7 @@ TABLEAUX.push({
           t: 0,
         });
       /* un verre ajoute de la lumière et ne cache presque rien : le reflet est clair, et on voit la nuit au travers */
-      aPart(147, 62, 54, 40, 0.26 * v0, 'source-over', visage);
+      aPart(150, 62, 54, 40, 0.26 * v0, 'source-over', visage);
       reposer(0.5 * v0, 'screen');
       /* sa buée, à chaque souffle */
       const v = Math.max(0, Math.sin(cycle - 1.2)) ** 1.5 * doux(t, 1, 3);
@@ -61,7 +63,7 @@ TABLEAUX.push({
         [4.4, 0.12],
         [2.6, 0.12],
       ])
-        rond('#d5e4ea', 167, 85.4, r * 0.8 * (0.7 + 0.3 * v), r * 0.56 * (0.7 + 0.3 * v), q * v, 9, r);
+        rond('#d5e4ea', 170.6 + vers * 1.6, 85.2, r * 0.8 * (0.7 + 0.3 * v), r * 0.56 * (0.7 + 0.3 * v), q * v, 9, r);
     };
     cadrer(178, entre(83, 81, k), z, () => {
       chambre({
@@ -80,7 +82,7 @@ TABLEAUX.push({
         sansElle: 1,
         reflet,
       });
-      dansLOmbre(0.34, () => aLaVitre(181.6, 116 - doux(t, 0, 2.2) * 0.6, 1.16, { t, souffle }));
+      dansLOmbre(0.34, () => aLaVitre(184.6, 116 - doux(t, 0, 2.2) * 0.6, 1.16, { t, souffle, tourne: vers }));
     });
     lumiere(() => halo('#ff7a3d', T.W + 30, 210, 130, 0.2 * (0.9 + 0.1 * Math.sin(t * 5)), 7));
   },

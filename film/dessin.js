@@ -22,8 +22,10 @@ export const rvb = c => {
   if (Array.isArray(c)) return c;
   let q = COULEUR.get(c);
   if (!q) {
+    /* « #rvb », « #rrvvbb », ou « rgb(r,v,b) », comme la rend teinte */
     const h = c.length === 4 ? [...c.slice(1)].map(x => x + x).join('') : c.slice(1);
-    COULEUR.set(c, (q = [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16))));
+    q = c[0] === '#' ? [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)) : c.match(/\d+/g).map(Number);
+    COULEUR.set(c, q);
   }
   return q;
 };

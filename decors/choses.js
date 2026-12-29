@@ -13,9 +13,17 @@ export const pres = (l, x, y, z, r = 5) => {
   const [a, b, c] = lampeEn(l);
   return l.lum * borne(1 - Math.hypot(a - x, (b - y) * 0.5, c - z) / r, 0, 1);
 };
-/* une flaque : la mer a oublié un peu d'elle-même ; la lune s'y regarde */
-export const flaque = (x, z, rx, rz, cle = 1, y = relief(x, z) + 0.04) => ({
-  z: z + rz * 0.8,
+/* une flaque : la mer a oublié un peu d'elle-même ; la lune s'y regarde. L'eau est à plat : là où le sable monte ou descend trop vite, elle est plus courte qu'on ne l'a demandée */
+export const flaque = (x, z, long, rz, cle = 1, y = relief(x, z) + 0.04) => {
+  const penche = r =>
+    Math.max(Math.abs(relief(x - r, z) - y), Math.abs(relief(x + r, z) - y)) > 0.18 + 0.005 * Math.max(0, z - PLAN);
+  let rx = 0.6;
+  while (rx < long && !penche(rx)) rx += 0.2;
+  return eauDormante(x, z, Math.min(rx, long), rz, cle, y);
+};
+const eauDormante = (x, z, rx, rz, cle, y) => ({
+  /* elle est couchée sur le sable : elle ne passe qu'après tout celui qu'elle touche */
+  z: z - rz * 1.15,
   dessin(oe, l, t) {
     const n = 18,
       P = chemin(n - 1, u => {
@@ -58,35 +66,35 @@ export const flaque = (x, z, rx, rz, cle = 1, y = relief(x, z) + 0.04) => ({
 });
 /* les rides du sable, comme la mer les a laissées : des rangs de petites crêtes, qui s'interrompent et reprennent. Le côté du large est clair, l'autre dans l'ombre. */
 const calme = (u, v) => 0.5 + 0.5 * Math.sin(u * 0.31 + 1.7 * Math.sin(v * 0.43)) * Math.cos(v * 0.27 + Math.sin(u * 0.17));
-export const rides = (z0, z1, pas = 0.5) => ({
-  z: z1,
-  dessin(oe) {
-    objet(0, v => {
-      for (let j = 0, z = z0; z < z1; j++, z += pas * (1 + Math.max(0, z - PLAN) * 0.12)) {
-        const d = z - oe.z;
-        if (d < 1.2) continue;
-        const m = ((T.W / 2) * d) / oe.f + 3,
-          L = 1.5 + Math.max(0, z - PLAN) * 0.1;
-        for (let i = Math.floor((oe.x - m) / L); i < (oe.x + m) / L; i++) {
-          const k = calme(i * L, z) - 0.34 + 0.3 * (hasard(i, j + 400) - 0.5);
-          if (k < 0) continue;
-          const e = pas * (0.12 + 0.3 * Math.min(1, k * 2)),
-            x = (i + 0.5 * (j % 2) + 0.3 * hasard(i, j)) * L,
-            U = [0, 0.32, 0.68, 1],
-            rang = q =>
-              U.map(u => {
-                const a = x + u * L * 1.12,
-                  c = z + 0.18 * Math.sin(a * 0.9 + j) + 0.1 * Math.sin(a * 2.3 + j * 2) + e * q * Math.sin(u * Math.PI);
-                return [a, relief(a, c) + 0.03, c];
-              }),
-            [h, c, b] = [rang(1), rang(0), rang(-1.2)];
-          v.face(NUIT.creux, [...c, ...b.reverse()], { nu: 1, a: 0.3 });
-          v.face(NUIT.rive, [...h, ...c.reverse()], { nu: 1, a: 0.2 });
-        }
-      }
-    }).dessin(oe, null, 0);
-  },
-});
+export const rides = (z0, z1, pas = 0.5) => {
+  const R = [];
+  for (let j = 0, z = z0; z < z1; j++, z += pas * (1 + Math.max(0, z - PLAN) * 0.12)) R.push(ride(z, j, pas));
+  return R;
+};
+const ride = (z, j, pas) =>
+  objet(z - pas * 0.7, v => {
+    const { oe } = v,
+      d = z - oe.z;
+    if (d < 1.2) return;
+    const m = ((T.W / 2) * d) / oe.f + 3,
+      L = 1.5 + Math.max(0, z - PLAN) * 0.1;
+    for (let i = Math.floor((oe.x - m) / L); i < (oe.x + m) / L; i++) {
+      const k = calme(i * L, z) - 0.34 + 0.3 * (hasard(i, j + 400) - 0.5);
+      if (k < 0) continue;
+      const e = pas * (0.12 + 0.3 * Math.min(1, k * 2)),
+        x = (i + 0.5 * (j % 2) + 0.3 * hasard(i, j)) * L,
+        U = [0, 0.32, 0.68, 1],
+        rang = q =>
+          U.map(u => {
+            const a = x + u * L * 1.12,
+              c = z + 0.18 * Math.sin(a * 0.9 + j) + 0.1 * Math.sin(a * 2.3 + j * 2) + e * q * Math.sin(u * Math.PI);
+            return [a, relief(a, c) + 0.03, c];
+          }),
+        [h, c, b] = [rang(1), rang(0), rang(-1.2)];
+      v.face(NUIT.creux, [...c, ...b.reverse()], { nu: 1, a: 0.3 });
+      v.face(NUIT.rive, [...h, ...c.reverse()], { nu: 1, a: 0.2 });
+    }
+  });
 /* un pieu dans le sable, son manteau de moules et d'algues, et parfois un bout de corde */
 export const pieu = (x, z, h, o = {}) =>
   objet(z, (v, t) => {

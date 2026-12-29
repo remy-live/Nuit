@@ -1,10 +1,11 @@
 /* 6. LA MER S'EN VA. Sans lumière, elle n'a plus de raison de rester. Elle est déjà sous le hublot. Elle descend, et nous descendons avec elle :
       ce qu'on prenait pour un écueil est une montagne, avec un phare au sommet. */
-import { Oeil, ciel, etoiles, houle, mer, nuages } from '../ciel.js';
+import { Oeil, ciel, etoiles, houle, nuages, scintiller } from '../ciel.js';
 import { T, borne, dans, doux, entre, halo, hasard, lumiere, melange, placer, poly, rond, rvb, trait } from '../dessin.js';
 import { blanchir, facetteEclairee } from '../../monde/clarte.js';
 import { falaise } from '../../monde/falaise.js';
 import { AXE, EPAVE, K, MER, PLAN, PROFIL, X0, Y0, duPhare, relief, versLePhare } from '../../monde/plan.js';
+import { plaine } from '../../monde/paysage.js';
 import { TABLEAUX, heureDuFilm } from '../film.js';
 import { phare, voilier } from '../phare.js';
 export const ROCHE = { x: AXE, z: PLAN };
@@ -192,8 +193,8 @@ TABLEAUX.push({
   dessine(t) {
     const { W } = T,
       k = doux(t, 1.6, 22.5),
-      /* quand on ressort, elle a déjà quitté le hublot */
-      niveau = entre(MER - 1.2, -90, doux(t, 0.3, 19.6)),
+      /* quand on ressort, elle a déjà quitté le hublot. Le long de la montagne, elle descend vite ; en bas, elle s'attarde dans les creux. */
+      niveau = entre(MER - 1.2, -60, doux(t, 0.3, 12.5)) - 31 * doux(t, 10, 22),
       h = heureDuFilm(this, t),
       n = 0.55 + 0.45 * doux(t, 0, 12),
       oe = Oeil({
@@ -227,48 +228,45 @@ TABLEAUX.push({
       [-20, 520, 1.7, 0.4],
       [-34, 74, 1.05, 0.44],
     ];
-    mer(oe, h, t, {
-      niveau,
-      force: 0.4,
-      lisse: 1,
-      relief,
-      rangs: 60,
-      pres: 4,
-      chemins: [[lx, 0.9 * la, '#dcecf0', 9]],
-      choses: [
-        {
-          z: ROCHE.z,
-          dessin: e => {
-            montagne(e, h, n, t, niveau);
-            phare(e, ROCHE.x, ROCHE.z, {
-              t,
-              h,
-              nuit: 0.42 + 0.4 * n,
-              allume: 0,
-              hublot: 0.8,
-              bas: 1.2,
-              roche: c => melange(c, h.relief, 0.2 + n * 0.35),
-            });
-          },
+    const choses = [
+      {
+        z: ROCHE.z,
+        dessin: e => {
+          montagne(e, h, n, t, niveau);
+          phare(e, ROCHE.x, ROCHE.z, {
+            t,
+            h,
+            nuit: 0.42 + 0.4 * n,
+            allume: 0,
+            hublot: 0.8,
+            bas: 1.2,
+            roche: c => melange(c, h.relief, 0.2 + n * 0.35),
+          });
         },
-        { z: 62, dessin: e => cotes(e, h, n, -34, 62) },
-        { z: 470, dessin: e => clocher(e, h, n, 128, 470) },
-        ...bateaux.map(([x, z, q, c], i) => ({
-          z,
-          dessin: e => {
-            const sol = relief(x, z) + 2.4 * q,
-              w = niveau + houle(x, z, t, 3) * 0.6,
-              pose = borne((sol - w) / 3.4 + 0.5, 0, 1);
-            voilier(e, x, Math.max(sol, w), z, {
-              h,
-              nuit: 0.42 + 0.4 * n,
-              taille: q,
-              couche: c * pose * pose + Math.sin(t * 0.7 + i * 2) * 0.05 * (1 - pose),
-              feu: (0.8 + 0.2 * Math.sin(t * 3 + i)) * (1 - pose * 0.5),
-            });
-          },
-        })),
-      ],
+      },
+      { z: 62, dessin: e => cotes(e, h, n, -34, 62) },
+      { z: 470, dessin: e => clocher(e, h, n, 128, 470) },
+      ...bateaux.map(([x, z, q, c], i) => ({
+        z,
+        dessin: e => {
+          const sol = relief(x, z) + 2.4 * q,
+            w = niveau + houle(x, z, t, 3) * 0.6,
+            pose = borne((sol - w) / 3.4 + 0.5, 0, 1);
+          voilier(e, x, Math.max(sol, w), z, {
+            h,
+            nuit: 0.42 + 0.4 * n,
+            taille: q,
+            couche: c * pose * pose + Math.sin(t * 0.7 + i * 2) * 0.05 * (1 - pose),
+            feu: (0.8 + 0.2 * Math.sin(t * 3 + i)) * (1 - pose * 0.5),
+          });
+        },
+      })),
+    ];
+    plaine(oe, t, choses, {
+      h,
+      eau: niveau,
+      surEau: z =>
+        scintiller(oe, h, t, Math.round(z), z - oe.z, () => niveau, { relief, chemins: [[lx, 0.9 * la, '#dcecf0', 9]] }),
     });
     /* la brume qui monte du fond mouillé */
     for (let i = 0; i < 5; i++) {
