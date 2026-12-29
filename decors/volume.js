@@ -51,13 +51,13 @@ function Volume(oe, l) {
         F.push({ c, P, o, z: moyenne(P, 2) - (o.avant || 0) });
       },
       /* un pan fait de pièces : planches, pierres, ardoises. a, b, c, d : ses quatre coins ; n, m : combien de pièces en long, en haut.
-         o.grain : de combien les pièces diffèrent · o.travers : de combien les joints bougent · o.joint : la couleur du jour entre elles · o.decale : une rangée sur deux glisse */
+         o.grain : de combien les pièces diffèrent · o.travers : de combien les joints bougent · o.droit : ils montent d'aplomb · o.joint : la couleur du jour entre elles · o.decale : une rangée sur deux glisse */
       pan(c, A, B, C, D, n = 1, m = 1, o = {}) {
-        const { grain = 0.12, travers = 0.22, joint, decale = 0, cle = 0, ...reste } = o,
+        const { grain = 0.12, travers = 0.22, joint, decale = 0, droit = 0, cle = 0, ...reste } = o,
           P = (i, j) => {
             const bi = i <= 0 || i >= n,
               bj = j <= 0 || j >= m,
-              u = Math.min(1, Math.max(0, (i + (bi ? 0 : (hasard(i + cle, j * 3 + 7) - 0.5) * travers)) / n)),
+              u = Math.min(1, Math.max(0, (i + (bi ? 0 : (hasard(i + cle, droit ? 7 : j * 3 + 7) - 0.5) * travers)) / n)),
               v = (j + (bj ? 0 : (hasard(i * 5 + cle, j) - 0.5) * travers * (decale ? 0.3 : 1))) / m;
             return milieu(milieu(A, B, u), milieu(D, C, u), v);
           };

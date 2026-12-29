@@ -3,4 +3,6 @@ import { algues } from './algues.js';
 import { bancs } from './bancs.js';
 import { epaves } from './epaves.js';
 import { jardin } from './jardin.js';
-export const DECORS = [bancs, epaves, algues, jardin];
+import { port } from './port.js';
+import { rues } from './rues.js';
+export const DECORS = [bancs, epaves, algues, jardin, port, rues];

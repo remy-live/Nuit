@@ -1,6 +1,6 @@
 /* ═════════════ UNE PROMENADE ═════════════
    Un décor où l'on marche, la lanterne à la main, pour voir s'il fait envie. Pas d'énigme, pas de fin : on va, on vient, on recule (C).
-   x : où il est sur la carte, en mètres ; large : sa longueur ; sol(x) : la hauteur du sol sous ses pieds, sans quoi c'est le sable ; choses : ce qui s'y trouve ; vh : la hauteur du cadre */
+   x : où il est sur la carte, en mètres ; large : sa longueur ; sol(x) : la hauteur du sol sous ses pieds, sans quoi c'est le sable ; choses : ce qui s'y trouve ; plaine : le sable ne commence qu'à cette distance, derrière la ville ; vh : la hauteur du cadre */
 import { T, borne, halo, lumiere } from '../film/dessin.js';
 import { teinte } from '../descente/decor.js';
 import { lieu } from '../monde/niveau.js';
@@ -8,7 +8,7 @@ import { camera, carteDeLaLanterne, dansLImage, horizon, solDevant } from '../mo
 import { K, PLAN, enX, enY, relief } from '../monde/plan.js';
 import { viser } from '../monde/vue.js';
 
-export const promenade = ({ nom, mot, x: x0, large, sol, choses, vh = 236, depart = 3, sable = 1 }) => ({
+export const promenade = ({ nom, mot, x: x0, large, sol, choses, vh = 236, depart = 3, plaine = 0 }) => ({
   nom,
   mot,
   monter() {
@@ -56,8 +56,8 @@ export const promenade = ({ nom, mot, x: x0, large, sol, choses, vh = 236, depar
       derriere(g, r) {
         T.g = g;
         T.nuit = 0;
-        horizon(r, m.t, loin.map(fait));
-        if (sable) solDevant(r, m.t);
+        horizon(r, m.t, loin.map(fait), plaine);
+        if (!plaine) solDevant(r, m.t);
         clarteAuSol(r);
       },
       roches(g, r) {

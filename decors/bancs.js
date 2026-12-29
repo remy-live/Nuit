@@ -3,7 +3,8 @@ import { NUIT } from '../monde/paysage.js';
 import { relief } from '../monde/plan.js';
 import { clocher } from '../film/tableaux/6-reflux.js';
 import { hasard } from '../film/dessin.js';
-import { coque, corde, etoile, feu, flaque, pieu, rides } from './choses.js';
+import { coque, corde, feu, flaque, pieu, rides } from './choses.js';
+import { etoile } from './plat.js';
 import { promenade } from './promenade.js';
 import { objet } from './volume.js';
 

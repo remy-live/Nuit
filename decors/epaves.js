@@ -1,7 +1,8 @@
 /* 2. LE CIMETIÈRE DES BATEAUX. Tous ceux qui n'avaient plus de lumière pour rentrer. On passe dans les côtes de l'un, à l'ombre du ventre d'un autre. */
-import { hasard, melange } from '../film/dessin.js';
+import { hasard } from '../film/dessin.js';
 import { PLAN, relief } from '../monde/plan.js';
-import { BOIS, algue, ancre, chemin, coque, corde, espar, etoile, feu, filet, flaque, rides } from './choses.js';
+import { BOIS, ancre, coque, corde, espar, feu, filet, flaque, rides } from './choses.js';
+import { algue, chemin, etoile } from './plat.js';
 import { promenade } from './promenade.js';
 import { objet } from './volume.js';
 
@@ -13,18 +14,39 @@ const grand = objet(133, v => {
   const { P, pose } = coque(v, {
     ...GRAND,
     y: y(GRAND.x, GRAND.z) - 1.1,
-    tons: ['#b9785c', '#8f4f4c', '#7a4350', '#5f3c56', '#4b3352', '#3a2848'],
-    trous: (u, k, s) =>
-      s < 0 &&
-      ((u > 0.3 && u < 0.5 && k > 0.3 && k < 0.85 - Math.abs(u - 0.4) * 2) || (u > 0.72 && u < 0.79 && k > 0.5 && k < 0.8)),
+    chateau: 2.1,
+    tons: ['#a8705a', '#8f4f4c', '#7a4350', '#5f3c56', '#4b3352', '#3a2848'],
+    breches: [
+      [-1, 0.33, 0.52, 0.3, 0.84],
+      [-1, 0.72, 0.8, 0.46, 0.8],
+    ],
     pont: 1,
     n: 28,
-    m: 8,
+    m: 12,
   });
-  void P;
-  /* ses sabords, son château, ses mâts */
-  v.caisson('#8f5a50', -13, 7.6, -2.9, -8.4, 9.6, 2.9, pose, { dessus: '#a8705c' });
-  for (const z of [-1.7, 0, 1.7]) v.caisson('#ffb861', -13.12, 8.2, z - 0.5, -12.98, 9, z + 0.5, pose, { nu: 1 });
+  /* une préceinte claire, d'un bout à l'autre, et ses sabords, dont quelques-uns pendent */
+  for (let i = 0; i < 28; i++) {
+    const [a, b] = [i / 28, (i + 1) / 28];
+    if (a < 0.3 || a > 0.54)
+      v.face('#c08a68', [P(a, 0.235, -1.012), P(b, 0.235, -1.012), P(b, 0.262, -1.012), P(a, 0.262, -1.012)], { avant: 0.16 });
+  }
+  for (let i = 0; i < 9; i++) {
+    const u = 0.1 + i * 0.088;
+    if (u > 0.3 && u < 0.55) continue;
+    v.face('#1c1228', [P(u, 0.3, -1.01), P(u + 0.03, 0.3, -1.01), P(u + 0.03, 0.39, -1.01), P(u, 0.39, -1.01)], { avant: 0.15 });
+    if (i % 3)
+      v.face('#a8604e', [P(u, 0.285, -1.02), P(u + 0.03, 0.285, -1.02), P(u + 0.031, 0.25, -1.16), P(u - 0.001, 0.25, -1.16)], {
+        avant: 0.3,
+      });
+  }
+  /* les fenêtres du château : quelqu'un y a laissé une lampe */
+  for (let i = 0; i < 4; i++) {
+    const u = 0.05 + i * 0.045;
+    v.face('#ffc070', [P(u, 0.07, -1.01), P(u + 0.024, 0.07, -1.01), P(u + 0.024, 0.15, -1.01), P(u, 0.15, -1.01)], {
+      avant: 0.15,
+      nu: i === 1 ? 1 : 0,
+    });
+  }
   for (const [u, H, r] of [
     [-6, 13, 0.34],
     [1.4, 16, 0.4],
@@ -126,19 +148,5 @@ export const epaves = promenade({
     ...Array.from({ length: 7 }, (_, i) => algue(X + 4 + i * 3.4, 128.4 - 2 * hasard(i, 2), 2 + hasard(i, 3) * 1.4)),
     etoile(X + 9, 116.4, 0.18),
     etoile(X + 21, 119.2, 0.2, '#c0668a'),
-    objet(114.6, v => {
-      /* une bouée, au premier plan */
-      const [a, b] = [X + 17.6, 114.6];
-      v.pierre('#c0513f', a, y(a, b) - 0.2, b, 0.5, 0.75, 0.5, { cotes: 9, etages: 4, bosse: 0.02, clair: 0.05 });
-      v.tube(
-        melange('#d8b48c', '#000000', 0.2),
-        [
-          [a, y(a, b) + 0.5, b],
-          [a + 0.12, y(a, b) + 1.3, b],
-        ],
-        0.05,
-        { cotes: 5 },
-      );
-    }),
   ],
 });

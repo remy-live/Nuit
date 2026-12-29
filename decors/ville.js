@@ -1,7 +1,7 @@
 /* ═════════════ BÂTIR ═════════════ de quoi faire un port et des rues : des maisons, des murs, un pavé, des arches. Tout a passé des siècles sous l'eau : il en reste une ligne verte sur les murs. */
-import { T, TAU, entre, halo, hasard, lumiere, melange } from '../film/dessin.js';
+import { T, TAU, borne, entre, halo, hasard, lumiere, melange } from '../film/dessin.js';
 import { PLAN } from '../monde/plan.js';
-import { ALGUES, chemin } from './choses.js';
+import { ALGUES, chemin } from './plat.js';
 import { objet } from './volume.js';
 
 export const PIERRE = '#77657c',
@@ -26,28 +26,30 @@ export const mur = (v, x0, x1, y0, y1, z, o = {}) => {
       1,
       {
         joint: JOINT,
-        grain: 0.14,
+        grain: o.grain ?? 0.07,
         travers: 0.4,
+        droit: 1,
         cle: j * 7 + (o.cle || 0),
         avant: o.avant,
       },
     );
   }
 };
-/* des algues qui pendent d'un rebord */
+/* des algues qui pendent d'un rebord : de fines lanières, par touffes */
 export const pendre = (v, x0, x1, y, z, n, l = 0.6, cle = 1) => {
-  for (let i = 0; i < n; i++) {
-    const x = entre(x0, x1, (i + hasard(i, cle)) / n),
-      h = l * (0.4 + 0.9 * hasard(i, cle + 1)),
-      w = 0.05 + 0.05 * hasard(i, cle + 2);
+  for (let i = 0; i < n * 3; i++) {
+    const x = entre(x0, x1, (Math.floor(i / 3) + 0.5 + (hasard(i, cle) - 0.5) * 0.7) / n),
+      h = l * (0.25 + 1.1 * hasard(i, cle + 1) ** 1.5),
+      w = 0.022 + 0.02 * hasard(i, cle + 2),
+      p = 0.05 * (hasard(i, cle + 3) - 0.5);
     v.face(
       ALGUES[i % ALGUES.length],
       [
         [x - w, y, z],
         [x + w, y, z],
-        [x + w * 0.5, y - h * 0.7, z],
-        [x, y - h, z],
-        [x - w * 0.6, y - h * 0.6, z],
+        [x + w * 1.2 + p, y - h * 0.6, z],
+        [x + p * 2, y - h, z],
+        [x - w * 0.8 + p, y - h * 0.55, z],
       ],
       { avant: 0.12 },
     );
@@ -140,12 +142,25 @@ export const maison = o =>
             [A[0], b, A[1]],
             n,
             1,
-            { grain: 0.07, travers: 0.5, cle: cle + j * 5 + k },
+            { grain: 0.012, travers: 0.5, cle: cle + j * 5 + k },
           );
         }
       };
     murs([x0, z], [x1, z], Math.max(2, Math.round(W / 1.3)), 0);
+    /* de côté, le mur monte en pointe sous le toit */
+    const flanc = x =>
+      !o.pignon &&
+      v.face(
+        melange(c, '#0b0718', 0.04),
+        [
+          [x, Y, z],
+          [x, Y, Z],
+          [x, Y + t, z + p / 2],
+        ],
+        { avant: 0.4 },
+      );
     if (v.oe.x < x0) {
+      flanc(x0);
       murs([x0, Z], [x0, z], 4, 40);
       v.pan(verdi(PIERRE, y, { y }), [x0, y - 0.6, Z], [x0, y - 0.6, z], [x0, y + socle, z], [x0, y + socle, Z], 7, 3, {
         joint: JOINT,
@@ -153,6 +168,7 @@ export const maison = o =>
       });
     }
     if (v.oe.x > x1) {
+      flanc(x1);
       murs([x1, z], [x1, Z], 4, 60);
       v.pan(verdi(PIERRE, y, { y }), [x1, y - 0.6, z], [x1, y - 0.6, Z], [x1, y + socle, Z], [x1, y + socle, z], 7, 3, {
         joint: JOINT,
@@ -196,7 +212,7 @@ export const maison = o =>
           [xm - f(b), Y + t * b, z],
           Math.max(1, 4 - j),
           1,
-          { grain: 0.07, cle: cle + j },
+          { grain: 0.012, cle: cle + j },
         );
       }
       if (o.colombes) {
@@ -210,12 +226,14 @@ export const maison = o =>
           [xm + s * (W / 2 + 0.35), Y - (t * 0.35) / (W / 2)],
           [xm, Y + t],
         ];
-        v.pan(toit, [a[0], a[1], z - 0.35], [a[0], a[1], Z], [b[0], b[1], Z], [b[0], b[1], z - 0.35], 9, 6, {
-          joint: '#1b1630',
-          decale: 1,
-          cle,
-          avant: -0.3,
-        });
+        /* on ne voit une pente que si l'œil est de son côté */
+        if ((v.oe.x - a[0]) * s * t + (v.oe.y - a[1]) * (W / 2) > 0)
+          v.pan(toit, [a[0], a[1], z - 0.35], [a[0], a[1], Z], [b[0], b[1], Z], [b[0], b[1], z - 0.35], 9, 6, {
+            joint: '#1b1630',
+            decale: 1,
+            cle,
+            avant: 1.2,
+          });
         v.face(melange(toit, '#cdb3cb', 0.22), [
           [a[0], a[1], z - 0.35],
           [b[0], b[1], z - 0.35],
@@ -267,10 +285,10 @@ export const maison = o =>
     }
     if (o.cheminee) {
       const a = entre(x0, x1, o.cheminee),
-        d = o.pignon ? z + p * 0.4 : z + p * 0.44,
-        b = Y + (o.pignon ? t * (1 - Math.abs(o.cheminee - 0.5) * 2) : t) - 0.7;
-      v.boite('#7a5a62', a - 0.4, b, d, a + 0.4, b + 1.8, d + 0.7, { n: [2, 4, 1], joint: JOINT });
-      v.boite('#8f7a88', a - 0.5, b + 1.8, d - 0.1, a + 0.5, b + 1.98, d + 0.8);
+        d = o.pignon ? z + p * 0.4 : z + p * 0.5 - 0.1,
+        b = Y + (o.pignon ? t * (1 - Math.abs(o.cheminee - 0.5) * 2) : t) - 1.4;
+      v.boite('#7a5a62', a - 0.4, b, d, a + 0.4, b + 2.4, d + 0.7);
+      v.boite('#8f7a88', a - 0.5, b + 2.4, d - 0.1, a + 0.5, b + 2.58, d + 0.8);
     }
     for (const [u, b, l, k, q] of o.fen || []) fenetre(v, entre(x0, x1, u), y + b, z, l, k, q);
     if (o.porte) porte(v, entre(x0, x1, o.porte[0]), y, z, ...o.porte.slice(1));
@@ -284,53 +302,70 @@ export const lueurDe = (x, y, z, r = 2.4) => ({
     lumiere(() => halo('#ffb454', oe.X(x, z), oe.Y(y, z), s * r, 0.42, 5));
   },
 });
-/* le pavé : des pierres que les pas ont usées, d'une façade jusqu'à nous. sol(x) : sa hauteur, avec ses marches */
-export const pave = (x0, x1, z0, z1, sol, o = {}) =>
+/* le pavé : des pierres que les pas ont usées, d'une façade jusqu'à nous. sol(x) : sa hauteur ; marches : là où elle change. Chaque palier a son pavage, chaque marche son nez de pierre. */
+export const pave = (x0, x1, z0, z1, sol, marches = [], o = {}) =>
   objet(z1, v => {
-    const { long = 0.74, large = 0.62, c = '#6b5a72' } = o,
-      n = Math.round((x1 - x0) / long),
+    const { long = 0.9, large = 0.62, c = '#6b5a72' } = o,
       m = Math.round((z1 - z0) / large),
-      bout = T.W / 2 / v.oe.f;
-    for (let j = 0; j < m; j++) {
-      const [a, b] = [entre(z0, z1, j / m), entre(z0, z1, (j + 1) / m)];
-      if (b < v.oe.z + 0.8) continue;
-      for (let i = 0; i < n; i++) {
-        const d = (k, q) => entre(x0, x1, (i + k + (j % 2) * 0.5 + 0.16 * (hasard(i + k, j + q * 50) - 0.5)) / n),
-          x = d(0.5, 0);
-        if (Math.abs(x - v.oe.x) > (b - v.oe.z) * bout + 1.5) continue;
-        const y = sol(x),
-          h = hasard(i, j + 3),
-          e = 0.035,
-          Q = [
-            [d(0, 0) + e, y, a + e],
-            [d(1, 0) - e, y, a + e],
-            [d(1, 0) - e, y + 0.02 * h, b - e],
-            [d(0, 0) + e, y + 0.02 * h, b - e],
-          ];
-        v.face(melange(c, h > 0.5 ? '#cdb3cb' : '#0b0718', Math.abs(h - 0.5) * 0.36), Q);
-        v.face(
-          JOINT,
-          [
-            [d(0, 0), y - 0.03, a],
-            [d(1, 0), y - 0.03, a],
-            [d(1, 0), y - 0.03, b],
-            [d(0, 0), y - 0.03, b],
-          ],
-          { avant: -0.4 },
-        );
-        /* une marche : sa contremarche, vue de biais */
-        const g = sol(x - long);
-        if (Math.abs(g - y) > 0.04)
+      bout = T.W / 2 / v.oe.f,
+      M = [x0, ...marches, x1],
+      e = 0.03;
+    for (let p = 0; p + 1 < M.length; p++) {
+      const [A, B] = [M[p], M[p + 1]],
+        y = sol((A + B) / 2),
+        n = Math.max(1, Math.round((B - A) / long));
+      v.face(
+        JOINT,
+        [
+          [A, y - 0.02, z0],
+          [B, y - 0.02, z0],
+          [B, y - 0.02, z1],
+          [A, y - 0.02, z1],
+        ],
+        { avant: -40 },
+      );
+      for (let j = 0; j < m; j++) {
+        const [a, b] = [entre(z0, z1, j / m), entre(z0, z1, (j + 1) / m)],
+          f = n > 1 && j % 2 ? 0.5 : 0;
+        if (b < v.oe.z + 0.8) continue;
+        for (let i = f ? -1 : 0; i < n; i++) {
+          const u = k => entre(A, B, borne((i + f + k) / n + (0.1 * (hasard(i + k, j + p * 9) - 0.5)) / n, 0, 1)),
+            [g, d] = [u(0), u(1)];
+          if (d - g < 0.05 || Math.abs((g + d) / 2 - v.oe.x) > (b - v.oe.z) * bout + 1.5) continue;
+          const h = hasard(i + p * 7, j + 3);
+          v.face(melange(c, h > 0.5 ? '#cdb3cb' : '#0b0718', Math.abs(h - 0.5) * 0.16), [
+            [g + e, y, a + e],
+            [d - e, y, a + e],
+            [d - e, y, b - e],
+            [g + e, y, b - e],
+          ]);
+        }
+        /* la contremarche, et le nez de la marche */
+        if (p) {
+          const q = sol(A - 0.05),
+            [bas, haut] = [Math.min(q, y), Math.max(q, y)],
+            k = q < y ? 0 : 0.3;
           v.face(
-            melange(c, '#0b0718', g > y ? 0.1 : 0.4),
+            '#857288',
             [
-              [d(0, 0) + e, Math.min(g, y) - 0.03, a],
-              [d(0, 0) + e, Math.min(g, y) - 0.03, b],
-              [d(0, 0) + e, Math.max(g, y), b],
-              [d(0, 0) + e, Math.max(g, y), a],
+              [A, bas, a],
+              [A, bas, b],
+              [A, haut, b],
+              [A, haut, a],
             ],
             { avant: 0.1 },
           );
+          v.face(
+            '#9a889c',
+            [
+              [A - k, haut + 0.005, a],
+              [A - k + 0.3, haut + 0.005, a],
+              [A - k + 0.3, haut + 0.005, b],
+              [A - k, haut + 0.005, b],
+            ],
+            { avant: 0.12 },
+          );
+        }
       }
     }
   });

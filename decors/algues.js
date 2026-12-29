@@ -1,14 +1,11 @@
 /* 3. LA FORÊT D'ALGUES. Elles flottaient, elles sont tombées. Mais elles sont pleines d'eau, et l'eau aime la lumière : quand la lanterne passe, elles se relèvent. */
 import { hasard } from '../film/dessin.js';
-import { PLAN, relief } from '../monde/plan.js';
-import { algue, chemin, etoile, flaque, rides } from './choses.js';
+import { PLAN } from '../monde/plan.js';
+import { flaque, rides } from './choses.js';
+import { algue, etoile, pierre } from './plat.js';
 import { promenade } from './promenade.js';
-import { objet } from './volume.js';
 
-const X = 240,
-  y = (x, z) => relief(x, z),
-  rocher = (x, z, r, h, cle, c = '#5d4766') =>
-    objet(z, v => v.pierre(c, x, y(x, z) - 0.4, z, r, h, r * 0.8, { cotes: 8, etages: 4, cle, clair: 0.12 }));
+const X = 240;
 /* du fond à nous : des rangs de plus en plus serrés */
 const foret = [
   [152, 30, 17, 2.6],
@@ -32,26 +29,15 @@ export const algues = promenade({
     rides(119, 126, 0.55),
     rides(111.8, 118, 0.46),
     ...foret,
-    rocher(X + 9, 124.5, 2, 1.7, 3),
-    rocher(X + 20.5, 126, 2.8, 2.6, 5),
-    rocher(X + 27, 121.2, 1.2, 0.9, 7),
+    pierre(X + 9, 125, 2.4, 1.5, 3),
+    pierre(X + 20.5, 126.4, 3.2, 2.3, 5),
+    pierre(X + 27, 121.4, 1.3, 0.7, 7),
     flaque(X + 14.5, 121, 2.8, 1.1, 2),
     flaque(X + 4, 121.6, 2.4, 0.9, 4),
     ...[2.4, 11.4, 19.6, 26].map((u, i) => algue(X + u, 115 + 0.3 * i, 3.6 + hasard(i, 6))),
     algue(X + 7, PLAN + 0.7, 4.6),
     algue(X + 17, PLAN + 0.8, 5),
     algue(X + 23.6, PLAN + 0.6, 4.4),
-    etoile(X + 12, 116.8, 0.18, '#e0a05a'),
-    objet(PLAN + 1.6, v => {
-      /* une branche de bois flotté, prise entre deux pierres */
-      const a = X + 10.6,
-        b = y(a, PLAN + 1.6);
-      v.tube(
-        '#a08078',
-        chemin(6, u => [a + u * 3.4, b + 0.2 + 0.9 * Math.sin(u * 2.4), PLAN + 1.6 + 0.3 * u]),
-        u => 0.15 * (1 - 0.7 * u),
-        { cotes: 5 },
-      );
-    }),
+    etoile(X + 12, 116.8, 0.18, '#c8935e'),
   ],
 });

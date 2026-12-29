@@ -2,11 +2,10 @@
 import { T, TAU, borne, eclat, entre, halo, hasard, lumiere, melange } from '../film/dessin.js';
 import { NUIT } from '../monde/paysage.js';
 import { AXE, K, PLAN, X0, Y0, relief } from '../monde/plan.js';
+import { ALGUES, chemin } from './plat.js';
 import { objet } from './volume.js';
 
-export const BOIS = '#8a5f4c',
-  FER = '#5b4a5e',
-  ALGUES = ['#3f7a4e', '#2c6a58', '#6d7a34', '#8a7a32', '#5a5a2c'];
+export const BOIS = '#8a5f4c';
 /* où est la lanterne, en mètres */
 export const lampeEn = l => [(l.x - X0) / K + AXE, -(l.y - Y0) / K, PLAN - 0.3];
 /* de combien la lanterne agit à cet endroit : 0 loin, 1 tout près */
@@ -14,9 +13,6 @@ export const pres = (l, x, y, z, r = 5) => {
   const [a, b, c] = lampeEn(l);
   return l.lum * borne(1 - Math.hypot(a - x, (b - y) * 0.5, c - z) / r, 0, 1);
 };
-/* un chemin qui passe par ces points */
-export const chemin = (n, f) => Array.from({ length: n + 1 }, (_, i) => f(i / n));
-
 /* une flaque : la mer a oublié un peu d'elle-même ; la lune s'y regarde */
 export const flaque = (x, z, rx, rz, cle = 1, y = relief(x, z) + 0.04) => ({
   z: z + rz * 0.8,
@@ -112,20 +108,22 @@ export const pieu = (x, z, h, o = {}) =>
         avant: 0.05,
       },
     );
-    for (let i = 0; i < 4; i++) {
-      const a = i * 1.7 + x,
-        u = 0.3 + 0.1 * i,
-        X = x + p * h * u + Math.cos(a) * r,
-        Z = z - 0.12,
-        b = Math.sin(t * 0.8 + a) * 0.05;
+    for (let i = 0; i < 7; i++) {
+      const a = (i / 6 - 0.5) * 2,
+        u = 0.3 + 0.08 * hasard(i, x),
+        [X, Y] = [x + p * h * u + a * r * 1.1, y + h * u],
+        b = Math.sin(t * 0.8 + i) * 0.03,
+        e = 0.3 + 0.4 * hasard(i, x + 2);
       v.face(
         ALGUES[i % 4],
         [
-          [X - 0.06, y + h * u, Z],
-          [X + 0.06, y + h * u, Z],
-          [X + 0.04 + b, y + h * u - 0.5, Z],
+          [X - 0.03, Y, z - 0.2],
+          [X + 0.03, Y, z - 0.2],
+          [X + 0.03 + b, Y - e * 0.6, z - 0.2],
+          [X + b * 2, Y - e, z - 0.2],
+          [X - 0.03 + b, Y - e * 0.6, z - 0.2],
         ],
-        { avant: 0.2 },
+        { avant: 0.25 },
       );
     }
   });
@@ -139,16 +137,6 @@ export const corde = (a, b, mou, c = '#a8834c', r = 0.03) =>
       { cotes: 3 },
     ),
   );
-/* une étoile de mer, un coquillage : des taches de couleur au bord du chemin */
-export const etoile = (x, z, r, c = '#d9684f', y = relief(x, z) + 0.05) =>
-  objet(z, v => {
-    const L = chemin(9, u => {
-      const a = u * TAU * 0.9 + x,
-        q = Math.round(u * 9) % 2 ? 0.42 : 1;
-      return [x + Math.cos(a) * r * q, y + 0.02, z + Math.sin(a) * r * q];
-    });
-    L.forEach((p, i) => v.face(melange(c, '#ffffff', i % 2 ? 0.14 : 0), [[x, y + r * 0.3, z], p, L[(i + 1) % L.length]]));
-  });
 /* un fanal qu'on a laissé brûler */
 export const feu = (x, y, z, f = 1) => ({
   z,
@@ -164,8 +152,9 @@ export const feu = (x, y, z, f = 1) => ({
     lumiere(() => halo('#ffb454', X, Y, s * 1.9, 0.5 * k, 5));
   },
 });
-/* une coque : des couples de l'étrave à l'arcasse, bordés de virures. Elle est posée en (x, y, z), couchée de gite, piquée de tangage, tournée de cap.
-   L, l, h : longueur, largeur, creux ; tons : du plat-bord à la quille ; o.trous(u, k) : là où les bordés ont cédé ; o.nue : il ne reste que les couples */
+/* une coque : de longues planches, de l'arrière à l'étrave. Elle est posée en (x, y, z), couchée de gite, piquée de tangage, tournée de cap.
+   L, l, h : longueur, largeur, creux ; tons : du plat-bord à la quille ; chateau : de combien l'arrière est surélevé ;
+   breches : [[bord, u0, u1, k0, k1]…] là où les planches ont cédé ; nue : il ne reste que les couples, et casse la part de ceux qui sont brisés */
 export const coque = (
   v,
   {
@@ -179,7 +168,8 @@ export const coque = (
     tangage = 0,
     cap = 0,
     tons,
-    trous,
+    breches = [],
+    chateau = 0,
     nue,
     pont,
     casse = 0.2,
@@ -199,44 +189,100 @@ export const coque = (
     /* u : de l'arrière à l'avant ; k : du plat-bord (0) à la quille (1) ; s : le bord */
     P = (u, k, s) => {
       const forme = Math.min(1, 0.72 + u * 1.2) * Math.sqrt(Math.max(0, 1 - Math.max(0, (u - 0.45) / 0.55) ** 2.4)),
-        livet = h * (0.16 * (2 * u - 0.9) ** 2 + 0.92),
+        livet = h * (0.16 * (2 * u - 0.9) ** 2 + 0.92) + chateau * borne((0.3 - u) / 0.06, 0, 1),
         large = (l / 2) * forme * Math.cos(k * 1.35) ** 0.62,
         quille = h * 0.24 * Math.max(0, u - 0.7) ** 1.2 * 2.2;
       return pose([(u - 0.5) * L + (u > 0.8 ? (1 - k) * L * 0.05 : 0), entre(livet, quille, k), s * large]);
-    };
-  for (const s of bords)
-    for (let i = 0; i < n; i++)
-      for (let j = 0; j < m; j++) {
-        const [u, w, a, b] = [i / n, (i + 1) / n, j / m, (j + 1) / m];
-        if (nue || trous?.((u + w) / 2, (a + b) / 2, s)) continue;
-        const c = tons[Math.min(tons.length - 1, Math.floor((j / m) * tons.length))],
-          f = hasard(Math.floor((i + j * 2) / 3) + cle, j + 5) - 0.5;
-        v.face(
-          melange(c, f > 0 ? '#ffffff' : '#0b0718', Math.abs(f) * 0.18),
-          [P(u, a, s), P(w, a, s), P(w, b, s), P(u, b, s)],
-          o,
+    },
+    ton = k => tons[Math.min(tons.length - 1, Math.floor(k * tons.length))],
+    /* là où cette planche s'arrête et reprend */
+    morceaux = (s, j) => {
+      let R = [[0, 1]];
+      breches.forEach(([b, u0, u1, k0, k1], q) => {
+        const k = (j + 0.5) / m;
+        if (b !== s || k < k0 || k > k1) return;
+        const f = Math.sin(((k - k0) / (k1 - k0)) * Math.PI),
+          e = (u1 - u0) * 0.3,
+          [a, c] = [
+            entre(u0 + e, u0, f) + e * 0.5 * (hasard(j, q + cle) - 0.5),
+            entre(u1 - e, u1, f) + e * 0.5 * (hasard(j, q + cle + 9) - 0.5),
+          ];
+        R = R.flatMap(([p, r]) =>
+          c <= p || a >= r
+            ? [[p, r]]
+            : [
+                [p, a],
+                [c, r],
+              ].filter(([d, f]) => f - d > 0.004),
         );
+      });
+      return R;
+    };
+  if (!nue)
+    for (const s of bords)
+      for (let j = 0; j < m; j++) {
+        const [a, b] = [j / m, (j + 1) / m],
+          c = melange(ton((j + 0.5) / m), '#0b0718', 0.05 * (j % 2));
+        for (const [u0, u1] of morceaux(s, j)) {
+          const N = Math.max(1, Math.round((u1 - u0) * n)),
+            U = i => entre(u0, u1, i / N),
+            biais = i => (i === 0 && u0 > 0 ? 0.012 : i === N && u1 < 1 ? -0.012 : 0) * (j % 2 ? 1 : -1);
+          for (let i = 0; i < N; i++) {
+            v.face(
+              c,
+              [
+                P(U(i) + biais(i), a, s),
+                P(U(i + 1) + biais(i + 1), a, s),
+                P(U(i + 1) - biais(i + 1), b, s),
+                P(U(i) - biais(i), b, s),
+              ],
+              o,
+            );
+            /* le jour entre deux planches */
+            if (j)
+              v.face(
+                '#1a1026',
+                [P(U(i), a - 0.008, s), P(U(i + 1), a - 0.008, s), P(U(i + 1), a + 0.008, s), P(U(i), a + 0.008, s)],
+                { avant: 0.06, a: 0.5, ...o },
+              );
+          }
+        }
       }
   /* le tableau arrière */
   if (!nue)
     for (let j = 0; j < m; j++)
       v.face(
-        melange(tons[Math.min(tons.length - 1, Math.floor((j / m) * tons.length))], '#0b0718', 0.14),
+        melange(ton((j + 0.5) / m), '#0b0718', 0.16),
         [P(0, j / m, -1), P(0, j / m, 1), P(0, (j + 1) / m, 1), P(0, (j + 1) / m, -1)],
         o,
       );
   /* les membrures, le plat-bord, la quille */
   const cote = (u, s) => chemin(5, k => P(u, 0.02 + k * 0.97, s * 0.97));
-  for (let i = nue ? 0 : 2; i <= n; i++)
-    for (const s of bords)
-      if (nue || trous?.((i + 0.01) / n, 0.5, s) || trous?.((i - 1) / n, 0.5, s))
+  if (nue) {
+    for (let i = 0; i <= n; i++)
+      for (const s of bords)
         v.tube(
-          nue ? melange(BOIS, '#c9b4a8', 0.25 * hasard(i, cle)) : '#6b4238',
-          cote(i / n, s).slice(nue && hasard(i, cle + s) < casse ? 3 : 0),
+          melange(BOIS, '#c9b4a8', 0.25 * hasard(i, cle)),
+          cote(i / n, s).slice(hasard(i, cle + s) < casse ? 3 : 0),
           l * 0.022,
           { cotes: 4, ...o },
         );
-  if (!nue)
+  } else {
+    /* par la brèche, le noir de la cale */
+    for (const [s, u0, u1, k0, k1] of breches)
+      v.face(
+        '#150e24',
+        [
+          P(u0 - 0.03, k0 - 0.04, s * 0.94),
+          P(u1 + 0.03, k0 - 0.04, s * 0.94),
+          P(u1 + 0.03, k1 + 0.06, s * 0.94),
+          P(u0 - 0.03, k1 + 0.06, s * 0.94),
+        ],
+        { nu: 1, avant: -0.6, ...o },
+      );
+    for (const [s, u0, u1] of breches)
+      for (let u = u0 - 0.02; u <= u1 + 0.02; u += 0.026)
+        v.tube('#6b4238', cote(u, s), l * 0.018, { cotes: 4, avant: -0.3, ...o });
     for (const s of bords)
       v.tube(
         '#d8a884',
@@ -244,6 +290,7 @@ export const coque = (
         l * 0.022,
         { cotes: 4, avant: 0.05, ...o },
       );
+  }
   v.tube(
     '#4a2f3a',
     chemin(8, u => P(u, 1, 0)),
@@ -253,7 +300,7 @@ export const coque = (
   if (pont)
     for (let i = 0; i < n; i++) {
       const [a, b] = [i / n, (i + 1) / n];
-      v.face(i % 2 ? '#93694f' : '#885f49', [P(a, 0.14, -1), P(b, 0.14, -1), P(b, 0.14, 1), P(a, 0.14, 1)], o);
+      v.face('#8d634c', [P(a, 0.14, -1), P(b, 0.14, -1), P(b, 0.14, 1), P(a, 0.14, 1)], o);
     }
   return { P, pose };
 };
@@ -302,57 +349,3 @@ export const ancre = (x, z, h, p, y = relief(x, z)) =>
       { cotes: 4 },
     );
   });
-/* une laminaire : de longs rubans qui partent d'un même pied. Dans le noir, elle est couchée ; que la lanterne approche, et l'eau qu'elle a gardée la redresse. o.debout : ce qu'elle fait toute seule */
-export const algue = (x, z, h, o = {}) => ({
-  z,
-  dessin(oe, l, t) {
-    const y = (o.y ?? relief(x, z)) - 0.05,
-      cle = Math.round(x * 13 + z * 7),
-      k = Math.max(o.debout || 0, Math.min(1, 1.5 * pres(l, x, y + 1.4, z, 6.5))),
-      loin = z - PLAN > 9,
-      brins = o.brins || (loin ? 4 : 7),
-      n = loin ? 8 : 12,
-      c = o.c || ALGUES[Math.floor(hasard(cle, 2) * ALGUES.length)];
-    objet(z, v => {
-      for (let j = 0; j < brins; j++) {
-        const H = h * (0.62 + 0.45 * hasard(cle, j + 11)),
-          large = (0.07 + 0.016 * H) * (0.8 + 0.5 * hasard(cle, j + 21)),
-          e = j - (brins - 1) / 2,
-          sens = e ? Math.sign(e) : hasard(cle) < 0.5 ? -1 : 1,
-          P = [[x + e * 0.06, y, z + 0.12 * (hasard(cle, j) - 0.5)]];
-        let a = e * 0.1;
-        for (let i = 1; i <= n; i++) {
-          const u = i / n;
-          a += sens * (1 - k) * (0.08 + 0.5 * u) + 0.2 * (0.25 + u) * Math.sin(t * 0.8 - i * 0.8 + cle + j * 1.3);
-          const p = P[i - 1],
-            q = [p[0] + (Math.sin(a) * H) / n, p[1] + (Math.cos(a) * H) / n, z + (0.1 + 0.3 * u) * Math.sin(i * 0.8 + cle + j)],
-            sol = y + 0.06 + 0.03 * j;
-          /* elle touche le sable, et s'y allonge */
-          if (q[1] < sol) {
-            q[1] = sol;
-            q[0] = p[0] + (Math.sign(Math.sin(a)) * H) / n;
-            a = Math.sign(Math.sin(a)) * 1.45;
-          }
-          P.push(q);
-        }
-        /* le ruban : une nervure, deux moitiés qui ne prennent pas la même lumière, un bord qui ondule */
-        const bord = (i, s) => {
-            const [p, q] = [P[Math.max(0, i - 1)], P[Math.min(n, i + 1)]],
-              d = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1,
-              u = i / n,
-              w = large * Math.sin(Math.PI * (0.1 + 0.86 * u)) ** 0.7 * (1 + 0.42 * Math.sin(i * 2.2 + s * 1.4 + j + t * 0.5));
-            return [
-              P[i][0] + ((q[1] - p[1]) / d) * w * s,
-              P[i][1] - ((q[0] - p[0]) / d) * w * s,
-              P[i][2] + 0.09 + 0.05 * Math.sin(i * 1.7 + s),
-            ];
-          },
-          ton = melange(c, hasard(cle, j + 31) < 0.5 ? '#0b1a24' : '#e8f0b8', 0.06 + 0.14 * hasard(cle, j + 41));
-        for (let i = 1; i <= n; i++) {
-          v.face(melange(ton, '#e8f0b8', 0.05 + 0.12 * k), [P[i - 1], bord(i - 1, -1), bord(i, -1), P[i]]);
-          v.face(melange(ton, '#0b1a24', 0.16), [P[i - 1], bord(i - 1, 1), bord(i, 1), P[i]]);
-        }
-      }
-    }).dessin(oe, l, t);
-  },
-});

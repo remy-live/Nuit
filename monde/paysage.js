@@ -88,6 +88,8 @@ const sable = (k, l) => {
   }
   return c;
 };
+/* la couleur du sable à cette distance : ce qui y est enfoui la prend */
+export const sableA = d => sable(loinDe(Math.max(3.4, d)), 0);
 /* une bande du filet, entre deux rangs. bas : jusqu'où on peint dessous, pour que rien ne passe entre deux triangles */
 function bande(oe, z0, z1, t, bas) {
   const { W, g } = T,
@@ -232,8 +234,8 @@ export const BATEAUX = [
   [-20, 520, 1.7, 0.4],
   [104, 236, 1.4, 0.36],
 ];
-/* tout ce qui est derrière le plan : le ciel, puis la plaine jusqu'à nous, et ce qui est posé dessus à son rang */
-export function horizon(r, t, choses = []) {
+/* tout ce qui est derrière le plan : le ciel, puis la plaine jusqu'à nous, et ce qui est posé dessus à son rang. depuis : là où une ville la cache, elle s'arrête à cette distance */
+export function horizon(r, t, choses = [], depuis = 0) {
   dansLImage(r, () => {
     const oe = camera(r),
       L = [
@@ -247,7 +249,7 @@ export function horizon(r, t, choses = []) {
     voute(oe, t);
     RANGS.loin.forEach((z, j, R) => {
       while (i < L.length && L[i].z > z) L[i++].dessin(oe);
-      if (j < R.length - 1) bande(oe, z, R[j + 1], t, 230);
+      if (j < R.length - 1 && z > depuis) bande(oe, z, R[j + 1], t, 230);
     });
   });
 }
