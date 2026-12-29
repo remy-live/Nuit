@@ -1,7 +1,8 @@
 /* ═════════════ LE PHARE, VU DU LARGE ═════════════
    Il se tient en (x, z), sa roche au ras de l'eau. Tout est en mètres ; la perspective fait le reste. */
-import { T, TAU, borne, eclat, halo, lumiere, melange, placer, poly, rond, rvb, trait } from './dessin.js';
-export const PHARE = { feu: 33, pied: 0 };
+import { BORD, PARVIS, PHARE, demiPhare, versLePhare } from '../monde/plan.js';
+import { T, TAU, borne, eclat, entre, halo, hasard, lumiere, melange, placer, poly, rond, rvb, trait } from './dessin.js';
+const FEU = -(PHARE.verre[1] + PHARE.tour[2]) / 2; // la hauteur de la lampe
 
 /* la lampe tourne : un tour en neuf secondes, deux faisceaux opposés */
 export const TOUR_LAMPE = 9;
@@ -55,6 +56,18 @@ export function faisceau(oe, x, y, z, a, force, o = {}) {
     );
 }
 
+/* de grands pans, et la frange noire que la marée découvre. B : jusqu'où elle descend */
+export const rocheDuPhare = (P, B = 3) => {
+  P('#2a1438', [-19, B, -17, 0.4, -13.5, -2.2, -9, -3.6, -4, -4.6, 5, -4.8, 9, -3.4, 13, -1.8, 17, 0.2, 20, B]);
+  P('#48264e', [-13.5, -2.2, -9, -3.6, -4, -4.6, -6, -1.4, -10, 0.6, -17, 0.4]);
+  P('#5c3358', [-4, -4.6, 5, -4.8, 3, -1.6, -6, -1.4]);
+  P('#1b0c2a', [5, -4.8, 9, -3.4, 13, -1.8, 17, 0.2, 20, B, 6, B, 3, -1.6]);
+};
+/* le palier devant la porte, puis l'escalier : là où elle marchera */
+const PALIER = versLePhare([PARVIS.x0, PARVIS.y, PARVIS.x1, PARVIS.y, PARVIS.x1, PARVIS.y + 12, PARVIS.x0 + 8, PARVIS.y + 12]),
+  ESCALIER = versLePhare([PARVIS.x1, PARVIS.y, BORD[0], BORD[1], 438, 233, 334, 196, 262, 178, 250, 178, 250, PARVIS.y + 12]);
+const MARCHES = 16,
+  marche = i => [entre(ESCALIER[0], ESCALIER[2], i / MARCHES), entre(ESCALIER[1], ESCALIER[3], i / MARCHES)];
 /* o : { t, allume 0..1, h (l'heure), nuit 0..1, hublot 0..1, bas : jusqu'où la roche descend sous l'eau } */
 export function phare(oe, x, z, o) {
   const s = oe.S(z),
@@ -65,35 +78,80 @@ export function phare(oe, x, z, o) {
     ton = (c, k = 1) => melange(melange(c, '#0a1128', n * 0.62 * k), o.h.ciel[5], voile),
     P = (c, p, a) => poly(ton(c), p, a);
   placer(X, Y, s, 0, () => {
-    /* la roche : de grands pans, et la frange noire que la marée découvre */
-    const B = o.bas || 3,
-      R1 = o.roche || (c => c);
-    P(R1('#2a1438'), [-19, B, -17, 0.4, -13.5, 2.2 - 4.4, -9, -3.6, -4, -4.6, 5, -4.8, 9, -3.4, 13, -1.8, 17, 0.2, 20, B]);
-    P(R1('#48264e'), [-13.5, -2.2, -9, -3.6, -4, -4.6, -6, -1.4, -10, 0.6, -17, 0.4]);
-    P(R1('#5c3358'), [-4, -4.6, 5, -4.8, 3, -1.6, -6, -1.4]);
-    P(R1('#1b0c2a'), [5, -4.8, 9, -3.4, 13, -1.8, 17, 0.2, 20, B, 6, B, 3, -1.6]);
-    /* le soubassement de granit, où est sa chambre */
-    P('#7c5a72', [-6.4, -2.6, -5.8, -9, 5.8, -9, 6.4, -2.6]);
-    P('#5a3e5c', [1.6, -9, 5.8, -9, 6.4, -2.6, 1.9, -2.6]);
-    P('#93708a', [-6, -7.6, -5.8, -9, 5.8, -9, 5.95, -7.6]);
+    /* la roche où il est bâti */
+    if (!o.sansRoche) rocheDuPhare((c, p) => P(o.roche ? o.roche(c) : c, p), o.bas);
+    /* le soubassement de granit, où est sa chambre ; dessus, l'entrée */
+    const [B, C, D] = PHARE.socle,
+      N = PHARE.pied;
+    P('#7c5a72', [-B, N, -C, D, C, D, B, N]);
+    P('#5a3e5c', [1.6, D, C, D, B, N, 1.9, N]);
+    P('#93708a', [-C - 0.15, D + 1.4, -C, D, C, D, C + 0.15, D + 1.4]);
     if (s > 1.4)
       for (let i = 0; i < 4; i++) {
         const y = -3.9 - i * 1.25;
-        trait(ton('#4d3450'), -6.2, y, 0.05, 6.2, y, 0.05);
+        trait(ton('#4d3450'), -demiPhare(y), y, 0.05, demiPhare(y), y, 0.05);
         for (let k = 0; k < 6; k++) {
           const u = -5.4 + k * 2 + (i % 2) * 0.9;
           if (Math.abs(u - 0.2) > 1.5 && u < 5.8) trait(ton('#4d3450'), u, y, 0.05, u, y + 1.2, 0.05);
         }
       }
     /* le hublot, au ras de la marée haute */
-    rond(ton('#3a2436'), -0.2, -5.2, 1.25);
-    rond(melange(ton('#8a5a34'), '#ffb765', (o.hublot ?? 1) * 0.5), -0.2, -5.2, 1.02);
-    rond(melange('#1b2a3c', '#ff9d55', o.hublot ?? 1), -0.2, -5.2, 0.8);
-    rond(melange('#1b2a3c', '#ffc97e', o.hublot ?? 1), -0.35, -5.05, 0.45, 0.45, 0.8);
-    trait(ton('#4a2e30'), -0.2, -6, 0.08, -0.2, -4.4, 0.08);
-    trait(ton('#4a2e30'), -1, -5.2, 0.08, 0.6, -5.2, 0.08);
+    const [hx, hy] = PHARE.hublot,
+      feu = o.hublot ?? 1;
+    rond(ton('#3a2436'), hx, hy, 1.25);
+    rond(melange(ton('#8a5a34'), '#ffb765', feu * 0.5), hx, hy, 1.02);
+    rond(melange('#1b2a3c', '#ff9d55', feu), hx, hy, 0.8);
+    rond(melange('#1b2a3c', '#ffc97e', feu), hx - 0.15, hy + 0.15, 0.45, 0.45, 0.8);
+    trait(ton('#4a2e30'), hx, hy - 0.8, 0.08, hx, hy + 0.8, 0.08);
+    trait(ton('#4a2e30'), hx - 0.8, hy, 0.08, hx + 0.8, hy, 0.08);
+    /* la porte de fer, le palier, et l'escalier qui rejoint la roche */
+    const [px, seuil, r] = PHARE.porte,
+      arc = (q, k) => {
+        const p = [px - q, seuil];
+        for (let i = 0; i <= 10; i++) p.push(px - Math.cos((i / 10) * Math.PI) * q, seuil - k - Math.sin((i / 10) * Math.PI) * q);
+        return [...p, px + q, seuil];
+      };
+    P('#93708a', arc(r + 0.3, 1.1));
+    P(o.ouverte ? '#120c1e' : '#96493a', arc(r, 1.1));
+    /* de tout près : ses pentures, ses rivets, son petit hublot et sa roue, les mêmes que dedans ; et les écrous de la vitre */
+    if (s > 12 && !o.ouverte) {
+      for (const v of [seuil - 0.5, seuil - 1.24]) {
+        P('#5a2a22', [px - r, v, px + r, v, px + r, v + 0.13, px - r, v + 0.13]);
+        for (let i = 0; i < 6; i++) rond(ton('#c98a6c'), px - r + 0.12 + i * 0.19, v + 0.065, 0.025, 0.025, 1, 6);
+      }
+      rond(ton('#c9954a'), px, seuil - 1.38, 0.19);
+      rond(ton('#ffb765'), px, seuil - 1.38, 0.14);
+      rond(ton('#d9a04a'), px, seuil - 0.8, 0.19);
+      rond(ton('#7d3a2c'), px, seuil - 0.8, 0.14);
+      for (let i = 0; i < 2; i++)
+        trait(
+          ton('#d9a04a'),
+          px - Math.cos(i * 1.57) * 0.16,
+          seuil - 0.8 - Math.sin(i * 1.57) * 0.16,
+          0.022,
+          px + Math.cos(i * 1.57) * 0.16,
+          seuil - 0.8 + Math.sin(i * 1.57) * 0.16,
+          0.022,
+        );
+    }
+    if (s > 12)
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * TAU + 0.26;
+        rond(ton('#ffd27a'), hx + Math.cos(a) * 0.91, hy + Math.sin(a) * 0.91, 0.05, 0.05, 1, 6, a);
+      }
+    P('#4d3450', PALIER);
+    P('#a98299', [PALIER[0], PALIER[1], PALIER[2], PALIER[3], PALIER[2], PALIER[3] + 0.16, PALIER[0], PALIER[1] + 0.16]);
+    P('#3a2747', ESCALIER);
+    if (s > 1.4)
+      for (let i = 0; i < MARCHES; i++) {
+        const [x, y] = marche(i),
+          [u, v] = marche(i + 1),
+          h = (y + v) / 2;
+        P('#3a2747', [x, v, x, h, u, h, u, v]);
+        P('#a98299', [x, h, u + 0.03, h, u + 0.03, h + 0.09, x, h + 0.09]);
+      }
     /* la tour : des anneaux orange et crème, le jour d'un côté, l'ombre de l'autre */
-    const g = y => -(4.7 - ((-y - 9) / 21) * 1.7),
+    const g = y => -demiPhare(y),
       A = ['#ff7a4c', '#ffe2c2', '#ff7a4c', '#ffe2c2', '#ff7a4c'],
       O = ['#a84636', '#b98a88', '#a84636', '#b98a88', '#a84636'];
     for (let i = 0; i < 5; i++) {
@@ -103,35 +161,57 @@ export function phare(oe, x, z, o) {
       P(melange(A[i], O[i], 0.5), [0.4, y0, 0.3, y1, 1.3, y1, 1.5, y0]);
       P(O[i], [1.5, y0, 1.3, y1, -g(y1), y1, -g(y0), y0]);
     }
-    for (const y of [-15, -22.5]) {
-      P('#2a1438', [-1.9, y + 1.1, -1.9, y - 0.9, -0.7, y - 0.9, -0.7, y + 1.1]);
-      P(melange('#33203f', '#ff9d55', 0.25), [-1.65, y + 0.9, -1.65, y - 0.65, -0.95, y - 0.65, -0.95, y + 0.9]);
+    /* de près, on devine les pierres sous la peinture, et les coulures de sel */
+    if (s > 9) {
+      const [bas, haut] = [PHARE.socle[2], PHARE.tour[2]];
+      for (let j = 1; bas - j * 0.42 > haut; j++) {
+        const y = bas - j * 0.42,
+          d = demiPhare(y);
+        P('#3a1c18', [-d, y, d, y, d, y + 0.028, -d, y + 0.028], 0.16);
+        for (let u = -d + 0.4 + (j % 2) * 0.45; u < d; u += 0.92)
+          P('#3a1c18', [u, y, u + 0.028, y, u + 0.028, y + 0.42, u, y + 0.42], 0.13);
+      }
+      for (let i = 0; i < 16; i++) {
+        const y = bas - 0.3 - hasard(i, 90) * 19,
+          u = (hasard(i, 91) - 0.5) * 2 * demiPhare(y) * 0.9,
+          l = 0.8 + hasard(i, 92) * 2.4;
+        P(i % 3 ? '#fff0e0' : '#5a2a22', [u, y - l, u + 0.13, y - l, u + 0.09, y, u + 0.03, y + 0.2], i % 3 ? 0.1 : 0.14);
+      }
+    }
+    for (const [u, y] of PHARE.fenetres) {
+      P('#2a1438', [u - 0.6, y + 1, u - 0.6, y - 1, u + 0.6, y - 1, u + 0.6, y + 1]);
+      P(melange('#33203f', '#ff9d55', 0.25), [u - 0.38, y + 0.8, u - 0.38, y - 0.76, u + 0.38, y - 0.76, u + 0.38, y + 0.8]);
     }
     /* la galerie et sa balustrade */
-    P('#1f1030', [-4.3, -30, 4.3, -30, 3.6, -31, -3.6, -31]);
-    P('#3a2246', [-4.3, -30, -3.6, -31, 0.6, -31, 0.6, -30]);
-    for (let i = 0; i <= 8; i++) trait(ton('#1f1030'), -4 + i, -31, 0.07, -4 + i, -32.3, 0.07);
-    trait(ton('#1f1030'), -4.1, -32.3, 0.1, 4.1, -32.3, 0.1);
+    const G = PHARE.galerie,
+      [V, haut] = PHARE.verre,
+      bas = PHARE.tour[2],
+      top = PHARE.coupole;
+    P('#1f1030', [-G, bas, G, bas, G - 0.7, bas + 0.9, 0.7 - G, bas + 0.9]);
+    P('#3a2246', [-G, bas, 0.6, bas, 0.6, bas + 0.9, 0.7 - G, bas + 0.9]);
     /* la lanterne : le verre, la lumière dedans, les montants */
-    P('#4a2c56', [-2.3, -31, 2.3, -31, 2.3, -35.2, -2.3, -35.2]);
+    P('#4a2c56', [-V, bas, V, bas, V, haut, -V, haut]);
     const l = o.allume ?? 1;
     if (l > 0) {
-      poly('#ffb454', [-2.2, -31.2, 2.2, -31.2, 2.2, -35, -2.2, -35], 0.55 * l);
-      rond('#ffe6a6', 0, -33, 1.5, 1.7, l);
-      rond('#fffbe8', 0, -33, 0.8, 0.95, l);
+      poly('#ffb454', [0.1 - V, bas - 0.1, V - 0.1, bas - 0.1, V - 0.1, haut + 0.1, 0.1 - V, haut + 0.1], 0.55 * l);
+      rond('#ffe6a6', 0, -FEU, 1.5, 1.5, l);
+      rond('#fffbe8', 0, -FEU, 0.8, 0.85, l);
     }
-    for (const u of [-2.3, -1.1, 1.1, 2.3]) trait(ton('#1a0c28'), u, -31, 0.11, u, -35.2, 0.11);
-    P('#e8623f', [-2.9, -35.1, -1.8, -37.3, -0.5, -38.1, 0.5, -38.1, 1.8, -37.3, 2.9, -35.1]);
-    P('#8e382f', [0.6, -35.1, 0.5, -38.1, 1.8, -37.3, 2.9, -35.1]);
-    trait(ton('#1a0c28'), 0, -38, 0.12, 0, -40.4, 0.05);
-    P('#1a0c28', [-3, -35.3, 3, -35.3, 3, -34.9, -3, -34.9]);
+    for (const u of [-1, -0.67, -0.33, 0.33, 0.67, 1]) trait(ton('#1a0c28'), u * V, bas, 0.09, u * V, haut, 0.09);
+    for (let i = 0; i <= 8; i++)
+      trait(ton('#1f1030'), -G + 0.2 + (i * (G - 0.2)) / 4, bas, 0.07, -G + 0.2 + (i * (G - 0.2)) / 4, bas - 0.8, 0.07);
+    trait(ton('#1f1030'), -G, bas - 0.8, 0.1, G, bas - 0.8, 0.1);
+    P('#e8623f', [-V - 0.4, haut, -V * 0.7, haut - 1.9, -0.6, top, 0.6, top, V * 0.7, haut - 1.9, V + 0.4, haut]);
+    P('#8e382f', [0.8, haut, 0.6, top, V * 0.7, haut - 1.9, V + 0.4, haut]);
+    trait(ton('#1a0c28'), 0, top, 0.12, 0, top - 2.4, 0.05);
+    P('#1a0c28', [-V - 0.4, haut - 0.2, V + 0.4, haut - 0.2, V + 0.4, haut + 0.2, -V - 0.4, haut + 0.2]);
   });
 }
 /* ce qu'il fait à l'air : les deux faisceaux, le halo, et l'éblouissement quand il nous regarde */
 export function lueurDuPhare(oe, x, z, o) {
   const l = o.allume ?? 1;
   if (l <= 0) return;
-  const y = PHARE.feu,
+  const y = FEU,
     a = azimut(o.t),
     X = oe.X(x, z),
     Y = oe.Y(y, z),

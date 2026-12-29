@@ -197,9 +197,10 @@ MOUVEMENTS.libre = D => {
           break;
         }
     if (P.vise) P.tends = P.visee;
-    if (I.d) {
+    /* le bord où pend une échelle : si elle marche dans le vide sans avoir sauté, elle la prend */
+    if (I.d || (!P.saute && P.vy < 110)) {
       const e = D.echelleIci(1);
-      if (e && P.y > e.y0 + 8) {
+      if (e && P.y > e.y0 + (I.d ? 8 : 3) && P.y < e.y1 - 8) {
         D.monterEchelle(e);
         return true;
       }
@@ -280,7 +281,7 @@ MOUVEMENTS.libre = D => {
     const devant = d ? pf(P.x + d * 8) : 99;
     const large = P.bas ? Math.min(pf(P.x - 7), pf(P.x + 7)) : 99;
     const autour = Math.min(pf(P.x - 3.5), pf(P.x + 3.5), large);
-    c.bas = !!(I.d && !P.arme) || !!P.attend || ici < 34 || autour < 34 || (devant < 34 && devant > 15);
+    c.bas = !!(I.d && !P.arme) || !!P.geste?.bas || !!P.attend || ici < 34 || autour < 34 || (devant < 34 && devant > 15);
     if (c.bas !== !!P.bas) {
       P.bas = c.bas ? 1 : 0;
       D.solide(1, c.bas);
@@ -426,7 +427,10 @@ MOUVEMENTS.libre = D => {
     const colle = objet ? -0.4 : P.y < s.y - 0.4 ? -34 : -6;
     const tient = prise * tx > Math.abs(ty) ? GRAV * ty * dt * 0.62 : 0;
     const v = nvt - (P.an && !dd ? 0 : tient) + ancre;
-    if (s.b?.mou) D.aller(vb[0] + v, vide ? P.vy : vb[1] + cl((s.y - P.y) * 9, -40, 40));
+    /* sur une arête, l'autre versant est trop raide pour qu'on y tienne : elle ne s'y colle pas, elle fait le pas, et elle tombe */
+    const saute = !objet && !glissant && dd * ty > 0.8 && Math.abs(vt) < 60;
+    if (saute) D.aller(dd * Math.max(Math.abs(P.vx), 36), P.vy);
+    else if (s.b?.mou) D.aller(vb[0] + v, vide ? P.vy : vb[1] + cl((s.y - P.y) * 9, -40, 40));
     else D.aller(vb[0] + tx * v + s.nx * colle, vide ? P.vy : vb[1] + ty * v + s.ny * colle);
 
     /* ses pas repoussent la caisse, mais elle ne la lance pas comme un tapis roulant */

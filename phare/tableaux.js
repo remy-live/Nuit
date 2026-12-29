@@ -1,10 +1,9 @@
-/* ═════════════ DEUX TABLEAUX DU PHARE ═════════════ ce qu'elle voit de la galerie, et son départ. Mêmes règles que le film : une fonction du temps, sans mémoire. */
+/* ═════════════ DEUX TABLEAUX DU PHARE ═════════════ ce qu'elle voit de la galerie, et l'ampoule crevée. Mêmes règles que le film : une fonction du temps, sans mémoire. */
 import { HEURES, Oeil, ciel, etoiles, mer, nuages } from '../film/ciel.js';
 import { T, TAU, borne, cloche, doux, entre, halo, lumiere, melange, placer, poly, rect, rond, trait } from '../film/dessin.js';
-import { TABLEAUX, noir } from '../film/film.js';
 import { voilier } from '../film/phare.js';
 import { deDos, mainAPlat } from '../film/doriane.js';
-import { ROCHE, relief } from '../film/tableaux/6-reflux.js';
+import { relief } from '../monde/plan.js';
 
 /* ── DE LA GALERIE ── La mer n'est plus là. Au loin, un bateau couché ; et de ce bateau, une fusée rouge. Tout le but du jeu tient dans cette image. */
 /* le bateau qui appelle est loin, presque à l'horizon : on ne voit de lui que sa fusée */
@@ -346,39 +345,3 @@ function verreCreve(X, Y, t) {
       0.8,
     );
 }
-
-/* ── ELLE S'EN VA ── le phare éteint sur sa montagne ; une petite lumière en sort, et descend. */
-const SENTIER = [
-  [7, -1],
-  [15, 6],
-  [9, 15],
-  [19, 24],
-  [24, 35],
-  [11, 45],
-  [22, 57],
-  [37, 66],
-  [47, 80],
-];
-export const SORTIE = {
-  cle: 'sortie',
-  duree: 13,
-  dessine(t) {
-    const reflux = TABLEAUX.find(q => q.cle === 'reflux');
-    reflux.dessine(reflux.duree + t);
-    /* la même vue que la fin de « La mer s'en va » */
-    const oe = Oeil({ x: 13, y: -58, z: 2, hz: 158, zoom: 0.9 }),
-      s = oe.S(ROCHE.z),
-      k = borne((t - 1.2) / 10.5, 0, 1) * (SENTIER.length - 1),
-      i = Math.min(SENTIER.length - 2, Math.floor(k)),
-      [a, b] = [SENTIER[i], SENTIER[i + 1]],
-      X = oe.X(ROCHE.x, ROCHE.z) + entre(a[0], b[0], k - i) * s,
-      Y = oe.Y(0, ROCHE.z) + entre(a[1], b[1], k - i) * s + Math.abs(Math.sin(t * 6)) * -0.3,
-      f = cloche(t, 0.6, 1.3, 12.4, 13);
-    lumiere(() => {
-      halo('#ffb454', X, Y, 24, 0.62 * f, 6);
-      halo('#ffe2a0', X, Y, 5, 0.8 * f, 3);
-    });
-    rond('#fff3c4', X, Y, 0.9, 0.9, f, 8);
-    noir(doux(t, 10.8, 12.8));
-  },
-};

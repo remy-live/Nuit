@@ -41,7 +41,13 @@ function Postures(D) {
       /* en marchant, la jambe qui porte est presque tendue : elle passe par-dessus, haute au milieu du pas, basse quand les deux pieds touchent */
       hy: -(CUISSE + TIBIA + 4) + lp(1.15, 3, v) * a + c4 * lp(1.15, -2.1, v) * a + repos + las * 1.8,
       /* et le buste va devant les hanches : c'est lui qui l'emmène */
-      ln: 0.04 + lp(0.075, 0.16, v) * a + P.acc * 0.16 * P.f + Math.sin(tours + 0.5) * 0.018 * a + cl(-vent, -0.1, 0.5) * 0.55 + las * 0.16,
+      ln:
+        0.04 +
+        lp(0.075, 0.16, v) * a +
+        P.acc * 0.16 * P.f +
+        Math.sin(tours + 0.5) * 0.018 * a +
+        cl(-vent, -0.1, 0.5) * 0.55 +
+        las * 0.16,
       na: -0.03 * a,
       m1: null,
       m2: null,
@@ -217,8 +223,11 @@ function Postures(D) {
     const { p, a } = z;
     /* ramper : à quatre pattes, le dos presque plat, la tête levée.
        Une main et le genou opposé avancent ensemble ; ce qui porte reste planté au sol. */
-    const quatre = a > 0.2 || D.plafond(P.x) < 27 || M.rampait > 0;
-    M.rampait = a > 0.2 ? 0.25 : Math.max(0, (M.rampait || 0) - 1 / 60);
+    /* elle ne s'y met que pour avancer : si elle se baisse en s'arrêtant, elle s'accroupit, simplement */
+    M.baissee = (M.baissee || 0) + 1 / 60;
+    const rampe = a > 0.2 && P.va && M.baissee > 0.3;
+    M.rampait = rampe ? 0.25 : Math.max(0, (M.rampait || 0) - 1 / 60);
+    const quatre = (M.quatre = M.rampait > 0 || D.plafond(P.x) < 27);
     if (!quatre) {
       z.hy = -14.5;
       z.hx = -3.5;
@@ -251,11 +260,13 @@ function Postures(D) {
     z.hy = -15.2 - (l1 + l2) * 0.35 * a;
     z.ln = 1.33 + (g1 - g2) * 0.02 * a;
     z.na = -0.95;
-    /* le genou touche terre, le tibia traîne derrière, la pointe au sol */
-    z.A = [z.hx - 9.5 + g2 * 4.2 * am, -4.6 - l2 * 1.2 * a, 1.25];
-    z.Q = [z.hx - 10.5 + g1 * 4.2 * am, -4.6 - l1 * 1.2 * a, 1.3];
+    /* le genou touche terre, le tibia est couché derrière, le dessus du pied au sol */
+    z.A = [z.hx - 10.4 + g2 * 4.2 * am, -3.6 - l2 * 1.4 * a, 2.5 - l2 * 0.25];
+    z.Q = [z.hx - 11.4 + g1 * 4.2 * am, -3.6 - l1 * 1.4 * a, 2.55 - l1 * 0.25];
     z.m1 = [z.hx + 17 + g1 * 4.6 * am, -1.6 - l1 * 2.6 * a];
     z.m2 = [z.hx + 16 + g2 * 4.6 * am, -1.6 - l2 * 2.6 * a];
+    /* une main prise : elle la tend devant, au ras du sol, et avance sur l'autre */
+    if ((P.lampe && P.ceint < 0.5) || P.porte?.manche) z.m1 = [z.hx + 24 + g1 * 1.2 * am, -9 - l1 * 0.8 * a];
     epouserLaPente(z, 1);
   }
 
@@ -514,7 +525,12 @@ function Postures(D) {
     if (!P.geste) {
       const C = PORTER[P.classe];
       const bo = z.c4 * 0.7 * a;
-      if (P.classe === 'lourd') {
+      if (P.porte.manche) {
+        /* debout : bas le long de la hanche ; ou levé devant elle, quand il éclaire. À quatre pattes, sa main est déjà tendue. */
+        const k = (M.manche = lp(M.manche || 0, P.porte.leve || 0, 0.1));
+        if (!P.bas || !M.quatre)
+          z.m1 = mele([7.5 + Math.sin(p * TAU) * 2.4 * a, -25 + bo], [13 + Math.sin(p * TAU) * 0.8 * a, -37 + bo * 0.6], k);
+      } else if (P.classe === 'lourd') {
         z.ln -= 0.17;
         z.hx -= 2.5;
         z.hy += 1.5;
@@ -525,10 +541,6 @@ function Postures(D) {
         z.ln -= 0.05;
         z.hx -= 0.8;
         z.m1 = [C.u[0] + Math.sin(p * TAU) * 2 * a, C.u[1] + bo];
-      } else if (P.porte.manche) {
-        /* bas le long de la hanche ; ou levé devant elle, quand il éclaire */
-        const k = (M.manche = lp(M.manche || 0, P.porte.leve || 0, 0.1));
-        z.m1 = mele([7.5 + Math.sin(p * TAU) * 2.4 * a, -25 + bo], [13 + Math.sin(p * TAU) * 0.8 * a, -37 + bo * 0.6], k);
       } else z.m1 = [C.u[0] + Math.sin(p * TAU) * 3 * a, C.u[1] + bo];
     }
     if ((P.vers || 0) <= 0.02) return;

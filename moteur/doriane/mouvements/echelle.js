@@ -1,5 +1,7 @@
 /* ── À L'ÉCHELLE ── RG : l'écart entre deux barreaux ── */
 const RG = 6.5;
+/* au bout d'une échelle dans le vide, ses pieds passent sous le dernier barreau */
+const PENDUE = 26;
 
 MOUVEMENTS.echelle = D => {
   const { m, P } = D;
@@ -30,11 +32,18 @@ MOUVEMENTS.echelle = D => {
       q.u += (Math.abs(dy) * dt) / (RG * 2);
       /* elle tient bon : sa hauteur est la sienne, son poids ne la fait pas glisser */
       const Y = (q.y = (q.y ?? P.y) + dy * dt);
+      const auVide = v < 0 && Y > e.y1 - 0.5 && !m.sonde(P.x, e.y1 - 14, P.x, e.y1 + 12);
       /* une échelle vue de face : elle y grimpe de dos */
       const X = lp(P.x, e.face ? e.x : e.x - P.f * 6.3, 0.25);
       if (Y <= e.y0 + 7 && v > 0) {
         const s = e.s || P.f;
         D.hisser({ x: e.x + s * 9, y: e.y0, b: null, h: 12, d: s });
+        return;
+      }
+      /* une échelle qui finit dans le vide : elle descend jusqu'à n'avoir plus que le dernier barreau dans les mains. Si une corde pend là, elle la prend ; sinon elle s'y tient, et c'est à elle de lâcher. */
+      if (auVide) {
+        if (Y < e.y1 + PENDUE) D.poser(X, Y, 0, 0);
+        else if (!D.prendreCordeVolante()) q.y = e.y1 + PENDUE;
         return;
       }
       if (Y >= e.y1 - 0.5 && v < 0) {

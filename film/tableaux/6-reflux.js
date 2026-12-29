@@ -1,54 +1,38 @@
 /* 6. LA MER S'EN VA. Sans lumière, elle n'a plus de raison de rester. Elle est déjà sous le hublot. Elle descend, et nous descendons avec elle :
       ce qu'on prenait pour un écueil est une montagne, avec un phare au sommet. */
 import { Oeil, ciel, etoiles, houle, mer, nuages } from '../ciel.js';
-import { T, borne, doux, entre, halo, hasard, lumiere, melange, placer, poly, rond, trait } from '../dessin.js';
+import { T, borne, dans, doux, entre, halo, hasard, lumiere, melange, placer, poly, rond, trait } from '../dessin.js';
+import { AXE, EPAVE, PLAN, PROFIL, relief, versLePhare } from '../../monde/plan.js';
 import { TABLEAUX, heureDuFilm } from '../film.js';
 import { phare, voilier } from '../phare.js';
-export const FOND = -78;
-export const ROCHE = { x: 6, z: 118 };
-/* le fond de la mer : de longues collines, un sillon qui va vers le large, des dents de pierre */
-export const relief = (x, z) => {
-  const d = Math.hypot(x - ROCHE.x, (z - ROCHE.z) * 0.9),
-    loin = borne((z - 150) / 900, 0, 1),
-    creux = Math.exp(-(((x - 40 - z * 0.12) / (30 + z * 0.06)) ** 2));
-  let h =
-    FOND +
-    (4 + 6 * loin) * Math.sin(x * 0.019 + 1.3) * Math.sin(z * 0.011 + 0.4) +
-    3 * Math.sin(x * 0.043 + z * 0.021) +
-    1.6 * Math.sin(x * 0.11 - z * 0.05);
-  h += loin * (16 + 22 * Math.max(0, Math.sin(x * 0.0062 + z * 0.0021 + 0.6)) + 9 * Math.max(0, Math.sin(x * 0.021 + 2)));
-  h -= creux * 22 * (0.4 + loin);
-  h += 9 * Math.exp(-((d / 44) ** 2)); /* les éboulis, au pied de la montagne */
-  return h;
-};
-/* la montagne sous le phare. Le même dessin quel que soit le niveau de l'eau : c'est elle qui la cache ou la montre. */
-export function montagne(oe, h, n, t, niveau) {
-  const { x, z } = ROCHE,
-    s = oe.S(z),
-    ton = c => melange(c, h.relief, 0.2 + n * 0.35);
-  placer(oe.X(x, z), oe.Y(0, z), s, 0, () => {
-    const P = (c, p, a) => poly(ton(c), p, a);
-    P(
-      '#2a1a40',
-      [
-        -19.5, 0.8, -16, 9, -19, 17, -16, 26, -24, 35, -22, 47, -33, 58, -38, 76, -52, 92, 58, 92, 44, 77, 38, 60, 27, 49, 25, 36,
-        18, 27, 21, 15, 16, 8, 20, 0.8,
-      ],
-    );
-    P(
-      '#4b3358',
-      [
-        -19.5, 0.8, -16, 9, -19, 17, -16, 26, -24, 35, -22, 47, -33, 58, -38, 76, -52, 92, -20, 92, -14, 70, -8, 52, -11, 38, -4,
-        24, -8, 11, -6, 0,
-      ],
-    );
-    P('#654868', [-15, 9, -8, 11, -4, 24, -16, 26, -19, 17]);
-    P('#5a3f61', [-24, 35, -16, 26, -4, 24, -11, 38, -22, 47]);
-    P('#3f2a50', [-4, 24, 6, 20, 10, 34, 2, 44, -11, 38]);
-    P('#38244a', [2, 44, 10, 34, 25, 36, 27, 49, 14, 60, 0, 56]);
-    P('#1f1332', [16, 8, 21, 15, 18, 27, 25, 36, 10, 34, 6, 20, 9, 8]);
-    P('#543a5e', [-33, 58, -22, 47, -8, 52, -14, 70, -38, 76]);
-    P('#1b102c', [27, 49, 38, 60, 44, 77, 58, 92, 20, 92, 14, 60]);
+export const ROCHE = { x: AXE, z: PLAN };
+/* le bord de la montagne : à gauche, on n'ira jamais ; à droite, c'est le chemin qu'elle descendra */
+const GAUCHE = [-19.5, 0.8, -16, 9, -19, 17, -16, 26, -24, 35, -22, 47, -33, 58, -38, 76, -52, 92];
+const DROITE = versLePhare(PROFIL);
+export const CONTOUR = [...GAUCHE, 58, 92, ...DROITE.map((_, i) => DROITE[DROITE.length - 2 - (i - (i % 2)) + (i % 2)])];
+/* ses grands pans, du plus sombre au plus clair. On les coupe au bord de la montagne. */
+export const PANS = [
+  [
+    '#4b3358',
+    [
+      -19.5, 0.8, -16, 9, -19, 17, -16, 26, -24, 35, -22, 47, -33, 58, -38, 76, -52, 92, -20, 92, -14, 70, -8, 52, -11, 38, -4,
+      24, -8, 11, -6, 0,
+    ],
+  ],
+  ['#654868', [-15, 9, -8, 11, -4, 24, -16, 26, -19, 17]],
+  ['#5a3f61', [-24, 35, -16, 26, -4, 24, -11, 38, -22, 47]],
+  ['#3f2a50', [-4, 24, 6, 20, 10, 34, 2, 44, -11, 38]],
+  ['#38244a', [2, 44, 10, 34, 40, 34, 60, 50, 14, 60, 0, 56]],
+  ['#1f1332', [16, 8, 24, 0, 40, 8, 40, 34, 10, 34, 6, 20, 9, 8]],
+  ['#543a5e', [-33, 58, -22, 47, -8, 52, -14, 70, -38, 76]],
+  ['#1b102c', [60, 50, 62, 92, 20, 92, 14, 60]],
+];
+/* la montagne sous le phare. Le même dessin quel que soit le niveau de l'eau : c'est elle qui la cache ou la montre. (Autour de l'axe du phare, en mètres.) */
+export function roche(ton) {
+  const P = (c, p) => poly(ton(c), p);
+  P('#2a1a40', CONTOUR);
+  dans(CONTOUR, () => {
+    for (const [c, p] of PANS) P(c, p);
     /* les corniches, où l'eau s'attarde et coule */
     for (const [u, v, w] of [
       [-16, 26, 11],
@@ -58,26 +42,38 @@ export function montagne(oe, h, n, t, niveau) {
       [6, 57, 12],
     ])
       P('#7a5c7a', [u, v, u + w, v - 1.6, u + w * 0.92, v - 0.4, u + 0.6, v + 1]);
-    /* les algues pendent : l'eau ne les porte plus */
-    for (let i = 0; i < 26; i++) {
-      const u = -34 + hasard(i, 1) * 62,
-        v = 3 + hasard(i, 2) * 66,
-        l = 3 + hasard(i, 3) * 5,
-        b = Math.sin(t * 0.7 + i) * 0.35;
-      if (u < -13 - v * 0.24 || u > 13 + v * 0.18) continue;
-      P(hasard(i, 4) < 0.5 ? '#234a45' : '#1b3b42', [
-        u - 0.7,
-        v,
-        u + 0.7,
-        v,
-        u + 0.5 + b,
-        v + l,
-        u + b,
-        v + l * 1.15,
-        u - 0.4 + b,
-        v + l * 0.9,
-      ]);
-    }
+  });
+}
+export function algues(ton, t) {
+  /* les algues pendent : l'eau ne les porte plus */
+  for (let i = 0; i < 26; i++) {
+    const u = -34 + hasard(i, 1) * 62,
+      v = 3 + hasard(i, 2) * 66,
+      l = 3 + hasard(i, 3) * 5,
+      b = Math.sin(t * 0.7 + i) * 0.35;
+    if (u < -13 - v * 0.24 || u > 13 + v * 0.18) continue;
+    poly(ton(hasard(i, 4) < 0.5 ? '#234a45' : '#1b3b42'), [
+      u - 0.7,
+      v,
+      u + 0.7,
+      v,
+      u + 0.5 + b,
+      v + l,
+      u + b,
+      v + l * 1.15,
+      u - 0.4 + b,
+      v + l * 0.9,
+    ]);
+  }
+}
+/* la couleur que l'air de cette heure donne à la roche ; n : de combien il fait nuit */
+export const tonDeLaRoche = (h, n) => c => melange(c, h.relief, 0.2 + n * 0.35);
+export function montagne(oe, h, n, t, niveau) {
+  const { x, z } = ROCHE,
+    ton = tonDeLaRoche(h, n);
+  placer(oe.X(x, z), oe.Y(0, z), oe.S(z), 0, () => {
+    roche(ton);
+    algues(ton, t);
     /* des filets d'eau tombent des corniches, tant qu'il en reste */
     for (let i = 0; i < 16; i++) {
       const u = -26 + hasard(i, 11) * 50,
@@ -192,8 +188,8 @@ TABLEAUX.push({
       rond('#c3d2da', lx + u, ly + v, r, r * 0.9, la * 0.8);
     nuages(h, oe.hz, t, 0.7);
     const bateaux = [
+      [EPAVE.x, EPAVE.z - 0.1, EPAVE.taille, EPAVE.couche],
       [-62, 190, 1.5, 0.5],
-      [74, 170, 1.4, -0.42],
       [-150, 330, 1.6, 0.46],
       [150, 380, 1.5, -0.5],
       [-20, 520, 1.7, 0.4],

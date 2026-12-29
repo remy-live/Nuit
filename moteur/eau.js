@@ -7,7 +7,7 @@
    lumière  : une marée. Elle abaisse le « poids » de l'eau près d'elle ; l'eau s'y bombe, puis s'immobilise en équilibre
    gouttes  : gerbes et chutes sont des paquets d'eau en vol, qui rendent leur volume en retombant */
 function Eau(m, sc, lire) {
-  const { LW, LH, dist } = m,
+  const { LW, LH, HT, dist } = m,
     DX = 3,
     X0 = -21,
     NC = Math.ceil((LW + 42) / DX),
@@ -33,7 +33,7 @@ function Eau(m, sc, lire) {
   for (let c = 0; c < NC; c++) {
     PREM[c] = sol.length;
     const x = cl(xc(c), -19, LW + 19);
-    let y = -110,
+    let y = HT + 10,
       libre = dist(x, y) > 0,
       haut = -1e4;
     for (; y < LH + 24; y += 1.5) {
@@ -144,7 +144,7 @@ function Eau(m, sc, lire) {
         V[k] = (sol[k] - y0) * DX;
     }
   let mouille = V.some(v => v > 0),
-    HAUT = -200;
+    HAUT = HT - 80;
   for (let k = 0; k < N; k++) Y[k] = YA[k] = YL[k] = surface(k);
   /* la case où se trouve un point, ou celle sur laquelle il tomberait */
   const caseEn = (x, y) => {
@@ -618,7 +618,7 @@ function Eau(m, sc, lire) {
             L.push(j);
           }
       }
-      let a = -130,
+      let a = HT - 10,
         b = LH + 24;
       for (let t = 0; t < 15; t++) {
         const y = (a + b) / 2;

@@ -1,5 +1,5 @@
 /* ═════════════ LA NUIT SANS MER ═════════════
-   Une seule page, une seule toile : le film, puis le phare, sans coupure. Le film est une fonction du temps ; le phare avance pas à pas, soixante fois par seconde.
+   Une seule page, une seule toile : le film, le phare, puis la descente, sans coupure. Le film est une fonction du temps ; les lieux où l'on joue avancent pas à pas, soixante fois par seconde.
    Ici, on ne fait que tenir l'horloge, écouter les touches et montrer l'image. */
 import { T, borne } from './film/dessin.js';
 import { Film, TABLEAUX } from './film/film.js';
@@ -12,7 +12,7 @@ import './film/tableaux/6-reflux.js';
 import './film/tableaux/7-yeux.js';
 import './film/tableaux/8-vitre.js';
 import { Phare } from './phare/niveau.js';
-import { SORTIE } from './phare/tableaux.js';
+import { Descente } from './descente/niveau.js';
 import { Son } from './son.js';
 
 Film.monter();
@@ -27,10 +27,12 @@ const $ = q => document.querySelector(q),
   AFFICHE = 8, // l'image qui attend, avant qu'on commence
   PASSAGE = 1.6, // le temps que met une scène à remplacer l'autre
   REGARD = 0.8; // et, dans le phare, un tableau à remplacer sa chambre
-let scene = 'affiche', // affiche, film, phare, fin
+let scene = 'affiche', // affiche, film, jeu, fin
   marche = false,
   t = AFFICHE,
-  N = null, // le phare, quand on y est
+  N = null, // le lieu où elle est, quand on joue
+  lieux = {}, // ceux où elle est déjà passée : elle les retrouve comme elle les a laissés
+  carte = false, // on regarde tout, de loin
   h = 0, // l'heure, qui ne s'arrête qu'en pause
   avant = 0,
   reste = 0,
@@ -44,7 +46,7 @@ const voile = { toile: document.createElement('canvas'), a: 0, duree: 1 };
 /* ── l'image ── */
 function peindre() {
   const g = toile.getContext('2d');
-  if (scene === 'phare' || scene === 'fin') peindrePhare(g);
+  if (N) peindreLeJeu(g);
   else Film.peindre(t, toile, W);
   if (voile.a > 0) {
     g.setTransform(1, 0, 0, 1, 0, 0);
@@ -53,10 +55,8 @@ function peindre() {
     g.globalAlpha = 1;
   }
 }
-/* une fois partie, on garde l'image de sa lumière sur la montagne */
-const LOIN = { dessine: () => SORTIE.dessine(8.2), t: 0 };
-function peindrePhare(g) {
-  const cine = N.fini ? LOIN : N.cine,
+function peindreLeJeu(g) {
+  const { cine } = N,
     k = toile.height / 200;
   G = g;
   g.globalAlpha = 1;
@@ -76,8 +76,10 @@ function peindrePhare(g) {
     g.fillRect(0, 0, W, 200);
     g.globalCompositeOperation = 'source-over';
   } else {
+    T.W = W;
     rendu.vw0 = W;
     rendu.vh0 = 200;
+    rendu.carte = carte || N.e.carte;
     rendu.dessine(N.m, N.P, { but: N.but, fige: !marche });
   }
 }
@@ -115,7 +117,7 @@ function tic(m) {
     peindre();
     montrer();
   }
-  if (N) Son.phare(N, h, marche);
+  if (N) Son.jeu(N, h, marche);
   else Son.film(t, marche && scene === 'film');
   requestAnimationFrame(tic);
 }
@@ -124,15 +126,26 @@ function avancer(dt) {
   if (scene === 'film') {
     t = Math.min(t + dt, Film.duree);
     if (t >= Film.duree) entrer();
-  } else if (scene === 'phare') {
-    for (reste += dt; reste >= 1 / 60 && scene === 'phare'; reste -= 1 / 60) {
-      const { cine } = N;
-      N.pas(I);
-      /* un gros plan coupe net ; un tableau se fond */
-      if (N.cine !== cine && (N.cine || cine).dessine) garderImage(REGARD);
-      if (N.fini) finir();
-    }
+  } else if (scene === 'jeu') {
+    for (reste += dt; reste >= 1 / 60 && scene === 'jeu'; reste -= 1 / 60) avancerDUnPas();
   }
+}
+
+function avancerDUnPas() {
+  const { cine } = N;
+  /* une direction, et on revient près d'elle */
+  if (carte && (I.l || I.r || I.u || I.d || I.a)) regarder(false);
+  N.pas(I);
+  /* un gros plan coupe net ; un tableau se fond */
+  if (N.cine !== cine && (N.cine || cine).dessine) garderImage(REGARD);
+  /* elle se réveille à son dernier endroit sûr */
+  if (N.reveil) {
+    garderImage(PASSAGE);
+    rendu.saut = 1;
+    N.reveil = 0;
+  }
+  if (N.passe) passerLaPorte(N.passe);
+  if (N.fini) finir();
 }
 
 /* ── passer d'une scène à l'autre ── */
@@ -155,15 +168,37 @@ function film(s = 0) {
   scene = 'film';
   t = borne(s, 0, Film.duree);
 }
-/* Doriane quitte la vitre, et c'est à toi */
-function entrer() {
+/* Doriane quitte la vitre, et c'est à toi. dehors : commencer à la porte du phare */
+function entrer(dehors) {
   garderImage();
-  N = Phare();
+  lieux = { phare: Phare() };
+  N = lieux.phare;
+  if (dehors === true) {
+    Object.assign(N.P, { cire: 1 });
+    Object.assign(N.e, { grillee: 1, ouverte: 1, vu: 1, boite: 1 });
+    N = lieux.descente = Descente({ phare: N });
+  }
+  carte = false;
   rendu.saut = 1;
   reste = 0;
   lacherTout();
-  scene = 'phare';
+  scene = 'jeu';
   partir();
+}
+/* d'un lieu à l'autre : la vue ne bouge pas, une image se fond dans l'autre */
+function passerLaPorte(vers) {
+  const { feu } = N.m.lampe,
+    { phare } = lieux;
+  garderImage(PASSAGE);
+  N.passe = null;
+  N = lieux[vers] ??= Descente({ phare, feu });
+  N.arrive(feu);
+  montrer();
+}
+function regarder(tout) {
+  carte = tout;
+  page.dataset.vue = tout ? 'loin' : 'pres';
+  $('#loin').setAttribute('aria-pressed', tout);
 }
 function finir() {
   garderImage();
@@ -172,7 +207,7 @@ function finir() {
 }
 function basculer() {
   if (scene === 'affiche') film();
-  else if (scene === 'fin') entrer();
+  else if (scene === 'fin') entrer(!!lieux.descente);
   else if (marche) {
     marche = false;
     lacherTout();
@@ -190,17 +225,17 @@ const passer = () => {
 
 /* ── la barre ── */
 const heureDe = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`,
-  CHAPITRES = [...TABLEAUX.map(p => p.nom), 'Le phare'];
+  CHAPITRES = [...TABLEAUX.map(p => p.nom), 'Le phare', 'La descente'];
 function montrer() {
-  const dansLePhare = !!N,
+  const joue = !!N,
     { fond, dessus, part } = Film.a(t),
-    i = dansLePhare ? TABLEAUX.length : dessus && part > 0.5 ? dessus.i : fond.i;
+    i = joue ? TABLEAUX.length + (N === lieux.descente ? 1 : 0) : dessus && part > 0.5 ? dessus.i : fond.i;
   Object.assign(page.dataset, { scene, etat: marche ? 'marche' : 'pause' });
-  piste.style.setProperty('--ou', (dansLePhare ? 100 : (t / Film.duree) * 100) + '%');
-  piste.setAttribute('aria-valuenow', Math.round(dansLePhare ? Film.duree : t));
+  piste.style.setProperty('--ou', (joue ? 100 : (t / Film.duree) * 100) + '%');
+  piste.setAttribute('aria-valuenow', Math.round(joue ? Film.duree : t));
   piste.setAttribute('aria-valuetext', CHAPITRES[i]);
   $('#nom').textContent = `${i + 1}. ${CHAPITRES[i]}`;
-  $('#temps').textContent = dansLePhare ? '' : `${heureDe(t)} / ${heureDe(Film.duree)}`;
+  $('#temps').textContent = joue ? '' : `${heureDe(t)} / ${heureDe(Film.duree)}`;
 }
 /* la barre s'en va quand on regarde, ou quand on joue */
 function reveiller() {
@@ -263,8 +298,10 @@ addEventListener('keydown', e => {
   const k = e.key.toLowerCase(),
     bouton = e.target.closest?.('button');
   if (k === 'm') couper();
+  else if (k === 'c' && scene === 'jeu') e.repeat || regarder(!carte);
+  else if (k === '0') entrer(true);
   else if (k === 'f') plein();
-  else if (k === 'p' || (k === 'escape' && scene === 'phare')) e.repeat || basculer();
+  else if (k === 'p' || (k === 'escape' && scene === 'jeu')) e.repeat || basculer();
   else if (/^[1-9]$/.test(k)) {
     const i = k - 1;
     if (i === TABLEAUX.length) entrer();
@@ -272,7 +309,7 @@ addEventListener('keydown', e => {
       film(TABLEAUX[i].debut + (TABLEAUX[i - 1]?.fondu || 0));
       partir();
     }
-  } else if (scene === 'phare' && marche && TOUCHES[k]) {
+  } else if (scene === 'jeu' && marche && TOUCHES[k]) {
     if (N.cine && TOUCHES[k] === 'a') e.repeat || passer();
     else e.repeat || presse(TOUCHES[k], 1);
   } else if (bouton && (k === 'enter' || k === ' ')) return;
@@ -328,17 +365,19 @@ addEventListener('blur', lacherTout);
 }
 
 /* ── les boutons ── */
-toile.addEventListener('click', () => (scene === 'phare' && marche ? N.cine && passer() : basculer()));
+toile.addEventListener('click', () => (scene === 'jeu' && marche ? N.cine && passer() : basculer()));
 $('#jouer').addEventListener('click', basculer);
 $('#commencer').addEventListener('click', basculer);
 for (const b of document.querySelectorAll('[data-va]'))
   b.addEventListener('click', () => {
     b.blur();
     if (b.dataset.va === 'phare') return entrer();
+    if (b.dataset.va === 'descente') return entrer(true);
     film();
     partir();
   });
 $('#son').addEventListener('click', couper);
+$('#loin').addEventListener('click', () => regarder(!carte));
 $('#plein').addEventListener('click', plein);
 addEventListener('pointermove', e => e.target.closest?.('#pad') || reveiller());
 addEventListener('pointerdown', e => e.target.closest?.('#pad') || reveiller());
@@ -349,10 +388,10 @@ addEventListener('click', e => e.detail && e.target.closest?.('button')?.blur())
 
 /* une nouvelle version de la page reprend où l'on en était */
 const memoire = window.claude?.hot;
-memoire?.snapshot?.(() => ({ scene, t }));
+memoire?.snapshot?.(() => ({ scene, t, dehors: N === lieux.descente }));
 const reprendre = d => {
   if (d?.scene === 'film') film(d.t);
-  else if (d?.scene === 'phare') {
+  else if (d?.scene === 'jeu') {
     entrer();
     basculer();
   }
@@ -378,6 +417,9 @@ window.NUIT = {
   film,
   entrer,
   passer,
+  regarder,
+  lieux: () => lieux,
+  pas: avancerDUnPas,
   voile,
   rendu,
   basculer,

@@ -189,6 +189,9 @@ function Appuis(D) {
       if (Math.abs(P.x - e.x) < 13 && (haut ? P.y > e.y0 + 3 && P.y < e.y1 + 7 : Math.abs(P.y - e.y0) < 4)) return e;
     return null;
   };
+  /* celle que ses mains levées touchent, même si ses pieds sont encore dessous */
+  const echelleEnMain = () =>
+    (m.sc.echelles || []).find(e => Math.abs(P.x - e.x) < 13 && P.y - 31 > e.y0 && P.y - 31 < e.y1 + 10) ?? null;
   const barreIci = () => {
     const h = P.y - 32;
     const h0 = P.hm ?? h;
@@ -199,5 +202,5 @@ function Appuis(D) {
 
   P.point = point;
   Object.assign(D, { dessusDe, sousPied, plafond, rebord, coin, prise, lieu, aPic, solDessous, point, charger, tendue, filSous });
-  Object.assign(D, { vientDeLacher, oublierCorde, echelleIci, barreIci });
+  Object.assign(D, { vientDeLacher, oublierCorde, echelleIci, echelleEnMain, barreIci });
 }

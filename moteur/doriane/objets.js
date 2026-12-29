@@ -36,9 +36,9 @@ function Objets(D) {
     return [P.x, P.y - 17];
   };
 
-  /* ── un geste ── il dure d secondes, et son effet arrive au bon moment ── */
+  /* ── un geste ── il dure d secondes, et son effet arrive au bon moment. Commencé accroupie, il se finit accroupie ── */
   D.geste = (nom, d, quand, cible, fait) => {
-    P.geste = { nom, d, quand, cible, fait, t: 0, outil: P.porte?.manche ? P.porte : null };
+    P.geste = { nom, d, quand, cible, fait, t: 0, bas: P.bas, outil: P.porte?.manche ? P.porte : null };
   };
   D.avancerGeste = dt => {
     const g = P.geste;

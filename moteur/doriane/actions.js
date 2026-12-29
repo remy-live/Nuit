@@ -230,9 +230,11 @@ function Actions(D) {
       },
     };
   };
+  /* là où tout dépend de la lanterne, elle ne la pose pas */
   const poserLampe = () =>
     P.lampe &&
-    P.sol && {
+    P.sol &&
+    !m.sc.gardeLampe && {
       nom: 'poser la lanterne',
       x: P.x + P.f * 10,
       y: P.y - 4,

@@ -125,7 +125,7 @@ function Oriane(m, x, y) {
   /* elle ne sort pas du monde, et n'est jamais dans la roche */
   function garder() {
     if (P.mode === 'molle') return;
-    if (P.y > 240) {
+    if (P.y > m.LH + 40) {
       D.quitter();
       P.airT = 0;
       P.vmax = 0;

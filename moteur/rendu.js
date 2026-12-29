@@ -1641,7 +1641,7 @@ function Rendu(cv) {
     const { x, y, r: R, n } = w;
     if (!VU(x, R + 20)) return;
     let sol = y + R;
-    while (sol < 240 && m.dist(x, sol) > 0) sol += 2;
+    while (sol < m.LH + 40 && m.dist(x, sol) > 0) sol += 2;
     for (const s of [-1, 1]) {
       limb(T0.bois3, x + s * R * 0.75, sol, 2.4, x, y, 2);
       limb(T0.bois, x + s * R * 0.75 - 0.6, sol, 0.8, x - 0.5, y, 0.7);
@@ -1992,9 +1992,10 @@ function Rendu(cv) {
     verres();
     const L = (nappes = m.contours(r.cx, r.cx + r.vw));
     eau(L);
-    for (const t of m.torches) if (VU(t.x)) torche(t);
+    for (const t of m.torches) if (VU(t.x)) t.dessin ? t.dessin(g, t) : torche(t);
     for (const b of m.corps) if (!b.lampe && !b.bete && b !== P.porte) objet(b);
-    if (!decor) roches();
+    if (decor) decor.roches?.(g, r, m, P);
+    else roches();
     reserves();
     for (const c of m.cordes) corde(c);
     for (const e of m.ennemis || []) e.dessine();
@@ -2004,7 +2005,10 @@ function Rendu(cv) {
     else if (!l.tenue) lanterne();
     const elle = () => {
       RONDE = 1;
+      /* un niveau peut dire de quelle lumière elle est éclairée, là où elle est */
+      TEINTE = decor?.teinte?.(P.x, P.y - 22) ?? null;
       dessineOriane(P, m);
+      TEINTE = null;
       RONDE = 0;
       /* ses doigts se referment sur ce qu'elle tient */
       const poing = () => {

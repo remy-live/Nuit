@@ -1,0 +1,63 @@
+/* ═════════════ UN LIEU DU MONDE ═════════════
+   Tous les lieux tournent de la même façon : un monde, Doriane dedans, ce qui s'y passe tout seul, et parfois un tableau ou un gros plan qui interrompt.
+   vivre(dt)  : ce que le lieu fait à chaque pas           · occupe() : vrai quand elle ne répond plus aux touches
+   montrer(q) : un tableau (dessine) ou un gros plan (main) · passe    : le nom du lieu où elle s'en va */
+const RIEN = { l: 0, r: 0, u: 0, d: 0, a: 0, up: 0, ap: 0 };
+export function lieu(sc, x, y) {
+  const m = Monde(sc),
+    P = Oriane(m, x, y);
+  m.crabe = m.mouette = null;
+  Object.assign(P, { cire: 0, sac: 0 });
+  const N = {
+    m,
+    P,
+    cine: null,
+    fini: 0,
+    passe: null,
+    reveil: 0, // elle vient de se réveiller à son dernier endroit sûr
+    bruits: [],
+    vivre: () => {},
+    occupe: () => 0,
+    montrer(quoi, fin) {
+      N.cine = { ...quoi, t: 0, fin };
+    },
+    /* la lanterne, dans sa main ou là où elle l'a laissée */
+    lanterne(feu) {
+      Object.assign(m.lampe, { feu, air: feu, lum: feu });
+    },
+    pas(I) {
+      if (N.fini) return;
+      if (N.cine) return tourner();
+      for (const c of m.cordes) c.charge.fill(0);
+      m.poids.length = 0;
+      const J = N.occupe() ? { ...RIEN } : I,
+        morte = P.mort;
+      N.but = P.contexte(J);
+      P.pas(J);
+      m.pas();
+      P.apres();
+      if (morte && !P.mort) N.reveil = 1;
+      N.vivre(1 / 60);
+      I.up = I.ap = 0;
+      N.bruits.push(...m.sons.map(b => [b].flat()));
+      m.sons.length = 0;
+    },
+    /* laisser les choses se poser avant qu'on regarde */
+    poser(n = 40) {
+      for (let i = 0; i < n; i++) N.pas({ ...RIEN });
+      N.bruits.length = 0;
+    },
+  };
+  function tourner() {
+    const t0 = N.cine.t;
+    N.cine.t += 1 / 60;
+    for (const [q, ...b] of N.cine.bruits || []) if (q >= t0 && q < N.cine.t) N.bruits.push(b);
+    if (N.cine.t < N.cine.duree) return;
+    const { fin } = N.cine;
+    N.cine = null;
+    fin?.();
+  }
+  return N;
+}
+/* un gros plan d'une main : son geste, joué de l'instant de à l'instant a */
+export const mur = (x0, y0, x1, y1) => [x0, y0, x1, y0, x1, y1, x0, y1];

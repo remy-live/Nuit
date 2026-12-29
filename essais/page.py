@@ -19,6 +19,7 @@ with sync_playwright() as p:
     g.evaluate("()=>{NUIT.film(NUIT.Film.duree-1)}");g.wait_for_timeout(5000);print('le film finit',g.evaluate(E))
     g.evaluate("()=>{NUIT.N.fini=1}");g.wait_for_timeout(600);print('fin',g.evaluate(E));g.screenshot(path='/tmp/s_fin.png')
     g.click('#fin [data-va=phare]');g.wait_for_timeout(500);print('rejouer',g.evaluate(E))
+    g.keyboard.press('0');g.wait_for_timeout(1500);print('la descente',g.evaluate(E));g.keyboard.press('c');g.wait_for_timeout(3500);g.screenshot(path='/tmp/s_carte.png');g.keyboard.down('ArrowRight');g.wait_for_timeout(1200);g.keyboard.up('ArrowRight');print('revenue',g.evaluate(E),g.evaluate('document.documentElement.dataset.vue'))
     for nom,v in [('telephone',{'width':844,'height':390}),('debout',{'width':390,'height':844})]:
         g=neuf(viewport=v,has_touch=True,is_mobile=True,device_scale_factor=3)
         g.screenshot(path=f'/tmp/s_{nom}0.png');g.tap('#affiche [data-va=phare]');g.wait_for_timeout(4500);print(nom,g.evaluate(E))

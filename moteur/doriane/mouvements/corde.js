@@ -78,6 +78,15 @@ MOUVEMENTS.corde = D => {
           return;
         }
       }
+      /* en haut de la corde, une échelle continue : ses mains passent de l'une à l'autre */
+      if (v > 0 && q.k < 1.5) {
+        const e = D.echelleEnMain();
+        if (e) {
+          D.quitter();
+          D.monterEchelle(e);
+          return;
+        }
+      }
       /* une direction tenue, et « haut » : elle saute de la corde. Sans direction, elle monte. */
       if (d && I.up) {
         const [, , vx, vy] = D.point(c, q.k);

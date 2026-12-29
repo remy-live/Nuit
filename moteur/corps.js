@@ -68,8 +68,8 @@ function limb(c, x, y, w, u, v, z) {
     v + a * z,
   ]);
 }
-/* sa tête est celle des gros plans (tete.js). Dans le jeu, on la voit de trois quarts : on reconnaît son visage. */
-const TROIS_QUARTS = 0.8;
+/* sa tête est celle des gros plans (tete.js). Dans le jeu, elle regarde où elle va, un rien tournée vers nous : on reconnaît son visage. */
+const TROIS_QUARTS = 1.1;
 /* son pantalon de toile bleue : la jambe, et le pli qui prend la lumière */
 const TOILE = ['#2a3860', '#43588e'];
 /* la natte : deux brins qui passent l'un sur l'autre, chacun son tour, le long d'un chemin ; de la largeur e0 à la largeur e1, en n tours.

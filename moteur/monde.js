@@ -1,5 +1,6 @@
 /* ═════════════ LE MONDE ═════════════
    Un seul moteur pour tous les tableaux. 10 pixels = 1 mètre. La densité 1 est celle de l'eau.
+   sc.L, sc.haut, sc.bas : jusqu'où va le tableau, à droite, en haut et en bas
    roches   : des polygones, et la distance signée à leur bord
    eau      : voir eau.js
    objets   : Planck (Box2D)
@@ -21,11 +22,13 @@ const MATIERE = {
 const DENS = { bois: 0.42, pierre: 2.2, fer: 3.4, liege: 0.18 };
 function Monde(sc) {
   const LW = sc.L || 320,
-    LH = 200,
+    LH = sc.bas ?? 200,
+    HT = sc.haut ?? -120,
     m = {
       sc,
       LW,
       LH,
+      HT,
       t: 0,
       corps: [],
       cordes: [],
@@ -39,6 +42,7 @@ function Monde(sc) {
       poulies: sc.poulies || [],
       rais: [],
       aimants: [],
+      appels: [], // ce qu'un niveau ajoute : [x, y, force], l'eau s'y dresse
       posees: [],
       usages: [],
       vent: 0,
@@ -49,14 +53,16 @@ function Monde(sc) {
     };
   /* ── roches ── */
   const OX = -24,
-    OY = -120,
+    OY = HT,
     SW = LW + 48,
     SH = LH + OY * -1 + 60,
     LOIN = 26,
     sdf = new Float32Array(SW * SH).fill(LOIN),
     dans = new Uint8Array(SW * SH);
   for (const p of sc.rocs) {
-    for (let j = 0; j < SH; j++) {
+    const ys = p.filter((_, i) => i % 2),
+      j1 = Math.min(SH - 1, Math.ceil(Math.max(...ys) - OY));
+    for (let j = Math.max(0, Math.floor(Math.min(...ys) - OY)); j <= j1; j++) {
       const y = j + OY + 0.001,
         X = [];
       for (let a = 0, b = p.length - 2; a < p.length; b = a, a += 2) {
@@ -105,8 +111,9 @@ function Monde(sc) {
       l = Math.hypot(gx, gy) || 1;
     return [gx / l, gy / l];
   });
+  /* une zone : [x0, x1, matière, y0, y1] ; sans y0 ni y1, elle va du haut en bas */
   m.matiere = (x, y) => {
-    for (const z of sc.zones || []) if (x >= z[0] && x <= z[1]) return z[2];
+    for (const [x0, x1, quoi, y0 = -1e4, y1 = 1e4] of sc.zones || []) if (x >= x0 && x <= x1 && y >= y0 && y <= y1) return quoi;
     return 'roc';
   };
   /* ── objets ── */
@@ -904,6 +911,7 @@ function Monde(sc) {
     l.sur = sous?.b || null;
     const r0 = l.feu ? (l.tenue ? 21 : 16) * (0.5 + 0.5 * l.air) : 0;
     lumiere.refleter(l);
+    m.appels.forEach(([x, y, f], i) => m.aimants.push([x, y, f, -2 - i]));
     m.lumieres = [
       ...(l.feu
         ? [

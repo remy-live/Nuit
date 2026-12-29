@@ -1,10 +1,11 @@
 /* ═════════════ LE SON ═════════════
    Tout est fabriqué ici : la mer et le vent sont du souffle filtré, la musique des accords très lents dans un grand écho.
-   Comme l'image, le film se lit à partir de son temps : FILM dit, tableau par tableau, combien on entend de chaque chose et ce qui sonne. Le phare, lui, se lit à partir de ce qui s'y passe. */
+   Comme l'image, le film se lit à partir de son temps : FILM dit, tableau par tableau, combien on entend de chaque chose et ce qui sonne. Le phare et la descente, eux, se lisent à partir de ce qui s'y passe : PARTITIONS dit quel accord pour quel moment (le premier qui convient), et combien on entend de chaque chose. */
 import { borne, cloche, doux } from './film/dessin.js';
 import { TABLEAUX } from './film/film.js';
 import { CASSE } from './film/tableaux/4-lampe.js';
-import { ETAGES, PORTE, enJeu } from './phare/decor.js';
+import { PORTE } from './monde/plan.js';
+import { enJeu } from './phare/decor.js';
 
 const la = n => 440 * Math.pow(2, (n - 69) / 12);
 
@@ -139,8 +140,8 @@ export const niveauxDuFilm = t => {
 };
 
 /* ── LE PHARE ── un accord par moment de l'histoire ; le feu s'entend de près, le vent en haut */
-const MOMENTS = [
-  [N => N.cine?.cle === 'sortie' || N.fini, [38, 50, 57, 65, 69]],
+const DANS_LE_PHARE = [
+  [N => N.sort, [38, 50, 57, 65, 69]],
   [N => N.P.cire, [36, 48, 55, 62, 64]],
   [N => N.cine?.cle === 'galerie', [34, 41, 53, 57, 64]],
   [N => N.e.vu, [34, 46, 53, 60, 65]],
@@ -152,7 +153,7 @@ const MOMENTS = [
 const POELE = [enJeu(296, 0)[0], enJeu(0, 154)[1]];
 const niveauxDuPhare = N => {
   const { P, e, m, cine } = N,
-    haut = P.y < 20 ? 1 : 0,
+    haut = borne((60 - P.y) / 400, 0, 1),
     pres = P.y > 110 ? borne(1.15 - Math.hypot(P.x - POELE[0], P.y - POELE[1]) / 150, 0.12, 1) : 0,
     dehors = cine?.dessine ? 1 : 0;
   return {
@@ -170,6 +171,37 @@ const niveauxDuPhare = N => {
     nappe: 0.9,
   };
 };
+
+/* la descente : plus elle descend, plus l'accord est grave et ouvert. Le premier accord majeur du jeu attend la vague. */
+const EN_DESCENDANT = [
+  [N => N.e.vague > 6.5 || N.fini, [38, 50, 57, 62, 66, 69]],
+  [N => N.e.vague, [43, 50, 55, 59, 62, 66]],
+  [N => N.P.y > 1960, [36, 48, 55, 60, 64]],
+  [N => N.P.x > 1130, [41, 53, 57, 60, 64]],
+  [N => N.P.y > 1200, [34, 46, 53, 58, 62]],
+  [N => N.P.x < 700 && N.P.y > 640 && Math.hypot(N.P.vx, N.P.vy) > 130, [45, 57, 60, 64, 71]],
+  [N => N.P.y > 700, [40, 47, 55, 59, 62]],
+  [N => N.P.y > 590 && N.P.x < 600, [38, 45, 53, 56]],
+  [N => N.P.y > 300, [36, 43, 55, 58, 62]],
+  [() => true, [38, 50, 57, 60, 65]],
+];
+const niveauxDeLaDescente = N => {
+  const { P, e } = N,
+    grotte = P.x < 570 && P.y > 560 && P.y < 860 ? 1 : 0,
+    vite = borne((Math.hypot(P.vx, P.vy) - 80) / 300, 0, 1),
+    fond = borne((P.y - 1500) / 700, 0, 1),
+    rive = borne((P.x - 1480) / 220, 0, 1) * fond,
+    vague = borne(e.vague / 6, 0, 1);
+  return {
+    mer: 0.1 * rive + 0.55 * vague,
+    creux: 0.12 + 0.3 * grotte + 0.3 * vague,
+    vent: grotte ? 0.06 + 0.3 * vite : (0.3 - 0.2 * fond) * (1 - 0.6 * vague) + 0.5 * vite,
+    lampe: 0,
+    feu: 0.05 * P.lampe * N.m.lampe.feu,
+    nappe: 0.95,
+  };
+};
+const PARTITIONS = { 'Le phare': [DANS_LE_PHARE, niveauxDuPhare], 'La descente': [EN_DESCENDANT, niveauxDeLaDescente] };
 
 export const Son = (() => {
   let ac = null,
@@ -382,6 +414,24 @@ export const Son = (() => {
     },
     casse: casser,
     feu: () => claquer(1800, 0.4, 0.16),
+    plouf() {
+      claquer(900, 0.5, 0.22, 'lowpass', 0.5);
+      claquer(2600, 0.35, 0.07);
+      glisser('sine', 180, 60, 0.22, 0.12);
+    },
+    noue: () => claquer(1500, 0.14, 0.06),
+    coupe: () => claquer(2600, 0.08, 0.12),
+    /* la mer répond : un souffle très long, qui monte */
+    vague() {
+      glisser('sine', 55, 82, 6, 0.16, 0.9);
+      for (const [n, r] of [
+        [69, 1],
+        [74, 3.2],
+        [78, 5.6],
+        [81, 8],
+      ])
+        sonner(n, 0.3, 5, r);
+    },
     eteint: () => claquer(5000, 0.4, 0.1, 'highpass'),
     clac: () => glisser('square', 900, 500, 0.03, 0.035),
     /* la fusée est à plus d'un kilomètre : on la voit d'abord, le coup n'arrive que quatre secondes après, sourd */
@@ -425,13 +475,14 @@ export const Son = (() => {
     }
     dernier = t;
   }
-  /* le phare, à chaque image. N : le niveau ; h : l'heure qu'il est */
-  function phare(N, h, marche) {
+  /* le jeu, à chaque image. N : le lieu où elle est ; h : l'heure qu'il est */
+  function jeu(N, h, marche) {
     if (!ac) return;
     dernier = -1;
-    regler(niveauxDuPhare(N), h, marche);
+    const [moments, niveaux] = PARTITIONS[N.m.sc.nom];
+    regler(niveaux(N), h, marche);
     if (marche) {
-      const L = MOMENTS.find(q => q[0](N))[1];
+      const L = moments.find(q => q[0](N))[1];
       /* chaque moment nouveau commence par une note seule */
       if (accord && accord !== L) sonner(L.at(-1) + 12, 0.35);
       jouerAccord(L);
@@ -442,7 +493,7 @@ export const Son = (() => {
   return {
     demarrer,
     film,
-    phare,
+    jeu,
     get muet() {
       return muet;
     },

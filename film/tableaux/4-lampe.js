@@ -17,7 +17,10 @@ export const filament = t => {
   return borne(1 - p * (0.35 + 0.55 * Math.max(0, n)) + 0.9 * Math.exp(-(((t - CASSE + 0.12) / 0.07) ** 2)), 0.05, 1.7);
 };
 
-export function optique(X, Y, s, t, l) {
+/* comment on la regarde. fuite : la perspective ; oeil : la hauteur de l'œil ; penche : ce que l'appareil est baissé. Dans le film, on est tout près et dessous ; dans le jeu, on est loin et à hauteur de visage, comme pour le reste de la pièce. */
+const DESSOUS = { fuite: 0.0035, oeil: 0, penche: 0.1 };
+export const DE_LOIN = { fuite: 0.0007, oeil: 26, penche: 0 };
+export function optique(X, Y, s, t, l, { fuite, oeil: yeux, penche } = DESSOUS) {
   const N = 8,
     R = 40,
     H = 62,
@@ -28,8 +31,8 @@ export function optique(X, Y, s, t, l) {
   const P = (a, u, v) => {
     const x = Math.cos(a) * R - Math.sin(a) * u,
       z = Math.sin(a) * R + Math.cos(a) * u,
-      p = 1 + z * 0.0035;
-    return [X + x * s * p, Y + (v * p - z * 0.1) * s];
+      p = 1 + z * fuite;
+    return [X + x * s * p, Y + (yeux + (v - yeux) * p - z * penche) * s];
   };
   const panneau = (a, devant) => {
     const face = Math.sin(a), // 1 : il nous regarde
@@ -92,7 +95,7 @@ export function optique(X, Y, s, t, l) {
       const a = (k / n) * TAU,
         x = Math.cos(a) * (R + 3) * 1.03,
         z = Math.sin(a) * (R + 3);
-      p.push([X + x * s * (1 + z * 0.0035), Y + (v * (1 + z * 0.0035) - z * 0.1) * s]);
+      p.push([X + x * s * (1 + z * fuite), Y + (yeux + (v - yeux) * (1 + z * fuite) - z * penche) * s]);
     }
     for (let k = 0; k < n; k++) {
       const [a, b] = [p[k], p[k + 1]];

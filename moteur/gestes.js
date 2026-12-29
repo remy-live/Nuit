@@ -75,8 +75,8 @@ const LANCERS = {
     ],
   },
 };
-/* où un objet tient dans la main, et comment elle le porte en marchant */
-const poids3 = b => (b.masse > 1 || (!b.rond && b.w >= 11) ? 'lourd' : Math.max(b.w, b.h) >= 8 ? 'moyen' : 'leger');
+/* où un objet tient dans la main, et comment elle le porte en marchant. Ce qui a un manche se tient toujours d'une main. */
+const poids3 = b => (b.masse > 1 || (!b.rond && !b.manche && b.w >= 11) ? 'lourd' : Math.max(b.w, b.h) >= 8 ? 'moyen' : 'leger');
 const PORTER = { leger: { u: [8, -29], w: null }, moyen: { u: [6, -27.5], w: null }, lourd: { u: [17, -27], w: [6, -25] } };
 /* ── se hisser ── ici tout est repéré par le coin du rebord : x vers le dessus, y vers le haut négatif. H : la hauteur à monter, depuis ses pieds. */
 function clesHisse(H, depuis) {

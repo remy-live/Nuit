@@ -6,7 +6,7 @@ SC=sys.argv[1].split();col=int(sys.argv[3]) if len(sys.argv)>3 else 4
 with sync_playwright() as p:
     b=p.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']);g=b.new_page(viewport={'width':1280,'height':752});er=[];g.on('pageerror',lambda e:er.append(str(e)[:300]));g.add_init_script("window.requestAnimationFrame=()=>0")
     g.goto('http://localhost:8123/index.html');g.wait_for_timeout(400)
-    g.evaluate("()=>{NUIT.entrer();NUIT.voile.a=0;window.J=(k,s)=>{for(const q of k)NUIT.presse(q,1);for(let i=0;i<Math.round(s*60);i++)NUIT.N.pas(NUIT.I);for(const q of k)NUIT.presse(q,0)}}")
+    g.evaluate("()=>{NUIT.entrer();NUIT.voile.a=0;window.J=(k,s)=>{for(const q of k)NUIT.presse(q,1);for(let i=0;i<Math.round(s*60);i++)NUIT.pas();for(const q of k)NUIT.presse(q,0)}}")
     I=[]
     for s in SC:
         if s[0]=='!':

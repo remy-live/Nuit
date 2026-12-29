@@ -1,7 +1,7 @@
 /* ═════════════ LE PHARE, EN COUPE ═════════════
-   Trois étages l'un sur l'autre, dans le repère du jeu (10 pixels = 1 mètre) : sa chambre, la même que dans le film, dessinée deux fois plus petit ; l'entrée ; la lanterne.
+   De bas en haut : sa chambre, la même que dans le film, dessinée deux fois plus petit ; l'entrée ; la cage, trois échelles et deux paliers ; la lanterne. Les murs sont ceux du plan (monde/plan.js) : le phare a la même taille du dedans et du dehors.
    Tout est peint en plein jour. La nuit vient après, d'un seul coup : une carte de lumière qu'on multiplie. Une flamme ne pose donc pas un voile, elle rend aux choses leur couleur. */
-import { HEURES, ciel, etoiles } from '../film/ciel.js';
+import { HEURES } from '../film/ciel.js';
 import { HUBLOT, chambre } from '../film/chambre.js';
 import {
   T,
@@ -21,23 +21,45 @@ import {
   trait,
 } from '../film/dessin.js';
 import { anneau, echelle } from '../film/objets.js';
-import { optique } from '../film/tableaux/4-lampe.js';
+import { DE_LOIN, optique } from '../film/tableaux/4-lampe.js';
+import { carteDeLaLanterne, devantElle, horizon } from '../monde/paysage.js';
+import { K, PHARE, PORTE, X0, Y0, demiPhare } from '../monde/plan.js';
+import { creux, montagneDePres } from '../monde/roche.js';
+import { viser } from '../monde/vue.js';
 
 /* où sont les choses. Un étage : ses murs, son plafond, son sol */
 export const CHAMBRE = { x: 40, y: 115, s: 0.5 }; // du repère du film à celui du jeu
 export const enJeu = (x, y) => [CHAMBRE.x + x * CHAMBRE.s, CHAMBRE.y + y * CHAMBRE.s];
+const SOL = Y0 + PHARE.tour[2] * K, // le plancher de la lanterne
+  PALIERS = [14, -134, -282, SOL],
+  mur = y => demiPhare((y - Y0) / K) * K; // la demi-largeur du phare, dehors
+const cage = i => {
+  const [y1, y0] = PALIERS.slice(i, i + 2),
+    [B, A] = [mur(y1) - 23, mur(y0 + 10) - 23];
+  return { nom: 'cage', x0: X0 - B, x1: X0 + B, y0, y1, nuit: '#5d71a8', haut: [X0 - A, X0 + A] };
+};
 export const ETAGES = [
   { nom: 'chambre', x0: 10, x1: 235, y0: 104, y1: 200, nuit: '#667ab0' },
   { nom: 'entree', x0: 38, x1: 205, y0: 14, y1: 104, nuit: '#55699f' },
-  { nom: 'lanterne', x0: 22, x1: 228, y0: -90, y1: 14, nuit: '#7f92c4' },
+  cage(0),
+  cage(1),
+  cage(2),
+  { nom: 'lanterne', x0: 22, x1: 224, y0: SOL - 104, y1: SOL, nuit: '#7f92c4' },
 ];
+export const [CHA, ENT, , , , LAN] = ETAGES;
 export const ECHELLES = [
   { x: enJeu(43.5, 0)[0], y0: 104, y1: 200, s: 1, face: 1 },
   { x: 180, y0: 14, y1: 104, s: -1, face: 1 },
+  { x: 152, y0: PALIERS[1], y1: PALIERS[0], s: -1, face: 1 },
+  { x: 90, y0: PALIERS[2], y1: PALIERS[1], s: 1, face: 1 },
+  { x: 160, y0: SOL, y1: PALIERS[2], s: 1, face: 1 },
 ];
-export const PORTE = { x: 118, y: 104, r: 14 };
-export const LAMPE = { x: 118, y: -36, s: 0.42 };
-export const MANETTE = { x: 86, y: -5 };
+/* la lanterne est dessinée autour de son plancher, à 14 ; DL la monte à sa place */
+const DL = SOL - 14,
+  LAMPE0 = { x: 118, y: -36, s: 0.42 },
+  MANETTE0 = { x: 86, y: -5 };
+export const LAMPE = { ...LAMPE0, y: LAMPE0.y + DL };
+export const MANETTE = { ...MANETTE0, y: MANETTE0.y + DL };
 const H = HEURES.nuit;
 
 /* un mur de pierres dans un rectangle, plus clair vers son milieu */
@@ -74,35 +96,10 @@ function pierres(x0, y0, x1, y1, [a, b, fonce], cle, h = 9.6) {
   });
 }
 
-/* la nuit dehors : le ciel, et le fond de la mer à nu jusqu'à l'horizon */
-function dehors(r, t) {
-  const q = r.vh / 200,
-    W0 = T.W;
-  T.W = r.vw / q;
-  placer(r.cx, r.cy, q, 0, () => {
-    const hz = 128;
-    ciel(H, hz, t);
-    etoiles(hz, t, 0.9);
-    const L = (y, a, f, c) => {
-      const p = [-10, 210];
-      for (let i = 0; i <= 14; i++) {
-        const x = -10 + (i / 14) * (T.W + 20);
-        p.push(x, y + Math.sin((x + r.cx * 0.4) * f + y) * a + Math.sin((x + r.cx * 0.4) * f * 2.7) * a * 0.4);
-      }
-      poly(c, [...p, T.W + 10, 210]);
-    };
-    L(hz - 1, 2.4, 0.019, melange(H.relief, H.loin, 0.55));
-    L(hz + 6, 2, 0.013, melange(H.relief, H.loin, 0.25));
-    L(hz + 18, 3, 0.017, melange(H.relief, H.creux, 0.15));
-    L(hz + 38, 4, 0.011, melange(H.relief, H.creux, 0.4));
-  });
-  T.W = W0;
-}
-
 /* ── l'entrée ── la porte de fer, ronde comme la vitre ; des cordages, une bouée ; et la caisse des ampoules, vide */
 const MUR = ['#4c6a72', '#3f5d68', '#132a36'];
-function entree(e, t) {
-  const [, { x0, x1, y1 }] = ETAGES;
+function entree(e, cadre, t) {
+  const { x0, x1, y1 } = ENT;
   pierres(x0, 24, x1, y1, MUR, 7);
   rect(MUR[2], ECHELLES[1].x - 9, 13, 18, 12);
   /* un lambris bas, le sol de planches */
@@ -133,7 +130,7 @@ function entree(e, t) {
   for (let i = 0; i <= 16; i++) baie.push(x - Math.cos((i / 16) * Math.PI) * r, y - Math.sin((i / 16) * Math.PI) * r);
   baie.push(x + r, y1);
   poly('#0a1722', baie);
-  if (ouvre > 0) dans(baie, () => dehors(e.r, t));
+  if (ouvre > 0) dans(baie, () => horizon(cadre, t));
   /* le battant tourne sur ses gonds : il s'amincit */
   const w = Math.max(0.12, Math.cos((ouvre * Math.PI) / 2));
   placer(x - r, 0, 1, 0, () => {
@@ -159,7 +156,7 @@ function entree(e, t) {
             x + Math.cos((i / 28) * TAU) * 3.4,
             y - 6.4 + Math.sin((i / 28) * TAU) * 3.4,
           ]).flat(),
-          () => dehors(e.r, t),
+          () => horizon(cadre, t),
         );
         anneau(a => melange('#6b4a24', '#e0ad58', Math.max(0, Math.sin(a - 2.3) * 0.5 + 0.5)), x, y - 6.4, 3.3, 4.5, 28);
         /* la roue */
@@ -241,8 +238,8 @@ function lanterneHaute(e, t) {
     F = '#2b2440',
     Fc = '#6d5a72';
   /* la coupole */
-  poly('#7a3c2a', [a - 5, -66, a + 22, -84, 118, -98, b - 22, -84, b + 5, -66]);
-  poly('#96503a', [a - 5, -66, a + 22, -84, 118, -98, 118, -66]);
+  poly('#7a3c2a', [a - 5, -66, a + 22, -110, 118, -137, b - 22, -110, b + 5, -66]);
+  poly('#96503a', [a - 5, -66, a + 22, -110, 118, -137, 118, -66]);
   rect('#3a2230', a - 6, -67, b - a + 12, 4);
   /* le mur bas, et les montants */
   for (const x of [a, a + 25, a + 50, b - 50, b - 25, b]) {
@@ -262,15 +259,15 @@ function lanterneHaute(e, t) {
   /* la galerie : son garde-fou */
   for (const [u, v] of [
     [22, a - 2],
-    [b + 2, 228],
+    [b + 2, 224],
   ]) {
     for (let x = u + 1; x <= v; x += 8.6) trait('#4a3b56', x, 14, 0.6, x, -4, 0.5);
     for (const y of [-4, 3]) trait('#6d5a72', u, y, 0.7, v, y, 0.7);
   }
   /* le socle, puis la lampe */
-  const { x, y, s } = LAMPE;
+  const { x, y, s } = LAMPE0;
   socle(x, t);
-  placer(0, 0, 1, 0, () => optique(x, y, s, 1e3, e.filament));
+  placer(0, 0, 1, 0, () => optique(x, y, s, 1e3, e.filament, DE_LOIN));
   /* un fil de fumée, quand elle vient de griller */
   if (e.fumee > 0)
     for (let i = 0; i < 9; i++) {
@@ -279,19 +276,63 @@ function lanterneHaute(e, t) {
     }
   /* la manette : une boîte, un levier ; son câble court au sol jusqu'au socle */
   for (const [u, v] of [
-    [MANETTE.x, x - 14],
+    [MANETTE0.x, x - 14],
     [x - 26, x - 24.6],
   ])
     trait('#17121f', u, 12.8, 0.7, v, 12.8, 0.7);
-  const { x: mx, y: my } = MANETTE;
-  rect('#3b2b3a', mx - 1.4, my + 5, 2.8, 14 - my - 5);
-  rect('#8a5f2a', mx - 4.5, my - 4, 9, 9.6);
-  rect('#c08a3e', mx - 4.5, my - 4, 3.2, 9.6);
-  rond('#2a1a22', mx + 0.8, my + 0.8, 2.6, 2.6, 1, 12);
-  placer(mx + 0.8, my + 0.8, 1, entre(-0.7, 0.7, e.levier), () => {
-    trait('#d9d2c4', 0, 0, 0.7, 0, -7.4, 0.6);
-    rond('#e4573d', 0, -8, 1.7, 1.7, 1, 10);
+  const { x: mx, y: my } = MANETTE0;
+  commande(mx, my, e.levier);
+}
+/* un transmetteur de cuivre, comme sur la passerelle d'un navire : un pied de fonte, un cadran, un bras qu'on bascule */
+function commande(x, y, k) {
+  const [F, Fc, Fo] = ['#33405a', '#4c5e7c', '#1f2940'];
+  /* le pied : une embase boulonnée, une colonne qui s'amincit, un collier */
+  poly(Fo, [x - 7, 14, x + 7, 14, x + 5.4, 12, x - 5.4, 12]);
+  rect(Fc, x - 5.4, 12, 10.8, 0.5);
+  for (const u of [-5, 3.8]) rect('#8a94a8', x + u, 12.7, 1.2, 0.8);
+  poly(F, [x - 3, 12, x + 3, 12, x + 1.7, y + 9, x - 1.7, y + 9]);
+  poly(Fc, [x - 3, 12, x - 1.6, 12, x - 0.8, y + 9, x - 1.7, y + 9]);
+  poly('#8a5f2a', [x - 2.8, y + 9.4, x + 2.8, y + 9.4, x + 3.6, y + 6.4, x - 3.6, y + 6.4]);
+  poly('#d9a04a', [x - 2.8, y + 9.4, x - 0.9, y + 9.4, x - 1.2, y + 6.4, x - 3.6, y + 6.4]);
+  /* le cadran : une jante de cuivre qui prend la lumière en haut à gauche, un fond d'émail, deux secteurs */
+  rond('#4a3014', x + 0.3, y + 0.4, 8.2, 8.2, 1, 28);
+  anneau(a => melange('#8a5f2a', '#ffd98a', Math.max(0, Math.cos(a - 3.9)) ** 1.5), x, y, 6.2, 7.9, 36);
+  rond('#efe2c6', x, y, 6.3, 6.3, 1, 32);
+  const secteur = (a0, a1, c) => {
+    const p = [];
+    for (const [de, vers, r] of [
+      [a0, a1, 5.7],
+      [a1, a0, 3.4],
+    ])
+      for (let i = 0; i <= 8; i++) p.push(x + Math.sin(entre(de, vers, i / 8)) * r, y - Math.cos(entre(de, vers, i / 8)) * r);
+    poly(c, p);
+  };
+  secteur(-1.15, -0.12, '#3d5f78');
+  secteur(0.12, 1.15, '#e8823f');
+  for (let i = -4; i <= 4; i++) {
+    const a = i * 0.29;
+    trait(
+      '#5a4a3a',
+      x + Math.sin(a) * 5.8,
+      y - Math.cos(a) * 5.8,
+      0.16,
+      x + Math.sin(a) * (i % 4 ? 5.2 : 4.6),
+      y - Math.cos(a) * (i % 4 ? 5.2 : 4.6),
+      0.16,
+    );
+  }
+  poly('#cdbb98', [x - 5.6, y + 2.8, x + 5.6, y + 2.8, x + 3.6, y + 5.1, x, y + 6.2, x - 3.6, y + 5.1]);
+  /* le bras : deux flasques de cuivre, une poignée de bois tourné */
+  placer(x, y, 1, entre(-0.62, 0.62, k), () => {
+    poly('#6b4a22', [-1.1, 1.8, 1.2, 1.8, 0.85, -9.6, -0.6, -9.6]);
+    poly('#e8b75e', [-1.1, 1.8, 0, 1.8, 0.1, -9.6, -0.6, -9.6]);
+    rond('#5a3a24', 0.1, -11.6, 1.9, 2.7, 1, 14);
+    rond('#b4523f', -0.1, -11.8, 1.6, 2.4, 1, 14);
+    poly('#e08a6a', [-1.2, -12.6, -0.5, -13.6, -0.2, -10.4, -1, -10.6]);
+    rect('#ffd98a', -0.9, -9.4, 1.9, 0.7);
   });
+  rond('#8a5f2a', x + 0.15, y + 0.15, 1.9, 1.9, 1, 14);
+  rond('#ffd98a', x, y, 1.2, 1.2, 1, 12);
 }
 
 /* le socle : une colonne de fonte rivée au sol, et derrière sa porte vitrée le mouvement d'horlogerie qui faisait tourner l'optique. Dessus, la couronne et ses galets. */
@@ -335,56 +376,126 @@ function socle(x, t) {
   rect('#d9a04a', x - 17, -11.6, 34, 0.8);
 }
 
-/* l'épaisseur des murs et des planchers, coupés net */
+/* l'épaisseur des murs et des planchers, coupés net : la silhouette du phare, telle qu'on la voit du large. Les pièces sont creusées dedans. */
 const COUPE = '#0c1420';
-function coupe() {
-  const [c, e] = ETAGES,
-    [a, b] = ECHELLES;
-  const bloc = (x, y, w, h) => {
-    rect(COUPE, x, y, w, h);
-  };
-  bloc(-60, 104, 60 + c.x0, 200);
-  bloc(c.x1, 104, 140, 200);
-  bloc(-60, 14, 60 + e.x0, 90);
-  bloc(e.x1, 14, 180, 90);
-  /* le plancher de l'entrée : la voûte de la chambre dessous, des planches dessus */
-  for (const [x0, x1] of [
-    [-60, a.x - 8.2],
-    [a.x + 8.2, 300],
+const MURS = (() => {
+  const g = [],
+    d = [],
+    yb = Y0 + PHARE.socle[2] * K;
+  for (const [y, m] of [
+    [236, mur(212) + 2],
+    [212, mur(212)],
+    [yb, mur(yb + 1)],
+    [yb, mur(yb - 1)],
+    [SOL + 20, mur(SOL + 20)],
+    [SOL + 1, PHARE.galerie * K],
+    [SOL, PHARE.galerie * K],
   ]) {
-    bloc(x0, 104, x1 - x0, 12);
-    rect('#6b4a34', Math.max(x0, e.x0), 104, Math.min(x1, e.x1) - Math.max(x0, e.x0), 1.8);
-    rect('#a9764a', Math.max(x0, e.x0), 104, Math.min(x1, e.x1) - Math.max(x0, e.x0), 0.5);
+    g.push(X0 - m, y);
+    d.unshift(X0 + m, y);
   }
-  for (const [x0, x1] of [
-    [22, b.x - 8.2],
-    [b.x + 8.2, 228],
-  ]) {
-    bloc(x0, 14, x1 - x0, 10);
-    rect('#4a3b56', x0, 14, x1 - x0, 1.6);
-    rect('#8a7a92', x0, 14, x1 - x0, 0.5);
+  return [...g, ...d];
+})();
+/* dehors, la tour est peinte : des anneaux orange et crème. En coupe, on n'en voit que la tranche. */
+function enduit() {
+  const yb = Y0 + PHARE.socle[2] * K,
+    h = (yb - SOL) / 5;
+  for (let i = 0; i < 5; i++) {
+    const [y, z] = [yb - i * h, yb - (i + 1) * h];
+    for (const s of [-1, 1]) {
+      const [u, v] = [X0 + s * mur(y - 1), X0 + s * mur(z + 1)];
+      poly(i % 2 ? (s < 0 ? '#ffe2c2' : '#b98a88') : s < 0 ? '#ff7a4c' : '#a84636', [u, y, v, z, v - s * 3.4, z, u - s * 3.4, y]);
+    }
   }
-  /* le bord des trappes */
-  for (const [x, y] of [
-    [a.x, 104],
-    [b.x, 14],
-  ])
-    for (const s of [-1, 1]) rect('#d9a04a', x + s * 8.2 - 0.6, y - 0.4, 1.2, 3);
+  for (const s of [-1, 1]) {
+    const [u, v] = [X0 + s * mur(yb + 1), X0 + s * mur(212)];
+    poly(s < 0 ? '#93708a' : '#5a3e5c', [u, yb, v, 212, v - s * 3.4, 212, u - s * 3.4, yb]);
+  }
+}
+const planche = (x0, x1, y, trou, c, clair, h) => {
+  for (const [u, v] of trou
+    ? [
+        [x0, trou - 8.2],
+        [trou + 8.2, x1],
+      ]
+    : [[x0, x1]]) {
+    rect(COUPE, u, y, v - u, h);
+    rect(c, u, y, v - u, 1.8);
+    rect(clair, u, y, v - u, 0.5);
+  }
+  if (trou) for (const s of [-1, 1]) rect('#d9a04a', trou + s * 8.2 - 0.6, y - 0.4, 1.2, 3);
+};
+function planchers() {
+  const [e0, e1, e2, e3, e4] = ECHELLES;
+  planche(ENT.x0, ENT.x1, ENT.y1, e0.x, '#6b4a34', '#a9764a', 12);
+  ETAGES.slice(2, 5).forEach((q, i) => planche(q.x0, q.x1, q.y1, [e1, e2, e3][i].x, '#4a3b56', '#8a7a92', 10));
+  planche(LAN.x0, LAN.x1, LAN.y1, e4.x, '#4a3b56', '#8a7a92', 10);
 }
 
-/* ── ce qu'on voit derrière elle ── */
-export function derriere(e, r, m, P) {
-  const t = m.t;
-  e.r = r;
-  T.nuit = 0;
-  dehors(r, t);
-  if (r.cy < 24) {
-    if (r.cy < 14) lanterneHaute(e, t);
+/* ── la cage ── on ne fait qu'y passer, mais c'est elle qui fait la hauteur du phare. Trois fenêtres ; le poids de l'horloge pend au milieu, arrêté. */
+const PLATRE = ['#5d6f86', '#526379', '#1b2b42'];
+function laCage(r, t) {
+  ETAGES.slice(2, 5).forEach((q, i) => {
+    if (r.cy > q.y1 || r.cy + r.vh < q.y0) return;
+    const [a, b] = q.haut;
+    dans([q.x0, q.y1, a, q.y0 + 10, b, q.y0 + 10, q.x1, q.y1], () => {
+      pierres(q.x0, q.y0 + 8, q.x1, q.y1, PLATRE, 20 + i, 8.6);
+      const [u, v] = PHARE.fenetres[i],
+        [x, y] = [X0 + u * K, Y0 + v * K];
+      /* la fenêtre : une embrasure profonde, une croisée */
+      poly('#7d90a4', [x - 13, y + 24, x - 13, y - 18, x - 7, y - 25, x + 7, y - 25, x + 13, y - 18, x + 13, y + 24]);
+      poly('#334860', [x - 10, y + 22, x - 10, y - 17, x - 5, y - 22, x + 5, y - 22, x + 10, y - 17, x + 10, y + 22]);
+      const vitre = [x - 8, y + 18, x - 8, y - 15, x - 4, y - 19, x + 4, y - 19, x + 8, y - 15, x + 8, y + 18];
+      dans(vitre, () => horizon(r, t));
+      for (const z of [-15, 0, 16.6]) rect('#d9a04a', x - 8, y + z, 16, 1.1);
+      rect('#d9a04a', x - 0.6, y - 19, 1.2, 37);
+      rect('#a9b8c4', x - 14, y + 21, 28, 3);
+    });
+  });
+  /* la chaîne, et le poids de fonte */
+  const [haut, bas] = [SOL + 10, -186],
+    x = X0 - 1.5;
+  if (r.cy < bas + 40) {
+    for (let y = haut; y < bas; y += 5) {
+      rect('#8a7a5c', x - 0.9, y, 1.8, 3.2);
+      rect('#33261f', x - 0.35, y + 0.7, 0.7, 1.8);
+    }
+    rect('#2c3346', x - 5, bas, 10, 26);
+    rect('#4b566e', x - 5, bas, 3, 26);
+    for (const v of [3, 12, 21]) rect('#8d6a34', x - 5.4, bas + v, 10.8, 1.6);
+    poly('#5f6c86', [x - 5, bas, x - 1.6, bas - 4, x + 1.6, bas - 4, x + 5, bas]);
   }
-  if (r.cy < 104 && r.cy + r.vh > 14) entree(e, t);
-  if (r.cy + r.vh > 104) {
-    const [c] = ETAGES;
-    dans([c.x0, 104, c.x1, 104, c.x1, 230, c.x0, 230], () =>
+  /* sur les paliers : les pots de peinture du phare, orange et crème ; plus haut, une chaise et un livre laissé ouvert */
+  const p1 = PALIERS[1],
+    p2 = PALIERS[2];
+  for (const [u, c, d] of [
+    [174, '#ff7a4c', '#c9543a'],
+    [184, '#ffe2c2', '#c9ab94'],
+  ]) {
+    rect('#8a94a8', u - 4, p1 - 8, 8, 8);
+    rect('#b4bccb', u - 4, p1 - 8, 2, 8);
+    rect(c, u - 4, p1 - 8.4, 8, 1.4);
+    poly(d, [u - 1, p1 - 7.4, u + 1.4, p1 - 7.4, u + 0.8, p1 - 3.4, u - 0.4, p1 - 4.6]);
+  }
+  trait('#a9764a', 170, p1 - 1, 0.6, 166, p1 - 17, 0.5);
+  poly('#ff7a4c', [168.6, p1 - 1, 171.6, p1 - 1.6, 171, p1 - 5, 169, p1 - 4.6]);
+  rect('#7a5232', 78, p2 - 12, 13, 1.8);
+  rect('#7a5232', 78, p2 - 26, 1.6, 26);
+  rect('#7a5232', 89.4, p2 - 11, 1.6, 11);
+  rect('#8d613c', 78, p2 - 26, 5, 2);
+  poly('#f0e4cc', [81, p2 - 12.4, 85, p2 - 13.4, 85, p2 - 12.2, 81, p2 - 12]);
+  poly('#dccfb4', [85, p2 - 13.4, 89, p2 - 12.4, 89, p2 - 12, 85, p2 - 12.2]);
+}
+
+/* toutes les pièces, dans l'épaisseur du phare */
+export function interieur(e, r, t, cire) {
+  poly(COUPE, MURS);
+  enduit();
+  if (r.cy < SOL + 10) placer(0, DL, 1, 0, () => lanterneHaute(e, t));
+  if (r.cy < PALIERS[0]) laCage(r, t);
+  if (r.cy < ENT.y1 && r.cy + r.vh > ENT.y0) entree(e, r, t);
+  if (r.cy + r.vh > CHA.y0)
+    dans([CHA.x0, 104, CHA.x1, 104, CHA.x1, 212, CHA.x0, 212], () =>
       placer(CHAMBRE.x, CHAMBRE.y, CHAMBRE.s, 0, () =>
         chambre({
           t,
@@ -403,20 +514,42 @@ export function derriere(e, r, m, P) {
           sansLanterne: 1,
           sansBaton: 1,
           sansBottes: 1,
-          sansCire: P.cire,
+          sansCire: cire,
         }),
       ),
     );
-    cuvette(e, m);
-  }
-  coupe();
+  planchers();
   for (const q of ECHELLES) {
     const k = CHAMBRE.s,
       w = 8.5;
-    if (q === ECHELLES[0] && r.cy < 104) {
+    /* celle de la chambre est déjà peinte dans la chambre : il n'en manque que le haut */
+    if (q === ECHELLES[0])
       dans([q.x - 8, q.y0 - 14, q.x + 8, q.y0 - 14, q.x + 8, q.y0 + 13, q.x - 8, q.y0 + 13], () => barreaux(q, k, w));
-    } else if (q !== ECHELLES[0]) barreaux(q, k, w);
+    else if (q.y1 > r.cy && q.y0 - 14 < r.cy + r.vh) barreaux(q, k, w);
   }
+}
+/* vu de très loin, le phare ouvert comme une maison de poupée */
+export function ecorche(e, r, t, cire) {
+  const avant = T.nuit;
+  T.nuit = 0.18;
+  interieur(e, r, t, cire);
+  T.nuit = avant;
+  lumiere(() => halo('#ff9d55', enJeu(296, 0)[0], enJeu(0, 154)[1], 90, 0.7, 5));
+}
+
+/* ── ce qu'on voit derrière elle ── */
+const ETEINTE = { lum: 0, x: 0, y: 0 };
+export function derriere(e, r, m, P) {
+  const t = m.t;
+  T.nuit = 0;
+  /* dehors ne se voit que par la lanterne, autour de la cage, ou de loin */
+  if (r.cy < PALIERS[0] - 60 || r.vh > 140) horizon(r, t);
+  if (r.vh > 210) {
+    creux(r, ETEINTE);
+    montagneDePres(r, ETEINTE, t);
+  }
+  interieur(e, r, t, P.cire);
+  if (r.cy + r.vh > CHA.y0) cuvette(e, m);
 }
 const barreaux = (q, k, w) => placer(q.x, q.y1, k, 0, () => echelle(-w, w, (q.y0 - q.y1 - 12) / k, 0, '#c98e5a', '#5c4430'));
 
@@ -489,34 +622,47 @@ export function devant(e, r, m, P) {
   g.setTransform(q, 0, 0, q, -r.cx * q, -r.cy * q);
   g.globalCompositeOperation = 'source-over';
   rect('#ffffff', r.cx - 5, r.cy - 5, r.vw + 10, r.vh + 10);
-  for (const s of ETAGES)
-    rect(
-      melange(s.nuit, '#c9b08a', e.eclair * (s.nom === 'lanterne' ? 1 : 0)),
-      s.x0 - 60,
-      s.y0,
-      s.x1 - s.x0 + 130,
-      s.y1 - s.y0 + (s.nom === 'chambre' ? 40 : 0),
-    );
-  /* ce qui est dehors garde sa lumière : le ciel par la lanterne, le rond de la vitre */
-  const [a, b] = VERRE,
-    ciels = [
-      [a + 1.4, -62, a + 23.6, -62, a + 23.6, -5, a + 1.4, -5],
-      [a + 26.4, -62, a + 48.6, -62, a + 48.6, -5, a + 26.4, -5],
-      [b - 48.6, -62, b - 26.4, -62, b - 26.4, -5, b - 48.6, -5],
-      [b - 23.6, -62, b - 1.4, -62, b - 1.4, -5, b - 23.6, -5],
-      [-60, -140, a - 6, -140, a - 6, 4, -60, 4],
-      [b + 6, -140, 320, -140, 320, 4, b + 6, 4],
-      [a - 6, -140, b + 6, -140, b + 6, -100, a - 6, -100],
-    ];
-  for (const p of ciels) poly('#dfe6f4', p);
+  dans(MURS, () => {
+    for (const s of ETAGES.slice(0, 5)) rect(s.nuit, s.x0 - 60, s.y0, s.x1 - s.x0 + 120, s.y1 - s.y0 + (s === CHA ? 40 : 0));
+  });
+  /* la lanterne : ce qui est de verre laisse passer le ciel */
+  const [a, b] = VERRE;
+  const dedans = melange(LAN.nuit, '#c9b08a', e.eclair);
+  rect(dedans, a - 1.2, SOL - 80, b - a + 2.4, 81);
+  poly(dedans, [
+    a - 6,
+    SOL - 78,
+    a - 6,
+    SOL - 81,
+    a + 22,
+    SOL - 124,
+    118,
+    SOL - 151,
+    b - 22,
+    SOL - 124,
+    b + 6,
+    SOL - 81,
+    b + 6,
+    SOL - 78,
+  ]);
+  for (const u of [a + 1.4, a + 26.4, b - 48.6, b - 23.6]) rect('#bcc6e8', u, SOL - 76, 22.2, 76);
+  /* les fenêtres de la cage */
+  for (const [u, v] of PHARE.fenetres) rect('#ffffff', X0 + u * K - 8, Y0 + v * K - 19, 16, 37);
   const [hx, hy] = enJeu(HUBLOT.x, HUBLOT.y);
   poly('#ffffff', facettes(hx, hy, HUBLOT.r * CHAMBRE.s, 40, 0));
-  if (e.porte > 0) rect(melange(ETAGES[1].nuit, '#ffffff', e.porte * 0.8), PORTE.x - PORTE.r, PORTE.y - 40, PORTE.r * 2, 40);
+  if (e.porte > 0) rect(melange(ENT.nuit, '#ffffff', e.porte * 0.8), PORTE.x - PORTE.r, PORTE.y - 40, PORTE.r * 2, 40);
   /* la lune entre par la vitre et par la cage de verre */
   g.globalCompositeOperation = 'lighter';
   poly('#1c2c44', [hx - 11, hy + 4, hx + 11, hy + 4, hx + 34, 212, hx - 44, 212]);
   poly('#141f33', [hx - 8, hy + 6, hx + 2, hy + 6, hx - 6, 212, hx - 34, 212]);
-  poly('#1a2740', [a + 30, 14, a + 74, 14, a + 96, -60, a + 60, -60]);
+  poly('#1a2740', [a + 30, SOL, a + 74, SOL, a + 96, SOL - 74, a + 60, SOL - 74]);
+  PHARE.fenetres.forEach(([u, v], i) => {
+    const [x, y] = [X0 + u * K, Y0 + v * K],
+      s = i % 2 ? -1 : 1,
+      { y1 } = ETAGES[2 + i];
+    poly('#1f3250', [x - 7, y - 14, x + 7, y - 14, x + s * 34 + 14, y1, x + s * 34 - 14, y1]);
+    poly('#18273f', [x - 5, y - 10, x + 2, y - 10, x + s * 30 + 2, y1, x + s * 30 - 10, y1]);
+  });
   /* les flammes : cinq découpes, chacune ajoute un peu */
   const feux = [[enJeu(296, 0)[0], enJeu(0, 154)[1], 50, [215, 112, 58], 0.94 + 0.06 * Math.sin(t * 7.3) * Math.sin(t * 3.1), 0]];
   const l = m.lampe;
@@ -528,7 +674,7 @@ export function devant(e, r, m, P) {
   for (const [x, y, R, c, f, n] of feux) {
     /* une flamme n'éclaire que son étage ; dans une trappe, les deux */
     const y0 = Math.min(...ETAGES.filter(s => y > s.y0 - 16 && y < s.y1 + 6).map(s => s.y0)),
-      y1 = Math.max(...ETAGES.filter(s => y > s.y0 - 16 && y < s.y1 + 6).map(s => s.y1 + (s.nom === 'chambre' ? 40 : 2)));
+      y1 = Math.max(...ETAGES.filter(s => y > s.y0 - 16 && y < s.y1 + 6).map(s => s.y1 + (s === CHA ? 40 : 2)));
     g.save();
     g.beginPath();
     g.rect(r.cx - 5, y0, r.vw + 10, y1 - y0);
@@ -551,8 +697,27 @@ export function devant(e, r, m, P) {
   g0.imageSmoothingQuality = 'high';
   g0.drawImage(carte, 0, 0, g0.canvas.width, g0.canvas.height);
   g0.restore();
+  devantElle(r, t);
+  if (r.vh > 700) carteDeLaLanterne(r, l);
   /* l'air s'allume à peine autour des flammes */
   lumiere(() => {
     for (const [x, y, R, c, f, n] of feux) halo(c, x, y, R * (n === 3 ? 0.5 : 0.34), 0.3 * f, 4);
   });
+}
+
+/* ── LE CADRE ── le même que dans le film tant qu'elle est dans une pièce. Dans la cage, il s'ouvre : on voit le phare, et la nuit autour. */
+export function cadrer(r, P, m, k) {
+  const aspect = r.vw0 / r.vh0,
+    dansLaCage = P.y < PALIERS[0] - 14 && P.y > SOL + 8,
+    vh = dansLaCage ? 236 : 104;
+  let x = X0,
+    y = P.y - 26;
+  if (!dansLaCage) {
+    const q = P.y > 108 ? CHA : P.y > 18 ? ENT : P.y > 0 ? ETAGES[2] : LAN,
+      w = vh * aspect,
+      [x0, x1] = [q.x0 - 4, q.x1 + 4];
+    x = x1 - x0 < w ? (x0 + x1) / 2 : Math.max(x0 + w / 2, Math.min(x1 - w / 2, P.x + P.f * 9));
+    y = P.y - 36.5;
+  }
+  viser(r, k, { x, y, vh, vif: 0.06 });
 }
