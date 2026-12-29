@@ -7,7 +7,9 @@ import { deDos, mainAPlat } from '../film/doriane.js';
 import { ROCHE, relief } from '../film/tableaux/6-reflux.js';
 
 /* ── DE LA GALERIE ── La mer n'est plus là. Au loin, un bateau couché ; et de ce bateau, une fusée rouge. Tout le but du jeu tient dans cette image. */
-const EPAVE = { x: 34, z: 330 };
+/* le bateau qui appelle est loin, presque à l'horizon : on ne voit de lui que sa fusée */
+const EPAVE = { x: 170, z: 1500 };
+const HAUT = 430; // jusqu'où la fusée monte
 const PART = 3.6; // l'instant où la fusée part
 export const GALERIE = {
   cle: 'galerie',
@@ -26,8 +28,8 @@ export const GALERIE = {
     nuages(h, oe.hz, t, 0.6);
     /* là où le fond se creuse, on voit encore le fond, plus loin */
     rect(melange(h.relief, h.loin, 0.55), -10, oe.hz - 0.5, W + 20, 8);
-    const fx = EPAVE.x + 5 * monte + f * 0.7,
-      fy = -72 + 112 * monte - Math.max(0, f - 2.4) ** 1.5 * 3.4;
+    const fx = EPAVE.x + 24 * monte + f * 5,
+      fy = -60 + HAUT * monte - Math.max(0, f - 2.4) ** 1.5 * 13;
     mer(oe, h, t, {
       niveau: -90,
       force: 0.4,
@@ -50,8 +52,8 @@ export const GALERIE = {
           dessin: e => {
             const y = relief(EPAVE.x, EPAVE.z) + 7;
             /* la fusée éclaire le bateau d'en haut, et le sable autour */
-            lumiere(() => halo('#ff5a3a', e.X(EPAVE.x, EPAVE.z), e.Y(y - 6, EPAVE.z), 46, 0.5 * feu, 6, 0.3));
-            voilier(e, EPAVE.x, y, EPAVE.z, { h, nuit: 0.55 - 0.4 * feu, taille: 3, couche: 0.52, feu: 0.9 });
+            lumiere(() => halo('#ff5a3a', e.X(EPAVE.x, EPAVE.z), e.Y(y, EPAVE.z), 34, 0.55 * feu, 6, 0.22));
+            voilier(e, EPAVE.x, y, EPAVE.z, { h, nuit: 0.6 - 0.4 * feu, taille: 4.6, couche: 0.52, feu: 1 });
           },
         },
       ],
@@ -65,21 +67,21 @@ export const GALERIE = {
       for (let i = 0; i <= 14; i++) {
         const u = Math.max(0, f - i * 0.13),
           m = 1 - Math.exp(-u * 1.5),
-          X = oe.X(EPAVE.x + 5 * m + u * 0.7, EPAVE.z) + Math.sin(i * 0.8 + t) * i * 0.05,
-          Y = oe.Y(-72 + 112 * m - Math.max(0, u - 2.4) ** 1.5 * 3.4, EPAVE.z);
-        p.push(X - 0.5 + i * 0.02, Y);
-        q.unshift(X + 0.5 + i * 0.06, Y);
+          X = oe.X(EPAVE.x + 24 * m + u * 5, EPAVE.z) + Math.sin(i * 0.8 + t) * i * 0.05,
+          Y = oe.Y(-60 + HAUT * m - Math.max(0, u - 2.4) ** 1.5 * 13, EPAVE.z);
+        p.push(X - 0.28 + i * 0.01, Y);
+        q.unshift(X + 0.28 + i * 0.03, Y);
       }
       const L = [];
       for (let i = 0; i < q.length; i += 2) L.push(q[i], q[i + 1]);
       poly('#c98a86', [...p, ...L], 0.45 * feu);
       lumiere(() => {
-        halo('#ff4a2e', x, y, 70, 0.62 * feu * (0.93 + 0.07 * Math.sin(t * 21)), 8);
-        halo('#ffb08a', x, y, 9, 0.9 * feu, 4);
+        halo('#ff4a2e', x, y, 44, 0.7 * feu * (0.93 + 0.07 * Math.sin(t * 21)), 8);
+        halo('#ffb08a', x, y, 5.5, 0.9 * feu, 4);
       });
-      rond('#fff0e0', x, y, 1.2, 1.2, feu, 8);
+      rond('#fff0e0', x, y, 0.8, 0.8, feu, 8);
       /* toute la nuit rougit un instant */
-      lumiere(() => poly('#ff3a24', [-10, -10, W + 10, -10, W + 10, 210, -10, 210], 0.1 * feu));
+      lumiere(() => poly('#ff3a24', [-10, -10, W + 10, -10, W + 10, 210, -10, 210], 0.06 * feu));
     }
     /* de la galerie, on la voit de dos, au garde-fou ; du pas de la porte, on regarde par ses yeux */
     if (!this.seuil) {
@@ -100,7 +102,7 @@ function auVent(x, y, s, t, feu, cire) {
     t,
     cire,
     souffle: Math.sin(t * 1.65),
-    ton: c => melange(melange(c, '#0a1228', 0.5), '#ff5a3a', 0.09 * feu),
+    ton: c => melange(melange(c, '#0a1228', 0.5), '#ff5a3a', 0.07 * feu),
     natte: [
       [0, -21.6],
       [1.6 + v * 0.3, -17],

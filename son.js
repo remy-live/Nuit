@@ -384,12 +384,11 @@ export const Son = (() => {
     feu: () => claquer(1800, 0.4, 0.16),
     eteint: () => claquer(5000, 0.4, 0.1, 'highpass'),
     clac: () => glisser('square', 900, 500, 0.03, 0.035),
-    /* la fusée : elle siffle en montant ; le coup arrive après, de loin */
+    /* la fusée est à plus d'un kilomètre : on la voit d'abord, le coup n'arrive que quatre secondes après, sourd */
     fusee() {
-      glisser('sine', 700, 1900, 1.5, 0.05, 1);
-      claquer(2600, 1.3, 0.05, 'bandpass', 1);
-      glisser('sine', 82, 40, 1.4, 0.3, 1, 1.9);
-      sonner(74, 0.5, 5, 2.2);
+      sonner(74, 0.45, 5, 0.2);
+      glisser('sine', 78, 38, 1.6, 0.34, 1, 3.9);
+      glisser('triangle', 120, 46, 0.5, 0.06, 1, 3.9);
     },
   };
   const entendre = ([n, ...a]) => ac && !muet && BRUITS[n]?.(...a);

@@ -213,7 +213,9 @@ const Aplat = (() => {
       w = Math.round(o.w * ss),
       h = Math.round(o.h * ss);
     taille(w, h);
-    const noms = Object.keys(o.tons),
+    /* seulement les matières qui servent : la carte graphique n'a que 44 places */
+    const servies = new Set(formes.flatMap(f => [f.mat, ...(f.mats || [])]).concat(o.vide || [])),
+      noms = Object.keys(o.tons).filter(k => servies.has(k)),
       prof = o.prof || 60,
       /* ce qui est sous un tissu ne fait pas d'ombre dessus : on le range à la fin, la passe d'ombre s'arrête avant */ dessus =
         formes.filter(f => !f.recul && !f.sansOmbre),

@@ -476,7 +476,7 @@ MOUVEMENTS.libre = D => {
   function avancerLePas({ d, dt, M, montee, nvt, rampe, glisse }) {
     const raide = cl(Math.max(montee, P.marche > 0 ? 0.32 : 0) * 2.3, 0, 0.9);
     const v = cl((Math.abs(nvt) - 52) / 38, 0, 1) * (1 - raide);
-    const foulee = (lp(12.5, 15, v) + raide * 2.6) * (M.mou ? 0.7 : 1) * (P.pousse > 0 ? 0.72 : 1);
+    const foulee = (lp(11.6, 15, v) + raide * 2.6) * (M.mou ? 0.7 : 1) * (P.pousse > 0 ? 0.72 : 1);
     P.v = v;
     P.foul = foulee;
     if (!glisse && !rampe) P.ph += (nvt * dt * P.f) / (((2 * foulee) / lp(0.6, 0.4, v)) * EO);

@@ -13,7 +13,8 @@ MOUVEMENTS.echelle = D => {
   };
   D.descendreEchelle = e => {
     D.monterEchelle(e);
-    D.poser(P.x, e.y0 + 3);
+    P.etat.y = e.y0 + 3;
+    D.poser(P.x, P.etat.y);
   };
 
   return {
@@ -27,7 +28,8 @@ MOUVEMENTS.echelle = D => {
       const v = (I.u ? 1 : 0) - (I.d ? 1 : 0);
       const dy = v > 0 ? -44 : v < 0 ? 62 : 0;
       q.u += (Math.abs(dy) * dt) / (RG * 2);
-      const Y = P.y + dy * dt;
+      /* elle tient bon : sa hauteur est la sienne, son poids ne la fait pas glisser */
+      const Y = (q.y = (q.y ?? P.y) + dy * dt);
       /* une échelle vue de face : elle y grimpe de dos */
       const X = lp(P.x, e.face ? e.x : e.x - P.f * 6.3, 0.25);
       if (Y <= e.y0 + 7 && v > 0) {

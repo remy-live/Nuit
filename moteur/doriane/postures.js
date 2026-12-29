@@ -16,7 +16,7 @@ function Postures(D) {
   /* ── le pas ── */
   function pasDeMarche() {
     const v = P.v || 0;
-    const s = P.foul || 12.5;
+    const s = P.foul || 11.6;
     const { ph: p, amp: a, t, las } = P;
     const tours = p * 2 * TAU;
     const c4 = Math.cos(tours - 0.35);
@@ -25,7 +25,8 @@ function Postures(D) {
       const f = piedMarche(q, s, v, las);
       return [f[0] * a + x * (1 - a), lp(-4, f[1], a), f[2] * a];
     };
-    const repos = (1 - a) * (0.6 + Math.sin(t * 1.9) * 0.3);
+    /* debout, les jambes sont presque droites ; elle respire à peine des genoux */
+    const repos = (1 - a) * (0.16 + Math.sin(t * 1.9) * 0.12);
     return {
       p,
       a,
@@ -37,9 +38,11 @@ function Postures(D) {
       A: pied(p, 3.6),
       Q: pied(p + 0.5, -3.8),
       hx: Math.sin(tours) * 0.35 * a,
-      hy: -(CUISSE + TIBIA + 4) + lp(1.5, 3, v) * a + c4 * lp(0.9, -2.1, v) * a + repos + las * 1.8,
-      ln: 0.04 + v * 0.16 * a + P.acc * 0.16 * P.f + Math.sin(tours + 0.5) * 0.018 * a + cl(-vent, -0.1, 0.5) * 0.55 + las * 0.16,
-      na: 0,
+      /* en marchant, la jambe qui porte est presque tendue : elle passe par-dessus, haute au milieu du pas, basse quand les deux pieds touchent */
+      hy: -(CUISSE + TIBIA + 4) + lp(1.15, 3, v) * a + c4 * lp(1.15, -2.1, v) * a + repos + las * 1.8,
+      /* et le buste va devant les hanches : c'est lui qui l'emmène */
+      ln: 0.04 + lp(0.075, 0.16, v) * a + P.acc * 0.16 * P.f + Math.sin(tours + 0.5) * 0.018 * a + cl(-vent, -0.1, 0.5) * 0.55 + las * 0.16,
+      na: -0.03 * a,
       m1: null,
       m2: null,
       rot: 0,

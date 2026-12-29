@@ -68,248 +68,13 @@ function limb(c, x, y, w, u, v, z) {
     v + a * z,
   ]);
 }
-/* la tête : le profil qu'il aime, repris du jeu */
-/* pend : de combien elle est renversée ; la mèche libre, elle, tombe toujours vers le bas */
-function tete({ chap = 1, lit = 1, w = 0, t = 0, peur = 0, bas = 0, ferme = 0, pend = 0 }) {
-  const J = lit ? 14 : 6,
-    j = lit ? 6 : 0,
-    SK = lit ? 40 : 32,
-    s2 = lit ? 41 : 33,
-    B = 0,
-    /* tête nue, les reflets sont ceux de la natte ; et les cheveux, tirés vers elle, collent au crâne */
-    HL = chap ? (lit ? 47 : 39) : lit ? '#3a3263' : '#1d2145',
-    BL = lit ? 45 : 37,
-    IR = lit ? 42 : 34,
-    BO = lit ? 46 : 38,
-    cil = ferme || (t * 0.31) % 1 > 0.965,
-    g = 1.18,
-    D = (c, ...p) =>
-      poly(
-        c,
-        p.map(v => v * 0.1),
-      ),
-    Lg = (c, a, b, z, d, e, y) => limb(c, a * 0.1, b * 0.1, z * 0.1, d * 0.1, e * 0.1, y * 0.1),
-    tire = chap ? (...p) => p : (...p) => p.map((v, i) => (i % 2 ? (v < -58 ? -58 + (v + 58) * 0.68 : v) : v > 0 ? v : v * 0.9)),
-    o = w * 1.2;
-  D(
-    B,
-    ...tire(
-      30,
-      -84,
-      34,
-      -100,
-      14,
-      -116,
-      -14,
-      -119,
-      -44,
-      -106,
-      -65,
-      -76,
-      -72,
-      -36,
-      -66,
-      6,
-      -54,
-      40,
-      -40,
-      66,
-      -14,
-      66,
-      -4,
-      40,
-      14,
-      -20,
-    ),
-  );
-  D(
-    SK,
-    14,
-    -84,
-    34,
-    -80,
-    47,
-    -64,
-    54,
-    -44,
-    56,
-    -29,
-    53,
-    -19,
-    60,
-    -4,
-    71,
-    8,
-    74,
-    13,
-    70,
-    18,
-    60,
-    20.5,
-    61,
-    26,
-    66,
-    30,
-    62.5,
-    35.5,
-    65,
-    40,
-    60,
-    46,
-    55,
-    49.5,
-    58.5,
-    56,
-    57.5,
-    64,
-    51,
-    70.5,
-    42,
-    71,
-    26,
-    62,
-    9,
-    50,
-    -5,
-    34,
-    -13,
-    8,
-    -8,
-    -40,
-  );
-  /* le côté de la joue, dans l'ombre : de la tempe au coin de la mâchoire, puis un filet sous le menton */
-  D(s2, -13, 8, -8, -40, 4, -60, 10, -28, 9, 2, 14, 24, 24, 42, 42, 62, 51, 70.5, 42, 71, 26, 62, 9, 50, -5, 34);
-  D(s2, 53, -19, 48, -23, 56, -29, 56, -24);
-  D(s2, 60, 20.5, 70, 18, 74, 13, 66, 14, 60, 16);
-  {
-    const y = -9 + bas * 3,
-      h = cil ? 1.2 : 8.2 * g - bas * 3;
-    if (!cil) {
-      D(BL, 37, y + 1, 45, y - h * 0.62, 54, y - h * 0.42, 55.5, y + 1.5, 52, y + h * 0.42, 43, y + h * 0.36);
-      disc(IR, 5.08, (y - 1 + bas) * 0.1, 0.33 * g, 0.54 * g, 8, 0);
-      disc(B, 5.17, (y - 1 + bas) * 0.1, 0.17 * g, 0.3 * g, 7, 0);
-      disc(BL, 5.08, (y - 3.5) * 0.1, 0.08, 0.11, 5);
-    }
-    D(
-      B,
-      33,
-      y + 2,
-      40,
-      y - h * 0.55,
-      49,
-      y - h * 0.82,
-      57,
-      y - h * 0.6,
-      65,
-      y - h * 0.95,
-      57.5,
-      y - h * 0.25,
-      49,
-      y - h * 0.42,
-      41,
-      y - h * 0.18,
-    );
-    Lg(s2, 42, y + h * 0.5, 0.9, 52, y + h * 0.52, 0.6);
-  }
-  D(B, 33, -27 - peur * 5, 45, -34 - peur * 4, 57, -31, 58.5, -28.5, 46, -29.5 - peur * 4, 34, -23 - peur * 5);
-  if (peur > 0.4) D(B, 60, 30, 64, 33, 62, 42, 56, 44, 53, 38, 55, 32);
-  else {
-    D(BO, 54, 33, 61, 29.5, 66, 30, 62.5, 35.5, 65, 40, 60, 45, 54, 38.5);
-    Lg(s2, 53, 35.5, 0.7, 63, 35.3, 0.5);
-  }
-  D(BL, 60, -3, 69, 7, 67, 8, 58, -2);
-  D(
-    B,
-    ...tire(
-      32,
-      -82,
-      34,
-      -100,
-      14,
-      -116,
-      -14,
-      -119,
-      -44,
-      -106,
-      -65,
-      -76,
-      -72,
-      -36,
-      -66,
-      6,
-      -54,
-      40,
-      -40,
-      66,
-      -16,
-      70,
-      -12,
-      44,
-      -6,
-      20,
-      2,
-      -8,
-      10,
-      -34,
-      20,
-      -62,
-    ),
-  );
-  D(HL, ...tire(20, -108, -6, -109, -34, -96, -52, -74, -46, -73, -28, -90, -2, -101));
-  Lg(HL, 6, -70, 1.6, -20, -40, 1.3);
-  /* tête nue, on voit d'où partent les cheveux : de la raie, en haut du front, ils filent couvrir la tempe et passent derrière l'oreille */
-  if (!chap) {
-    D(
-      B,
-      ...tire(
-        10,
-        -116,
-        33,
-        -101,
-        43,
-        -86,
-        48,
-        -72,
-        48.5,
-        -61,
-        40,
-        -58,
-        31,
-        -48,
-        23,
-        -30,
-        17,
-        -8,
-        10,
-        12,
-        0,
-        20,
-        -12,
-        10,
-        -4,
-        -60,
-      ),
-    );
-    D(HL, ...tire(16, -106, 32, -96, 41, -80, 41, -68, 30, -66, 18, -54, 24, -74, 20, -90));
-    D(HL, 10, -44, 16, -46, 8, -14, 0, 4, 2, -20);
-  }
-  {
-    const q = o * 3,
-      M = [0, -2, 5, 4, 2, 34, 4 - q * 0.4, 70, -2 - q, 104, -8 - q * 1.3, 116, -6 - q * 0.7, 98, -3 - q * 0.3, 68, -6, 34];
-    at(2.2, -6.4, 0.1, Math.max(-0.35, Math.min(0.75, pend)), () => poly(B, M));
-  }
-  if (chap) {
-    D(J, -66, -38, -60, -88, -16, -118, 30, -113, 60, -84, 66, -44);
-    D(j, -66, -38, -60, -88, -24, -115, -26, -40);
-    Lg(j, 14, -116, 3.5, 24, -52, 3.5);
-    Lg(j, 46, -100, 2.5, 52, -50, 2.5);
-    D(J, 108, -24, 74, -48, 24, -58, -50, -50, -124 - w * 5, 22, -56, -6, -10, -34, 34, -42, 72, -34);
-    D(j, -56, -6, -124 - w * 5, 22, -54, -24, 24, -50, 74, -43, 108, -24, 72, -34, 34, -42, -10, -34);
-  }
-}
+/* sa tête est celle des gros plans (tete.js). Dans le jeu, on la voit de trois quarts : on reconnaît son visage. */
+const TROIS_QUARTS = 0.8;
+/* son pantalon de toile bleue : la jambe, et le pli qui prend la lumière */
+const TOILE = ['#2a3860', '#43588e'];
 /* la natte : deux brins qui passent l'un sur l'autre, chacun son tour, le long d'un chemin ; de la largeur e0 à la largeur e1, en n tours.
-   Le chemin va jusqu'au bout des cheveux : la pointe, sous le lien, est comprise dedans. */
-function tresse(chemin, e0, e1, n, lit = 1, lien = lit ? '#e8623f' : '#8a3b30') {
+   Le chemin va jusqu'au bout des cheveux : la pointe, sous le lien, est comprise dedans. En haut, elle ne commence pas d'un coup : les cheveux de la nuque se resserrent en une mèche lisse, et les brins en sortent. o.nuque : de combien cette mèche remonte sous les cheveux. */
+function tresse(chemin, e0, e1, n, lit = 1, lien = lit ? '#e8623f' : '#8a3b30', { nuque = 2.4 } = {}) {
   const L = [0];
   for (let i = 1; i < chemin.length; i++)
     L.push(L[i - 1] + Math.hypot(chemin[i][0] - chemin[i - 1][0], chemin[i][1] - chemin[i - 1][1]));
@@ -326,7 +91,7 @@ function tresse(chemin, e0, e1, n, lit = 1, lien = lit ? '#e8623f' : '#8a3b30') 
         h = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1,
         x = (q[0] - p[0]) / h,
         y = (q[1] - p[1]) / h,
-        e = lp(e0, e1, u) * v;
+        e = lp(e0, e1, u) * lp(0.6, 1, cl(u * 4, 0, 1)) * v;
       return [lp(p[0], q[0], k) - y * e + x * d * pas, lp(p[1], q[1], k) + x * e + y * d * pas];
     },
     [clair, sombre] = lit ? ['#2f2a55', '#211a40'] : ['#141a38', '#0f1530'];
@@ -350,6 +115,19 @@ function tresse(chemin, e0, e1, n, lit = 1, lien = lit ? '#e8623f' : '#8a3b30') 
       ...P(u, c * 0.24, 0.12),
     ]);
   }
+  /* la mèche de la nuque : elle sort des cheveux, et passe sur le premier croisement */
+  const N = -nuque / l;
+  poly(0, [
+    ...P(N, -1.5),
+    ...P(N, 1.5),
+    ...P(0, 1.35),
+    ...P(0.09, 1.2),
+    ...P(0.2, 0.45),
+    ...P(0.23, -0.25),
+    ...P(0.12, -1.05),
+    ...P(0, -1.3),
+  ]);
+  poly(clair, [...P(N * 0.35, -0.6), ...P(0.02, -0.2), ...P(0.15, 0.05), ...P(0.1, -0.6), ...P(0.02, -0.85)], 0.7);
   poly(0, [...P(1, -0.95), ...P(1, 0.95), ...P(1, 0.5, 1.5), ...P(1, -0.1, POINTE), ...P(1, -0.6, 1.4)]);
   poly(lien, [...P(1, -1.05, -0.2), ...P(1, 1.05, -0.2), ...P(1, 1, 0.25), ...P(1, -1, 0.25)]);
 }
@@ -437,7 +215,7 @@ function corps(o) {
     j = cire ? (lit ? 6 : 0) : CHEMISE[1],
     SK = lit ? 40 : 32,
     s2 = lit ? 41 : 33,
-    PA = lit ? 9 : 1,
+    PA = lit ? TOILE[0] : 1,
     CO = lit ? 15 : 7,
     B = 0,
     cL = Math.cos(ln),
@@ -553,7 +331,7 @@ function corps(o) {
   /* sous une couverture, on ne voit pas ses jambes */
   if (jambes) {
     jambe(gB, Q, -hA - 0.4, B, null);
-    jambe(gA, A, hA + 0.4, PA, 2);
+    jambe(gA, A, hA + 0.4, PA, lit ? TOILE[1] : 2);
   }
   // le sac à dos : cuir, rabat, et parfois quelqu'un dedans
   if (sac) {
@@ -634,30 +412,13 @@ function corps(o) {
         mouille * (1 - u),
       );
     }
-  /* le cou : il part du col et monte derrière la mâchoire, avec l'ombre du menton */
-  if (avecTete) {
-    const c = Math.cos(n * 0.85),
-      s = Math.sin(n * 0.85),
-      T = (x, y) => [H[0] + x * c - y * s, H[1] + x * s + y * c];
-    /* il s'attache loin derrière le menton : la mâchoire reste nette */
-    poly(SK, [E[0] - 3.4, E[1] + 1, ...T(-4.5, 2), ...T(0.6, 3), ...T(2.1, 6), E[0] + 2.7, E[1] - 1.4, E[0] + 3.3, E[1] + 1]);
-    poly(lit ? '#a86c58' : '#5b4150', [
-      ...T(-4.5, 2),
-      ...T(0.6, 3),
-      ...T(3.4, 6.6),
-      ...T(2.2, 7.6),
-      ...T(1.3, 9.4),
-      ...T(-1.4, 9.6),
-      E[0] - 3.4,
-      E[1] + 1,
-    ]);
-  }
-  if (!cire)
-    poly(CHEMISE[2], [...pt(-4.8, 17), ...pt(-3.8, 20), ...pt(3, 20.2), ...pt(4.6, 17.6), ...pt(2.4, 15.2), ...pt(-1, 16.4)]);
+  /* la tête et le cou ; le col et l'écharpe passent devant */
   if (avecTete)
     at(H[0], H[1], 1, n * 0.85, () =>
-      tete({ chap: cire && chap, lit, t, w: Math.sin(t * 3) * 0.5 - pan * 0.3, peur, ferme, pend: -n * 0.85 }),
+      uneTete({ a: TROIS_QUARTS, cire: cire && chap, lit, sens: o.sens, peur, ferme: ferme || (t * 0.31) % 1 > 0.965 }),
     );
+  if (!cire)
+    poly(CHEMISE[2], [...pt(-4.8, 17), ...pt(-3.8, 20), ...pt(3, 20.2), ...pt(4.6, 17.6), ...pt(2.4, 15.2), ...pt(-1, 16.4)]);
   if (cire && echarpe) {
     const w = Math.sin(t * 5 + 1) * 1.2,
       r = -pan * 0.62;
@@ -690,7 +451,7 @@ function corps(o) {
       b = K ? [a[0] - cL * 0 - sL * 8, a[1] + cL * 8 - 1] : [a[0] - 2.2 - r * 0.5 + w * 0.5, a[1] + 8 - Math.abs(r) * 0.35],
       c = K ? [b[0] - sL * 7, b[1] + cL * 7] : [b[0] - 1 - r * 0.8 + w, b[1] + 8.5 - Math.abs(r) * 0.5];
     if (libres) cheveuxLibres(a, b, c, lit);
-    else tresse(o.natte ? [a, ...o.natte] : [a, b, c], 2.6, 1.5, 5, lit);
+    else tresse(o.natte ? [a, ...o.natte] : [a, b, c], 2.6, 1.5, 5, lit, undefined, { nuque: cire && chap ? 1.3 : 2.4 });
   }
   if (objet) objet();
   return bras(1, m1, J, j, o.b1);
@@ -724,7 +485,7 @@ function demiTour(o, f) {
     j = cire ? (lit ? 6 : 0) : CHEMISE[1],
     SK = lit ? 40 : 32,
     s2 = lit ? 41 : 33,
-    PA = lit ? 9 : 1,
+    PA = lit ? TOILE[0] : 1,
     CO = lit ? 15 : 7,
     HL = lit ? 47 : 39,
     IR = lit ? 42 : 34,
@@ -905,7 +666,7 @@ function demiTour(o, f) {
       p = o.lampe ? s ** 0.8 : 0,
       near = k > 0,
       M = near ? o.m1 : o.m2,
-      hz = [X(M[0] * 0.6, k * 8.8), lp(M[1], hy + 3, 0.4)],
+      hz = [X(M[0] * 0.6, k * 7.6), lp(M[1], hy + 5.6, 0.7)],
       ln = [X(o.m1[0]), o.m1[1]],
       tient = o.porte ? 1 : o.lampe ? (near ? Math.max(p, c > 0 ? 1 : 0) : Math.max(p, c < 0 ? 1 : 0)) : 0,
       h = [lp(hz[0], ln[0], tient), lp(hz[1], ln[1], tient)];
@@ -918,109 +679,10 @@ function demiTour(o, f) {
       disc(k * c > 0 || s > 0.4 ? SK : s2, G0[2], G0[3], 2.1, 2.2, 7);
     });
   }
-  // la tête : cheveux, visage, chapeau
+  // la tête tourne avec elle, et le col passe devant
   met(3, () => {
-    const x0 = hx + X(0.8),
-      y0 = ye - COU,
-      w = W(6.4, 6);
-    poly(SK, [hx - 3.4, ye, x0 - 3, y0 + 4, x0 + 3, y0 + 4, hx + 3.4, ye]);
-    poly(s2, [x0 - 3.1, y0 + 4, x0 + 3.1, y0 + 4, x0 + 3.2, y0 + 7.5, x0 + X(1.5), y0 + 8.7, x0 - 3.2, y0 + 7.5]);
-    poly(B, [
-      x0 - w,
-      y0 - 7,
-      x0 - w * 0.7,
-      y0 - 11,
-      x0 + w * 0.7,
-      y0 - 11,
-      x0 + w,
-      y0 - 7,
-      x0 + w * 1.02,
-      y0 + 3,
-      x0 + w * 0.75,
-      y0 + 7,
-      x0 - w * 0.75,
-      y0 + 7,
-      x0 - w * 1.02,
-      y0 + 3,
-    ]);
-    /* le visage va d'une tempe à l'autre ; de profil on n'en voit que la moitié */
-    const a = X(1.5, 5),
-      b = X(1.5, -5),
-      fr = X(6),
-      l = Math.max(-w * 0.86, Math.min(a, b, c < 0 ? fr : 9)),
-      r = Math.min(w * 0.86 + Math.abs(c) * 0.6, Math.max(a, b, c > 0 ? fr : -9)),
-      q = v => x0 + v;
-    poly(SK, [
-      q(l),
-      y0 - 6,
-      q(r),
-      y0 - 6,
-      q(r),
-      y0 + 1.5,
-      q(lp(l, r, 0.86)),
-      y0 + 5.5,
-      q(lp(l, r, 0.62 + c * 0.12)),
-      y0 + 7.4,
-      q(lp(l, r, 0.38 + c * 0.12)),
-      y0 + 7.4,
-      q(lp(l, r, 0.14)),
-      y0 + 5.5,
-      q(l),
-      y0 + 1.5,
-    ]);
-    {
-      const v = c > 0 ? [l, lp(l, r, 0.24)] : [lp(l, r, 0.76), r];
-      if (Math.abs(c) > 0.2) poly(s2, [q(v[0]), y0 - 6, q(v[1]), y0 - 6, q(v[1]), y0 + 6, q(v[0]), y0 + 3]);
-    }
-    for (const k of [-1, 1]) {
-      const u = X(4.9, k * 2.5);
-      if (D(4.9, k * 2.5) < 1.2) continue;
-      const e = 0.55 + 0.45 * s;
-      poly(BL, [q(u - 1.15 * e), y0 - 0.6, q(u), y0 - 1.5, q(u + 1.15 * e), y0 - 0.6, q(u), y0 + 0.1]);
-      disc(IR, q(u + 0.2 * c), y0 - 0.75, 0.42, 0.62, 7, 0);
-      disc(B, q(u + 0.2 * c), y0 - 0.75, 0.22, 0.36, 6, 0);
-      limb(B, q(u - 1.3 * e), y0 - 1.25, 0.22, q(u + 1.3 * e), y0 - 1.25, 0.22);
-      limb(B, q(u - 1.3 * e), y0 - 3, 0.32, q(u + 1.3 * e), y0 - 3.2, 0.26);
-    }
-    {
-      const n = X(6.9),
-        n0 = X(5.4);
-      if (s < 0.92) poly(SK, [q(n0), y0 - 1, q(n), y0 + 1.7, q(n0), y0 + 2.3]);
-      poly(s2, [q(n * 0.94 - 0.7), y0 + 2, q(n * 0.94 + 0.7), y0 + 2, q(n * 0.94), y0 + 1.2]);
-      const b = X(5.4);
-      poly(BO, [q(b - 1.3), y0 + 3.9, q(b), y0 + 3.45, q(b + 1.3), y0 + 3.9, q(b), y0 + 4.6]);
-    }
-    /* deux mèches le long des joues */ for (const k of [-1, 1])
-      if (D(2.2, k * 5) > -1) limb(B, q(X(2.2, k * 5)), y0 - 6, 1.3, q(X(1.8, k * 4.9)), y0 + 4, 0.5);
-    if (!cire) {
-      /* tête nue : de la raie, les cheveux couvrent les tempes */
-      const u = X(5.2),
-        z = 0.4 + 0.6 * Math.abs(s);
-      poly(B, [
-        x0 - w * 1.02,
-        y0 + 1,
-        x0 - w * 1.04,
-        y0 - 5,
-        x0 - w * 0.88,
-        y0 - 9.2,
-        x0 - w * 0.46,
-        y0 - 12.2,
-        x0 + w * 0.3,
-        y0 - 12.6,
-        x0 + w * 0.82,
-        y0 - 10,
-        x0 + w * 1.04,
-        y0 - 5.4,
-        x0 + w * 1.02,
-        y0 + 1,
-        x0 + u + w * 0.62 * z,
-        y0 - 4.2,
-        x0 + u * 0.9,
-        y0 - 6.6,
-        x0 + u - w * 0.62 * z,
-        y0 - 4.2,
-      ]);
-      limb(lit ? 47 : 39, x0 - w * 0.5, y0 - 9.6, 0.5, x0 - w * 0.86, y0 - 5, 0.4);
+    at(hx + X(0.8), ye - COU, 1, 0, () => uneTete({ a: TROIS_QUARTS * Math.cos(f), cire, lit, sens: o.sens, ferme: 0 }));
+    if (!cire)
       poly(CHEMISE[2], [
         hx - W(4.6, 5),
         ye + 1.4,
@@ -1035,40 +697,9 @@ function demiTour(o, f) {
         hx + X(4),
         ye + 2.6,
       ]);
-      return;
-    }
-    const H = [],
-      n = 12;
-    for (let i = 0; i < n; i++) {
-      const u = (i / n) * TAU,
-        k = Math.cos(u),
-        z = Math.sin(u) * 9.3,
-        x = k * (k > 0 ? 10.6 : 12.3);
-      H.push([x0 + X(x, z), y0 + lp(-5.2, k > 0 ? -3.9 : -0.6, Math.abs(k)) + Math.max(0, D(x, z)) * s * 0.08]);
-    }
-    const hu = hull(H);
-    poly(j, hu.map(([x, y]) => [x, y + 1.3]).flat());
-    const w2 = W(6.6, 6.2);
-    poly(J, [
-      x0 - w2,
-      y0 - 4,
-      x0 - w2 * 0.9,
-      y0 - 8.6,
-      x0 - w2 * 0.32,
-      y0 - 11.8,
-      x0 + w2 * 0.42,
-      y0 - 11.4,
-      x0 + w2 * 0.9,
-      y0 - 8.4,
-      x0 + w2,
-      y0 - 4,
-    ]);
-    poly(j, [x0 - g * w2, y0 - 4, x0 - g * w2 * 0.9, y0 - 8.6, x0 - g * w2 * 0.34, y0 - 11.6, x0 - g * w2 * 0.36, y0 - 4]);
-    poly(J, hu.flat());
-    if (s > 0.3) poly(j, [...hu.filter(p => p[1] > y0 - 4).flatMap(p => [p[0], p[1] - 0.2]), x0, y0 - 1.5], 0.0 + 0.35 * s);
   });
   if (cire)
-    met(2.5, () => {
+    met(3.5, () => {
       const w = W(5.2, 5.6);
       poly(CO, [hx - w, ye - 2.7, hx + w, ye - 2.7, hx + w * 1.05, ye + 1.6, hx - w * 1.05, ye + 1.6]);
       poly(7, [hx - w, ye - 0.3, hx + w, ye - 0.3, hx + w * 1.05, ye + 1.6, hx - w * 1.05, ye + 1.6]);
@@ -1103,7 +734,7 @@ function deDos({ u, lit = 1, cire = 1, sac = 0, t = 0 }) {
   for (const k of [-1, 1]) {
     const y = -6 - barreau(k > 0 ? u + 0.5 : u),
       g = plie(hx + k * 2.7, hy, k * 4, y, CUISSE + TIBIA, k),
-      c = k < 0 ? (lit ? 9 : 1) : B;
+      c = k < 0 ? (lit ? TOILE[0] : 1) : B;
     limb(c, hx + k * 2.7, hy, 4, g[0], g[1], 3.2);
     limb(c, g[0], g[1], 3.2, g[2], g[3], 2.4);
     at(g[2], g[3], 1, 0, () => {
@@ -1158,7 +789,7 @@ function deDos({ u, lit = 1, cire = 1, sac = 0, t = 0 }) {
     limb(B, hx, hy + 1, 0.4, hx + 0.3, hy + 11.6, 0.6);
     poly(B, [hx - 6.3, hy - 2.6, hx + 6.3, hy - 2.6, hx + 6.4, hy - 0.8, hx - 6.4, hy - 0.8]);
   } else {
-    poly(lit ? 9 : 1, [hx - 5.7, hy - 3, hx + 5.7, hy - 3, hx + 6, hy + 3, hx + 0.3, hy + 4.4, hx - 6, hy + 3]);
+    poly(lit ? TOILE[0] : 1, [hx - 5.7, hy - 3, hx + 5.7, hy - 3, hx + 6, hy + 3, hx + 0.3, hy + 4.4, hx - 6, hy + 3]);
     poly(B, [hx + 0.2, hy - 3, hx + 5.7, hy - 3, hx + 6, hy + 3, hx + 0.3, hy + 4.4], 0.55);
     poly(J, [hx - 5.4, ye - 0.4, hx + 5.4, ye - 0.4, hx + 6.8, ye + 3.4, hx + 5.6, hy - 2, hx - 5.6, hy - 2, hx - 6.8, ye + 3.4]);
     poly(j, [hx + 0.4, ye - 0.4, hx + 5.4, ye - 0.4, hx + 6.8, ye + 3.4, hx + 5.6, hy - 2, hx + 0.2, hy - 2]);
@@ -1234,7 +865,9 @@ function deDos({ u, lit = 1, cire = 1, sac = 0, t = 0 }) {
   }
 }
 function dessineOriane(P, m) {
+  /* là où un niveau pose sa propre nuit, elle est peinte en plein jour, comme le reste */
   const lit =
+      m.sc.decor ||
       (m.lampe.lum > 0.25 && Math.hypot(m.lampe.x - P.x, m.lampe.y - (P.y - 18)) < 70) ||
       m.torches.some(t => t.feu && Math.hypot(t.x - P.x, t.y - P.y + 18) < 52)
         ? 1
@@ -1266,6 +899,7 @@ function dessineOriane(P, m) {
       0,
       () =>
         corps({
+          sens: P.f,
           hx: H[0],
           hy: H[1],
           ln,
@@ -1299,7 +933,7 @@ function dessineOriane(P, m) {
       0,
       () =>
         demiTour(
-          { hx, hy, ln, na, A, Q, m1, m2, t, lit, sac, cire, lampe: P.lampe && !(P.ceint > 0.5), porte: !!P.porte },
+          { hx, hy, ln, na, A, Q, m1, m2, t, lit, sac, cire, lampe: P.lampe && !(P.ceint > 0.5), porte: !!P.porte, sens: P.f },
           P.demi * Math.PI,
         ),
       P.f,
@@ -1315,6 +949,7 @@ function dessineOriane(P, m) {
       at(ox, oy, 1, rot, () =>
         at(-ox, -oy, 1, 0, () =>
           corps({
+            sens: P.f,
             hx,
             hy,
             ln,

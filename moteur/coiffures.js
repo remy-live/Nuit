@@ -505,7 +505,7 @@ const Coiffures = ({ relief }) => {
     );
     S.push({ mat: 'cheveux', mats: o.chapeau && !libres ? null : tissee.mats, id: 2, dur: 1, sansOmbre: 1, P, T: tissee.T });
     /* détachés, leurs facettes prennent déjà la lumière */
-    if (!libres && !o.chapeau) S.push({ ...REFLET, P: REFLET.P.map(H) });
+    if (!libres && !o.chapeau && o.reflet !== 0) S.push({ ...REFLET, P: REFLET.P.map(H) });
     /* natte: 0 : elle est ailleurs, couchée sur l'oreiller, ou hors de l'image */
     if (!libres && o.natte === 0) return S;
     if (!libres)

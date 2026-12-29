@@ -765,3 +765,57 @@ const TETE = (() => {
   tete.COIFFURES = COIFFES.LISTE;
   return tete;
 })();
+
+/* sa tête, à la taille du jeu : peinte une fois par angle, puis gardée. L'origine est entre les deux oreilles, comme celle du corps.
+   a : de combien elle se tourne, 0 de face ; sens : -1 quand tout le corps est retourné, pour que la lumière reste du même côté */
+const uneTete = (() => {
+  const peintes = new Map(),
+    PAS = 0.085,
+    s = 0.125,
+    [w, h] = [264, 230],
+    hexa = c => (typeof c === 'string' ? c : '#' + c.map(v => Math.round(v).toString(16).padStart(2, '0')).join('')),
+    nuit = c => {
+      const n = parseInt(c.slice(1), 16);
+      return hexa([lp(n >> 16, 14, 0.52), lp((n >> 8) & 255, 26, 0.52), lp(n & 255, 52, 0.46)]);
+    };
+  return ({ a, cire = 0, lit = 1, sens = 1, ferme = 0, peur = 0 }) => {
+    const M = G.getTransform(),
+      e = Math.min(5, Math.ceil(Math.hypot(M.a, M.b) * s * 6) / 4),
+      tour = Math.round((sens < 0 ? -a : a) / PAS),
+      jour = TEINTE ? c => hexa(TEINTE(c)) : lit ? null : nuit,
+      effroi = Math.round(peur * 2) / 2,
+      cle = [tour, cire ? 1 : 0, ferme ? 1 : 0, effroi, lit ? 1 : 0, e, TEINTE ? jour('#eebb99') : ''].join();
+    let c = peintes.get(cle);
+    if (!c) {
+      c = document.createElement('canvas');
+      c.width = w * e;
+      c.height = h * e;
+      const g = c.getContext('2d');
+      g.setTransform(e, 0, 0, e, c.width / 2, c.height / 2 - 15 * e);
+      TETE(g, {
+        coiffure: COIFFURE.cle,
+        chapeau: cire ? 1 : 0,
+        tenue: 'chemise',
+        tete: tour * PAS,
+        corps: tour * PAS * 0.8,
+        lever: 0,
+        yeux: ferme ? 0 : 0.95 + effroi * 0.1,
+        sourcils: effroi,
+        reg: 0,
+        vent: 0,
+        t: 0,
+        col: 0,
+        natte: 0,
+        reflet: 0,
+        teinte: jour,
+      });
+      if (peintes.size > 90) peintes.delete(peintes.keys().next().value);
+      peintes.set(cle, c);
+    }
+    G.save();
+    G.scale(sens * s, s);
+    G.imageSmoothingQuality = 'high';
+    G.drawImage(c, -w / 2, 15 - h / 2, w, h);
+    G.restore();
+  };
+})();
