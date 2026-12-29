@@ -13,6 +13,7 @@ import './film/tableaux/7-yeux.js';
 import './film/tableaux/8-vitre.js';
 import { Phare } from './phare/niveau.js';
 import { Descente } from './descente/niveau.js';
+import { charger } from './musique.js';
 import { Son } from './son.js';
 import { Atelier } from './visage/atelier.js';
 import { Zone } from './zone/zone.js';
@@ -146,7 +147,8 @@ function tic(m) {
     peindre();
     montrer();
   }
-  if (N) Son.jeu(N, h, marche);
+  /* sur l'image de fin, la musique va jusqu'à sa dernière note */
+  if (N) Son.jeu(N, h, marche || scene === 'fin', essai ? zone.musique : undefined);
   else Son.film(t, marche && scene === 'film');
   requestAnimationFrame(tic);
 }
@@ -470,7 +472,10 @@ $('#plein').addEventListener('click', plein);
 addEventListener('pointermove', e => e.target.closest?.('#pad') || reveiller());
 addEventListener('pointerdown', e => e.target.closest?.('#pad') || reveiller());
 addEventListener('resize', cadrerPage);
-addEventListener('visibilitychange', () => document.hidden && marche && basculer());
+addEventListener('visibilitychange', () => {
+  if (document.hidden && marche) basculer();
+  Son.dormir(document.hidden);
+});
 /* touché à la souris ou au doigt, un bouton rend aussitôt les touches à Doriane */
 addEventListener('click', e => e.detail && e.target.closest?.('button')?.blur());
 
@@ -495,6 +500,9 @@ requestAnimationFrame(m => {
   avant = m;
   tic(m);
 });
+
+/* le film s'ouvre sur le piano : il est prêt avant qu'on commence */
+charger('piano');
 
 /* pour les essais : tenir l'horloge soi-même */
 window.NUIT = {

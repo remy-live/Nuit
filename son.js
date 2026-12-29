@@ -1,10 +1,11 @@
 /* ═════════════ LE SON ═════════════
-   Tout est fabriqué ici : la mer et le vent sont du souffle filtré, la musique des accords très lents dans un grand écho.
+   Les bruits sont fabriqués ici : la mer et le vent sont du souffle filtré. Quand aucun morceau ne joue (voir musique.js), des accords très lents tiennent la note dans un grand écho.
    Comme l'image, le film se lit à partir de son temps : FILM dit, tableau par tableau, combien on entend de chaque chose et ce qui sonne. Le phare et la descente, eux, se lisent à partir de ce qui s'y passe : PARTITIONS dit quel accord pour quel moment (le premier qui convient), et combien on entend de chaque chose. */
 import { borne, cloche, doux } from './film/dessin.js';
 import { TABLEAUX } from './film/film.js';
 import { CASSE } from './film/tableaux/4-lampe.js';
 import { PORTE } from './monde/plan.js';
+import { Musique, musiqueDuFilm, musiqueDuLieu } from './musique.js';
 import { enJeu } from './phare/decor.js';
 
 const la = n => 440 * Math.pow(2, (n - 69) / 12);
@@ -185,7 +186,9 @@ const EN_DESCENDANT = [
   [N => N.P.y > 300, [36, 43, 55, 58, 62]],
   [() => true, [38, 50, 57, 60, 65]],
 ];
+const SILENCE = { mer: 0, creux: 0, vent: 0, lampe: 0, feu: 0, nappe: 0 };
 const niveauxDeLaDescente = N => {
+  if (N.fini) return SILENCE;
   const { P, e } = N,
     grotte = P.x < 570 && P.y > 560 && P.y < 860 ? 1 : 0,
     vite = borne((Math.hypot(P.vx, P.vy) - 80) / 300, 0, 1),
@@ -223,6 +226,8 @@ export const Son = (() => {
     v = null,
     dernier = -1,
     accord = null,
+    musique = null,
+    mene = false, // un morceau joue : à lui les notes, au jeu les bruits
     muet = false,
     rose = null,
     blanc = null;
@@ -265,16 +270,20 @@ export const Son = (() => {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!chez && !AC) return;
     ac = chez || new AC();
-    const maitre = ac.createGain(),
+    const porte = ac.createGain(), // tout passe par elle : la pause, le silence
+      maitre = ac.createGain(),
       doucir = ac.createDynamicsCompressor(),
       echo = ac.createConvolver(),
       mouille = ac.createGain();
-    maitre.gain.value = 0;
+    porte.gain.value = 0;
+    porte.connect(ac.destination);
+    if (!chez) musique = Musique(ac, porte);
+    maitre.gain.value = 0.8;
     /* rien sous 45 hertz : on ne l'entendrait pas, et ça ferait souffrir les petits haut-parleurs */
     const grave = ac.createBiquadFilter();
     grave.type = 'highpass';
     grave.frequency.value = 45;
-    maitre.connect(grave).connect(doucir).connect(ac.destination);
+    maitre.connect(grave).connect(doucir).connect(porte);
     const n = ac.sampleRate * 5,
       r = ac.createBuffer(2, n, ac.sampleRate);
     for (const c of [0, 1]) {
@@ -305,6 +314,7 @@ export const Son = (() => {
     ronron.connect(rf).connect(ro).connect(maitre);
     ronron.start();
     v = {
+      porte,
       maitre,
       echo,
       nap,
@@ -372,6 +382,8 @@ export const Son = (() => {
     g.connect(v.echo);
     g.connect(v.maitre);
   }
+  /* une note du jeu : elle se tait quand un morceau joue */
+  const chanter = (...a) => mene || sonner(...a);
   /* les deux gestes de tous les bruits : une hauteur qui glisse, un souffle qui claque. loin : la part qui part dans l'écho */
   function glisser(type, de, a, dur, force, loin = 0.25, retard = 0) {
     const t = ac.currentTime + retard,
@@ -452,13 +464,13 @@ export const Son = (() => {
         [78, 5.6],
         [81, 8],
       ])
-        sonner(n, 0.3, 5, r);
+        chanter(n, 0.3, 5, r);
     },
     eteint: () => claquer(5000, 0.4, 0.1, 'highpass'),
     clac: () => glisser('square', 900, 500, 0.03, 0.035),
     /* la fusée est à plus d'un kilomètre : on la voit d'abord, le coup n'arrive que quatre secondes après, sourd */
     fusee() {
-      sonner(74, 0.45, 5, 0.2);
+      chanter(74, 0.45, 5, 0.2);
       glisser('sine', 78, 38, 1.6, 0.34, 1, 3.9);
       glisser('triangle', 120, 46, 0.5, 0.06, 1, 3.9);
     },
@@ -470,7 +482,7 @@ export const Son = (() => {
     const c = ac.currentTime,
       vers = (g, x) => g.gain.setTargetAtTime(x, c, 0.12),
       houle = 0.55 + 0.45 * Math.sin(h * 0.62) * Math.sin(h * 0.21 + 1);
-    v.maitre.gain.setTargetAtTime(marche && !muet ? 0.8 : 0, c, 0.25);
+    v.porte.gain.setTargetAtTime(marche && !muet ? 1 : 0, c, 0.25);
     vers(v.vague.g, N.mer * 0.56 * (0.45 + 0.55 * houle));
     vers(v.ecume.g, N.mer * 0.036 * houle ** 2);
     vers(v.creux.g, N.creux * 1.5 * (0.75 + 0.25 * Math.sin(h * 0.4)));
@@ -478,12 +490,13 @@ export const Son = (() => {
     v.vent.f.frequency.setTargetAtTime(430 + 150 * Math.sin(h * 0.27) + 60 * Math.sin(h * 0.71), c, 0.3);
     vers(v.feu.g, N.feu * 0.16 * (0.4 + 1.2 * Math.max(0, Math.sin(h * 13.1) * Math.sin(h * 7.7) * Math.sin(h * 3.3))));
     vers(v.ronron, N.lampe * 0.1);
-    vers(v.nap, N.nappe);
+    v.nap.gain.setTargetAtTime(mene ? 0 : N.nappe, c, 1.2);
     v.fil.frequency.setTargetAtTime(620 + 420 * Math.sin(h * 0.09) ** 2, c, 0.5);
   }
   /* le film, à chaque image. t : son temps ; marche : il avance */
   function film(t, marche) {
     if (!ac) return;
+    mene = !!musique?.suivre(musiqueDuFilm(t), marche);
     regler(niveauxDuFilm(t), t, marche);
     /* ce qui sonne : tout ce qu'on a franchi depuis l'image d'avant. Après un saut dans le film, seulement l'accord en cours. */
     const saut = t < dernier || t - dernier > 0.6,
@@ -491,29 +504,39 @@ export const Son = (() => {
       { accords, notes, gouttes } = partition();
     if (marche) {
       jouerAccord((accords.findLast(q => q[0] <= t) || accords[0])[1]);
-      for (const [q, n, f] of notes) if (franchi(q)) sonner(n, f);
+      for (const [q, n, f] of notes) if (franchi(q)) chanter(n, f);
       for (const [q] of gouttes) if (franchi(q)) goutte();
       if (franchi(TABLEAUX.find(p => p.cle === 'lampe').debut + CASSE)) casser();
     }
     dernier = t;
   }
-  /* le jeu, à chaque image. N : le lieu où elle est ; h : l'heure qu'il est */
-  function jeu(N, h, marche) {
+  /* le jeu, à chaque image. N : le lieu où elle est ; h : l'heure qu'il est ; choix : un autre morceau que celui du lieu, ou null pour aucun */
+  function jeu(N, h, marche, choix) {
     if (!ac) return;
     dernier = -1;
+    mene = !!musique?.suivre(choix === undefined ? musiqueDuLieu(N) : [choix], marche);
     const [moments, niveaux] = PARTITIONS[N.m.sc.nom] || [PARTOUT, niveauxPartout];
     regler(niveaux(N), h, marche);
     if (marche) {
       const L = moments.find(q => q[0](N))[1];
       /* chaque moment nouveau commence par une note seule */
-      if (accord && accord !== L) sonner(L.at(-1) + 12, 0.35);
+      if (accord && accord !== L) chanter(L.at(-1) + 12, 0.35);
       jouerAccord(L);
       for (const b of N.bruits) entendre(b);
     }
     N.bruits.length = 0;
   }
+  /* la page qu'on ne regarde plus se tait tout de suite */
+  function dormir(oui) {
+    if (!ac) return;
+    if (oui) {
+      musique?.suspendre();
+      ac.suspend();
+    } else ac.resume();
+  }
   return {
     demarrer,
+    dormir,
     film,
     jeu,
     get muet() {

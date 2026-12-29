@@ -1,10 +1,11 @@
 /* ═════════════ LA ZONE D'ESSAIS ═════════════ (touche T)
    Hors du jeu : tout ce qu'on veut comparer ou rejouer sans refaire le chemin, rangé par rubrique et sous-rubrique. La barre du haut passe d'une rubrique à l'autre ;
-   pendant un essai, elle montre ses voisins, et N et B vont au suivant et au précédent. */
+   pendant un essai, elle montre ses voisins, et N et B vont au suivant et au précédent. Au bout, les musiques : on en change sans quitter le lieu. */
 import { T } from '../film/dessin.js';
 import { Film, TABLEAUX } from '../film/film.js';
 import { MER, MERS } from '../film/mers.js';
 import { FOND, PORT, VILLES } from '../decors/decors.js';
+import { MORCEAUX } from '../musique.js';
 import { ATTIRANCE, ENIGMES, ENNEMIS, FEU } from './enigmes.js';
 import { AU_PHARE, AUTOUR, DEHORS } from './etapes.js';
 
@@ -161,8 +162,30 @@ export function Zone(racine, voisins, aller) {
 
   /* ── pendant un essai ── les voisins de q : ceux de sa rubrique, sous leurs sous-rubriques */
   const rubriqueDe = q => RUBRIQUES.findIndex(({ rayons }) => rayons.some(([, L]) => L.includes(q)));
-  let montres = -1;
+  let montres = -1,
+    musique; // rien : celle du lieu ; null : aucune
   const puces = new Map();
+  const puce = (nom, geste) => {
+    const b = faire('button', '', nom);
+    b.addEventListener('click', geste);
+    return b;
+  };
+  const musiques = [
+    [undefined, 'celle du lieu'],
+    ...Object.entries(MORCEAUX)
+      .filter(([, m]) => m.nom)
+      .map(([cle, m]) => [cle, m.nom]),
+    [null, 'aucune'],
+  ].map(([cle, nom]) => {
+    const b = puce(nom, () => mettre(cle));
+    b.cle = cle;
+    return b;
+  });
+  const mettre = cle => {
+    musique = cle;
+    for (const b of musiques) b.setAttribute('aria-pressed', b.cle === cle);
+  };
+  mettre(undefined);
   function entourer(q) {
     const r = q ? rubriqueDe(q) : -1;
     voisins.hidden = r < 0;
@@ -177,13 +200,13 @@ export function Zone(racine, voisins, aller) {
             'rayon',
             faire('small', '', titre),
             ...L.map(v => {
-              const b = faire('button', '', v.nom);
-              b.addEventListener('click', () => choisir(v));
+              const b = puce(v.nom, () => choisir(v));
               puces.set(v, b);
               return b;
             }),
           ),
         ),
+        faire('div', 'rayon', faire('small', '', 'Musique'), ...musiques),
       );
     }
     for (const [v, b] of puces) b.setAttribute('aria-pressed', v === q);
@@ -193,6 +216,9 @@ export function Zone(racine, voisins, aller) {
 
   return {
     entourer,
+    get musique() {
+      return musique;
+    },
     /* le suivant (1) ou le précédent (−1), dans la même rubrique */
     voisin(q, sens) {
       const L = RUBRIQUES[rubriqueDe(q)].rayons.flatMap(([, l]) => l);

@@ -1,0 +1,146 @@
+/* ═════════════ LA MUSIQUE ═════════════
+   Cinq morceaux, et le lieu ou le moment de chacun : tout se choisit ici. Un morceau se joue une fois, puis se tait : on entend la mer, le vent et les accords du jeu ; il revient plus tard.
+   Quitté en route, il reprend là où il en était. Tant qu'il n'est pas chargé, ou s'il manque, le jeu garde ses accords. */
+
+/* fichier : dans musique/ ; force : pour qu'ils s'entendent tous pareil ; entree, sortie : le temps d'arriver et de partir, en secondes */
+export const MORCEAUX = {
+  piano: { nom: 'Nocturnal Wonder', fichier: 'piano', force: 0.95, entree: 0.4, sortie: 5 },
+  harmonie: { nom: 'The Unresolved Harmony', fichier: 'harmonie', force: 0.75, entree: 5, sortie: 5 },
+  cathedrale: { nom: 'Vast Cathedral Silence', fichier: 'cathedrale', force: 0.9, entree: 3, sortie: 6 },
+  lagon: { nom: 'Luminous Underwater Bloom', fichier: 'lagon', force: 0.7, entree: 3, sortie: 5 },
+  orgue: { nom: 'The Final Note', fichier: 'finale', force: 0.7, entree: 4, sortie: 3 },
+  /* le même, pris juste avant son sommet : il porte la vague */
+  vague: { fichier: 'finale', force: 0.85, entree: 3, sortie: 3, repos: Infinity },
+};
+
+const REPOS = 75, // le silence avant qu'un morceau revienne
+  COUPURE = 211.9, // l'instant où tout s'arrête dans le grand final, avant sa dernière note
+  LEVEE = 20; // la vague dure vingt secondes : quand elle s'arrête, la musique aussi
+
+/* ce qui se joue en ce moment : [morceau, où il doit en être]. Le deuxième ne sert que si l'image le commande. */
+const LIEUX = {
+  /* la peur, dans le noir ; puis le piano, dès qu'elle a sa lumière */
+  'Le phare': N => [N.m.lampe.feu ? 'piano' : 'harmonie'],
+  /* la descente s'ouvre sur tout le paysage. En bas, l'orgue commence. La vague l'emporte. */
+  'La descente'({ e, fini, P }) {
+    if (e.vague) return ['vague', fini ? null : COUPURE - LEVEE + e.vague];
+    return [P.x > 1480 && P.y > 1960 ? 'orgue' : 'cathedrale'];
+  },
+  'Autour du phare': () => ['cathedrale'],
+  'Les bancs de sable': () => ['cathedrale'],
+  'Le cimetière des bateaux': () => ['harmonie'],
+  'La forêt d’algues': () => ['lagon'],
+  'Le jardin de corail': () => ['lagon'],
+  'Le port à sec': () => ['piano'],
+  'En couleurs': () => ['piano'],
+  'Estampe bleue': () => ['piano'],
+};
+export const musiqueDuLieu = N => LIEUX[N.m.sc.nom]?.(N) || [null];
+/* le film et le piano durent autant l'un que l'autre, et le piano se tait quand la lampe meurt */
+export const musiqueDuFilm = t => ['piano', t];
+
+/* un silence d'un instant : joué pendant le tout premier geste, il donne à la page le droit de jouer la suite */
+const RIEN = 'data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQIAAAAAAA==';
+
+/* fichier → son adresse une fois chargé, ou null s'il manque ; rien tant qu'il est en route */
+const charges = new Map();
+export function charger(quoi) {
+  const { fichier } = MORCEAUX[quoi];
+  if (!charges.has(fichier)) {
+    charges.set(fichier, undefined);
+    fetch(`musique/${fichier}.mp3`)
+      .then(r => (r.ok ? r.blob() : Promise.reject(r.status)))
+      .then(b => charges.set(fichier, URL.createObjectURL(b)))
+      .catch(() => charges.set(fichier, null));
+  }
+  return charges.get(fichier);
+}
+
+/* deux platines : pendant que l'une s'efface, l'autre arrive */
+export function Musique(ac, sortie) {
+  const reprises = new Map(), // morceau → où il en était
+    platines = [0, 1].map(() => {
+      const son = new Audio(RIEN),
+        g = ac.createGain();
+      g.gain.value = 0;
+      ac.createMediaElementSource(son).connect(g).connect(sortie);
+      son.play().catch(() => {});
+      const p = { son, g, morceau: null, part: 0 };
+      son.addEventListener('ended', () => son.ended && finir(p));
+      return p;
+    });
+  let voulu = null,
+    ici = null, // la platine qu'on écoute
+    derniere = null,
+    pasAvant = 0, // rien ne commence avant cette heure
+    arret = 0;
+
+  /* il est allé jusqu'au bout */
+  function finir(p) {
+    if (!p.morceau) return;
+    const { repos = REPOS } = MORCEAUX[p.morceau];
+    reprises.delete(p.morceau);
+    p.morceau = null;
+    if (p !== ici) return;
+    ici = null;
+    pasAvant = ac.currentTime + repos;
+  }
+  function quitter(p) {
+    const t = ac.currentTime,
+      { sortie: s } = MORCEAUX[p.morceau];
+    p.g.gain.cancelScheduledValues(t);
+    p.g.gain.setTargetAtTime(0, t, s / 4);
+    p.part = t + s * 1.5;
+  }
+  function lancer(quoi, ou) {
+    const { force, entree } = MORCEAUX[quoi],
+      t = ac.currentTime,
+      encore = platines.find(q => q.morceau === quoi); // il s'effaçait à peine : il remonte
+    ici = encore || platines.find(q => !q.morceau) || platines.find(q => q !== derniere);
+    derniere = ici;
+    ici.g.gain.cancelScheduledValues(t);
+    if (!encore) {
+      ici.son.src = charger(quoi);
+      ici.son.currentTime = ou ?? reprises.get(quoi) ?? 0;
+      ici.morceau = quoi;
+      ici.g.gain.setValueAtTime(0, t);
+    }
+    ici.part = 0;
+    ici.g.gain.setTargetAtTime(force, t, entree / 3);
+  }
+  const tourner = p => p.son.paused && !p.son.ended && p.son.play().catch(() => {});
+  const suspendre = () => platines.forEach(p => p.son.pause());
+
+  /* à chaque image. quoi : le morceau, ou null ; ou : l'endroit exact, quand l'image le commande. Rend vrai quand la musique mène : le jeu lui laisse alors les notes. */
+  function suivre([quoi, ou = null], marche) {
+    const t = ac.currentTime;
+    if (!marche) {
+      /* le temps que le son s'efface, puis on arrête les platines */
+      arret ||= t + 0.8;
+      if (t > arret) suspendre();
+      return !!ici;
+    }
+    arret = 0;
+    const adresse = quoi && charger(quoi);
+    /* en attendant le nouveau, on garde l'ancien */
+    if (quoi !== voulu && adresse !== undefined) {
+      voulu = quoi;
+      pasAvant = 0;
+      if (ici) quitter(ici);
+      ici = null;
+    }
+    for (const p of platines)
+      if (p.part && t > p.part) {
+        reprises.set(p.morceau, p.son.currentTime);
+        p.morceau = null;
+        p.part = 0;
+        p.son.pause();
+      }
+    if (!ici && adresse && (t >= pasAvant || ou != null)) lancer(quoi, ou);
+    /* l'image a sauté : la musique saute avec elle */
+    if (ici?.morceau === quoi && ou != null && Math.abs(ici.son.currentTime - ou) > 0.4) ici.son.currentTime = ou;
+    for (const p of platines) if (p.morceau) tourner(p);
+    return !!ici;
+  }
+  return { suivre, suspendre };
+}

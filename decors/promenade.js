@@ -58,6 +58,7 @@ export const promenade = ({
     if (fond) rocs.push(...bande(enPoints(fond.sol, fond.de - 2, fond.a + 2, 0.25, dx), enX(fond.de) + dx, enX(fond.a) + dx));
     const milieu = enX(x0 + large / 2),
       sc = {
+        nom,
         L: enX(x0 + large + BORD),
         gauche: enX(x0 - BORD - 4) + dx,
         haut: cime,
