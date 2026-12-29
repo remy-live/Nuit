@@ -2,13 +2,22 @@
 import { HUBLOT, chambre } from '../chambre.js';
 import { T, TAU, doux, entre, placer } from '../dessin.js';
 import { TABLEAUX, heureDuFilm } from '../film.js';
-import { poisson } from '../objets.js';
 import { azimut } from '../phare.js';
-export const POISSONS = t => [
-  [0, -9 + Math.sin(t * 0.21) * 9, 9, 0.45, Math.cos(t * 0.21) > 0 ? 1 : -1, '#ffb066', '#e0643f'],
-  [2, 3 + Math.sin(t * 0.17 + 2) * 12, 15, 0.32, Math.cos(t * 0.17 + 2) > 0 ? 1 : -1, '#ffb066', '#e0643f'],
-  [5, 12 - Math.sin(t * 0.24 + 1) * 8, 7, 0.34, Math.cos(t * 0.24 + 1) > 0 ? -1 : 1, '#bfe8d8', '#5fb0ad'],
-];
+/* un petit banc qui passe et repasse, serré, et un plus gros, plus bas : le rang, x, y, la taille, le sens */
+export const POISSONS = t => {
+  const a = t * 0.19 + 0.4,
+    s = Math.cos(a) > 0 ? 1 : -1,
+    b = t * 0.13 + 2;
+  return [
+    ...[
+      [0, 0, 0.3],
+      [-6.4, 2.6, 0.25],
+      [-5.2, -3, 0.23],
+      [-11.4, -0.4, 0.21],
+    ].map(([u, v, q], i) => [i, -1 + Math.sin(a) * 17 + u * s, 9 + v, q, s]),
+    [6, 2 + Math.sin(b) * 13, 19, 0.44, Math.cos(b) > 0 ? 1 : -1],
+  ];
+};
 /* la lampe tourne là-haut : sa lumière passe et repasse sur la trappe */
 export const passage = t => 0.62 + 0.38 * Math.max(0, Math.cos(azimut(t) * 2)) ** 3;
 /* cadrer : le point (x, y) de la chambre au milieu de l'image, z fois plus grand */

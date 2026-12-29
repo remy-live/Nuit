@@ -1,12 +1,30 @@
-/* ── ASSOMMÉE ── le même corps, livré à la physique, le temps de reprendre ses esprits ── */
-MOUVEMENTS.molle = D => {
-  const { m, P, B } = D;
+/* ── SONNÉE ── elle ne se casse pas : son corps reste entier, c'est sa volonté qui s'en va. Le choc la renverse, ses genoux cèdent, elle s'allonge ; puis elle reprend ses esprits. ── */
+MOUVEMENTS.sonnee = D => {
+  const { P } = D;
+  /* ses poses : renversée en l'air, puis à genoux, puis couchée, le front sur le bras */
+  const RENVERSEE = { hx: -2, hy: -25, ln: -0.42, na: 0.5, A: [9, -9, -0.5], Q: [2, -5, 0.1], m1: [12, -40], m2: [-15, -36] };
+  const A_GENOUX = { hx: -4, hy: -13, ln: 0.62, na: 0.45, A: [-14, -3.4, 1.1], Q: [-17, -3.2, 1.25], m1: [15, -10], m2: [9, -6] };
+  const COUCHEE = {
+    hx: -9,
+    hy: -4.4,
+    ln: 1.5,
+    na: -0.12,
+    A: [-33, -3.4, 1.35],
+    Q: [-30, -2.8, 1.45],
+    m1: [18.5, -2.2],
+    m2: [-2, -1.6],
+  };
+  const entre = (a, b, k) => {
+    const z = {};
+    for (const n in a) z[n] = Array.isArray(a[n]) ? a[n].map((v, i) => lp(v, b[n][i], k)) : lp(a[n], b[n], k);
+    return z;
+  };
 
-  /* mort : elle se réveille plus loin, au dernier endroit sûr */
-  D.assommer = P.assommer = mort => {
+  /* mort : elle se réveille au dernier endroit sûr · pousse : de quel côté le choc l'envoie */
+  D.assommer = P.assommer = (mort, pousse = 0) => {
     P.arme = P.lance = null;
     if (P.porte) D.lacherObjet(P.vx * 0.5, -30);
-    if (P.mode === 'molle') return;
+    if (P.mode === 'sonnee') return;
     D.lacherPrise();
     D.quitter();
     if (P.lampe) {
@@ -16,31 +34,34 @@ MOUVEMENTS.molle = D => {
     D.lacherCorde();
     P.geste = null;
     P.mort = mort;
-    P.po = Poupee(m, P);
-    D.oublierPose();
-    D.solide(0);
-    D.changer('molle');
-    m.sons.push('corps');
+    /* accroupie pour le moteur : rien ne bute sur un buste qui n'est plus debout */
+    D.solide(1, 1);
+    D.changer('sonnee', { sol: 0 });
+    if (pousse) D.poser(P.x, P.y - 1, pousse * 70, Math.min(P.vy, 0) - 40);
+    D.m.sons.push('corps');
   };
 
   return {
     pas({ dt }) {
-      P.po.t += dt;
-      const T = P.po.tronc.getPosition();
-      P.x = T.x / S;
-      P.y = T.y / S + 6;
-      B.setTransform(V2(P.x * S, (P.y - 15) * S), 0);
-      D.aller(0, 0);
-      if (P.po.t <= (P.mort ? 2.3 : 1.9)) return;
-      const h = P.mort ? null : m.sonde(P.x, P.y - 14, P.x, P.y + 20);
-      P.po.fin();
-      P.po = null;
-      if (P.mort) D.poser(...P.sauf);
-      else D.poser(P.x, h ? h.y : P.y);
+      const q = P.etat;
+      D.solDessous(1);
+      if (P.sol) {
+        q.sol += dt;
+        D.aller(P.vx * 0.86, D.vitesseY());
+      }
+      if (P.mt <= (P.mort ? 2.3 : 1.9) || (!q.sol && P.mt < 4)) return;
       D.solide(1);
+      if (P.mort) D.poser(...P.sauf);
       D.changer(P.mort ? 'libre' : 'releve');
       if (P.mort && !P.lampe) D.prendreLampe();
       P.mort = 0;
+    },
+    pose(z) {
+      const { sol } = P.etat;
+      const tombe =
+        sol < 0.26 ? entre(RENVERSEE, A_GENOUX, ease(sol / 0.26)) : entre(A_GENOUX, COUCHEE, ease((sol - 0.26) / 0.34));
+      Object.assign(z, tombe);
+      if (sol) D.epouserLaPente(z, cl((sol - 0.2) / 0.3, 0, 1));
     },
   };
 };

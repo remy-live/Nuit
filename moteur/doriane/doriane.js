@@ -124,7 +124,6 @@ function Oriane(m, x, y) {
 
   /* elle ne sort pas du monde, et n'est jamais dans la roche */
   function garder() {
-    if (P.mode === 'molle') return;
     if (P.y > m.LH + 40) {
       D.quitter();
       P.airT = 0;
@@ -171,7 +170,7 @@ function Oriane(m, x, y) {
     b.y = nage ? P.y - 18 : P.y - b.h / 2;
     b.vx = P.vx;
     b.vy = P.vy;
-    m.presences = P.mode === 'molle' ? [] : [b];
+    m.presences = P.mode === 'sonnee' ? [] : [b];
     return nv;
   }
 
@@ -190,7 +189,7 @@ function Oriane(m, x, y) {
     P.vent = m.ventSur(P.x, P.y);
     P.brise = cl(P.vent[0], -12, 12);
     c.nv = sentirLEau(c.dt);
-    if (P.mode === 'molle') return MV.molle.pas(c);
+    if (P.mode === 'sonnee') return MV.sonnee.pas(c);
     D.mouvement().avant?.();
     const geste = P.geste;
     D.avancerGeste(c.dt);
@@ -211,7 +210,7 @@ function Oriane(m, x, y) {
   /* après le calcul du monde */
   P.apres = () => {
     D.lire();
-    if (P.mode !== 'molle') P.poseCorps();
+    P.poseCorps();
     D.suivreMains();
   };
 

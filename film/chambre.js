@@ -151,31 +151,29 @@ export function parLaVitre(o) {
       }
     });
     dans([x - 32, E + 2, x + 32, E + 2, x + 32, y + 40, x - 32, y + 40], () => {
-      /* les algues tiennent debout parce qu'il y a de l'eau */
-      for (const [a, g, s] of [
-        [-18, 17, 1],
-        [-14, 12, -1],
-        [15, 20, -1],
-        [19, 13, 1],
-        [11, 9, 1],
-      ])
-        for (let k = 0; k < 6; k++) {
-          const c = q => x + a + Math.sin(q * 1.2 + a + t * 0.9) * 0.4 * q * s,
-            y0 = y + 26 - (g * k) / 6,
-            y1 = y + 26 - (g * (k + 1)) / 6;
-          poly(melange(k % 2 ? '#1f7a5e' : '#176650', '#0a2038', N * 0.6), [
-            c(k) - 0.9,
-            y0,
-            c(k) + 0.9,
-            y0,
-            c(k + 1) + 0.8,
-            y1,
-            c(k + 1) - 0.8,
-            y1,
-          ]);
-        }
-      for (const [p, u, w, s, sens, c, d] of o.poissons || [])
-        poisson(x + u, y + w + Math.sin(t * 0.8 + p) * 0.8, s, sens, c, d, t + p);
+      /* les algues tiennent debout parce qu'il y a de l'eau : de longs rubans, de la couleur de l'eau profonde, un bord au clair */
+      for (const [a, g, s, l] of [
+        [-20, 24, 1, 2],
+        [-15, 16, -1, 1.6],
+        [-11, 10, 1, 1.3],
+        [21, 15, 1, 1.7],
+        [16, 26, -1, 2.1],
+        [11.5, 13, 1, 1.4],
+      ]) {
+        const n = 7,
+          axe = q => x + a + Math.sin(q * 3.1 + a + t * 0.7) * 2.6 * q * s,
+          rang = (k0, k1) => {
+            const p = [];
+            for (let i = 0; i <= n; i++)
+              p.push(axe(i / n) + k0 * l * Math.sin(Math.PI * (0.22 + (0.78 * i) / n)), y + 27 - (g * i) / n);
+            for (let i = n; i >= 0; i--)
+              p.push(axe(i / n) + k1 * l * Math.sin(Math.PI * (0.22 + (0.78 * i) / n)), y + 27 - (g * i) / n);
+            return p;
+          };
+        poly(melange('#125066', '#0a2038', N * 0.6), rang(-1, 1));
+        poly(melange('#1d6f7c', '#0a2038', N * 0.6), rang(-1, -0.15));
+      }
+      for (const [p, u, w, s, sens] of o.poissons || []) poisson(x + u, y + w + Math.sin(t * 0.8 + p) * 0.8, s, sens, t + p, N);
     });
   }
 }
@@ -422,19 +420,20 @@ function dormeuse(o) {
     -0.7,
   );
   P('#cb9077', 29.2, -1, 29.1, -2.6, 26, -1.9, 23, -1, 26.4, -0.7);
-  /* sa natte passe sur l'épaule et tombe du lit */
-  const w = Math.sin(o.t * 0.9) * 0.25;
+  /* sa natte sort de derrière l'oreille, suit la nuque, passe l'épaule et retombe sur le drap */
+  const w = Math.sin(o.t * 0.9) * 0.2;
   MODELE.tresse(
     T.g,
     [
-      [x0 + 25.4, haut - 13.2],
-      [x0 + 31.6, haut - 11.4 - b * 0.5],
-      [x0 + 35.2, haut - 7 + w * 0.3],
-      [x0 + 36.6, haut - 3.4 + w],
+      [x0 + 20.6, haut - 15.4],
+      [x0 + 26.4, haut - 15.6 - b * 0.3],
+      [x0 + 32.4, haut - 16.4 - b * 0.9],
+      [x0 + 37.4, haut - 12.6 - b * 0.7],
+      [x0 + 39.4, haut - 6.6 + w],
     ],
-    2.4,
-    1.6,
-    3,
+    2.2,
+    1.5,
+    5,
   );
 }
 /* le lit, dans l'axe de la vitre, à sa taille */

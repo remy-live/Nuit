@@ -2,7 +2,7 @@
    Une seule caméra pour tout. Le cadre du jeu (r) dit où elle est : plus il est grand, plus elle a reculé. Le ciel, l'horizon, la plaine nue et les bateaux couchés sont vus par elle, dans la perspective du film ;
    la montagne et le phare sont dans le plan où marche Doriane, et tombent donc toujours exactement à leur place. */
 import { FOYER, HEURES, Oeil, ciel, etoiles, nuages } from '../film/ciel.js';
-import { T, borne, eclat, entre, halo, hasard, lumiere, melange, placer, poly, rond } from '../film/dessin.js';
+import { T, borne, eclat, entre, halo, hasard, lumiere, melange, placer, poly, rond, teinte } from '../film/dessin.js';
 import { voilier } from '../film/phare.js';
 import { AXE, K, LAGUNE, PLAN, X0 as MILIEU, Y0, relief } from './plan.js';
 
@@ -45,108 +45,148 @@ export function voute(oe, t) {
   nuages(NUIT, oe.hz, t, 0.7);
 }
 
-/* ── LA PLAINE ── le fond de la mer, à nu. Des rangs posés une fois pour toutes, de l'horizon jusqu'à nous : la caméra bouge, eux non.
-   Entre deux rangs, chaque pli a son côté clair et son côté d'ombre ; dans le sillon, l'eau est restée. */
-const RANGS = (() => {
-  const p = [];
-  for (let d = 2.4; d < 2600; d *= 1.085) p.push(d);
-  return { loin: p.map(d => PLAN - 2.4 + d).reverse(), pres: p.map(d => PLAN - d + 1.6).filter(z => z > PLAN - 180) };
-})();
+/* ── LA PLAINE ── le fond de la mer, à nu : un filet de triangles posé une fois pour toutes sur le relief, serré de près, large au loin. La caméra bouge, lui non.
+   Chaque triangle a sa pente, et la lune l'éclaire selon elle. Là où le sol passe sous le niveau de l'eau, le triangle est coupé net : la rive est une ligne, pas un escalier. */
 const EAU = -(LAGUNE - Y0) / K; // le niveau de ce qui reste d'eau
-export const BATEAUX = [
-  [-62, 190, 1.5, 0.5],
-  [-150, 330, 1.6, 0.46],
-  [150, 380, 1.5, -0.5],
-  [-20, 520, 1.7, 0.4],
-  [104, 236, 1.4, 0.36],
-];
-function rang(oe, z, t, bas) {
-  const { W } = T,
-    d = z - oe.z;
-  if (d < 1.4) return;
-  const s = oe.S(z),
-    k = borne(Math.log(2600 / d) / Math.log(2600 / 3.4), 0, 1) ** 0.8,
-    /* tout le rang est sous l'image, ou derrière l'horizon : rien à peindre */
-    haut = oe.Y(-40, z);
-  if (haut > 204 && oe.Y(-84, z) > 204) return;
-  const n = 34,
-    p = [],
-    H = [];
-  /* chaque rang est découpé ailleurs que son voisin : pas de colonnes */
-  const large = W + 8 + (W + 8) / (n - 1),
-    X0 = -4 - (hasard(Math.round(z * 10), 77) * (W + 8)) / (n - 1),
-    colonne = i => X0 + (i / n) * large;
-  for (let i = 0; i <= n; i++) {
-    const X = colonne(i),
-      h = relief(oe.x + (X - W / 2) / s, z);
-    H.push(h);
-    p.push(X, oe.Y(Math.max(h, EAU), z));
+const RAISON = 1.17;
+const RANGS = (() => {
+  const loin = [],
+    pres = [];
+  for (let d = 2.4; d < 2700; d *= RAISON) loin.push(PLAN - 2.4 + d);
+  for (let d = 0; d < 160; d = d * RAISON + 1.2) pres.push(PLAN - d + 1.6);
+  return { loin: loin.reverse(), pres };
+})();
+/* les nœuds d'un rang : tous les tant de mètres, un peu de travers, un rang sur deux décalé */
+const pasDuRang = z => 2.2 + Math.abs(z - PLAN + 2.4) * 0.2;
+const nappes = new Map();
+const noeud = (z, i) => {
+  let L = nappes.get(z);
+  if (!L) nappes.set(z, (L = new Map()));
+  let n = L.get(i);
+  if (!n) {
+    const e = pasDuRang(z),
+      x = (i + 0.36 * (hasard(i, Math.round(z * 7)) - 0.5) + (hasard(Math.round(z * 7), 5) < 0.5 ? 0.5 : 0)) * e;
+    L.set(i, (n = [x, relief(x, z), z]));
   }
-  const c = melange(melange(NUIT.ciel[6], NUIT.relief, borne(0.45 + k * 0.8, 0, 1)), NUIT.creux, 0.06 + 0.4 * k * k),
-    pas = d * 0.085,
-    e = Math.max(0.3, s * 0.35 + pas * s * 0.008),
-    /* de quoi rejoindre le rang suivant : de tout près, on ne voit pas de lignes */
-    joint = Math.max(e * 3, d < 60 ? 0.09 * s * (oe.y + 80) : 0);
-  poly(c, [...p, W + 14, bas, -14, bas]);
-  /* une étendue d'eau, sur ce rang : une lame plate, effilée à ses deux bouts */
-  let depuis = -1;
-  const mouille = i => {
-    if (i <= depuis) return;
-    let f = i;
-    while (f < n && H[f + 1] < EAU) f++;
-    depuis = f;
-    const bord = (a, b) => (H[a] === H[b] ? 0 : borne((H[a] - EAU) / (H[a] - H[b]), 0, 1)),
-      a = colonne(H[i] < EAU ? i : i + bord(i, i + 1)),
-      z1 = colonne(f < n ? f + bord(f, f + 1) : n),
-      Y = oe.Y(EAU, z),
-      l = z1 - a,
-      m = Math.min(l * 0.3, 14),
-      hh = Math.max(0.5, pas * s * 0.12 + e * 2);
-    poly(melange(NUIT.loin, NUIT.pres, k * 0.6), [
-      a,
-      Y,
-      a + m,
-      Y - hh * 0.25,
-      z1 - m,
-      Y - hh * 0.25,
-      z1,
-      Y,
-      z1 - m * 0.8,
-      Y + hh,
-      a + m * 0.6,
-      Y + hh,
-    ]);
-    eclat(
-      NUIT.eclat,
-      (a + z1) / 2 + Math.sin(z) * l * 0.2,
-      Y + hh * 0.3,
-      l * 0.2,
-      Math.min(0.5, hh * 0.12),
-      0.3 + 0.2 * Math.sin(t * 0.8 + z),
-    );
-  };
-  for (let i = 0; i < n; i++) {
-    const [x0, y0, x1, y1] = p.slice(i * 2, i * 2 + 4);
-    if (H[i] < EAU || H[i + 1] < EAU) {
-      mouille(i);
-      continue;
+  return n;
+};
+const BRUME = 2600;
+const loinDe = d => borne(Math.log(BRUME / d) / Math.log(BRUME / 3.4), 0, 1) ** 0.8;
+const couleurs = new Map();
+/* ce que la lune fait de cette pente : quelques tons, pas plus */
+const sable = (k, l) => {
+  const a = Math.round(k * 24),
+    b = Math.round(l * 7),
+    cle = a * 32 + b + 16;
+  let c = couleurs.get(cle);
+  if (!c) {
+    k = a / 24;
+    l = b / 7;
+    c = melange(melange(NUIT.ciel[6], NUIT.relief, borne(0.45 + k * 0.8, 0, 1)), NUIT.creux, 0.06 + 0.4 * k * k);
+    c = teinte(l > 0 ? melange(c, NUIT.rive, l * 0.3) : melange(c, NUIT.creux, -l * 0.42));
+    couleurs.set(cle, c);
+  }
+  return c;
+};
+/* une bande du filet, entre deux rangs. bas : jusqu'où on peint dessous, pour que rien ne passe entre deux triangles */
+function bande(oe, z0, z1, t, bas) {
+  const { W, g } = T,
+    d0 = z0 - oe.z,
+    d1 = Math.max(1.5, z1 - oe.z);
+  if (d0 < 1.6) return;
+  /* toute la bande est sous l'image : rien à peindre */
+  if (oe.Y(-40, z0) > 204 && oe.Y(-86, z0) > 204) return;
+  const large = (z, d) => {
+      const e = pasDuRang(z),
+        m = ((W / 2 + 6) * d) / oe.f;
+      return [Math.floor((oe.x - m) / e) - 2, Math.ceil((oe.x + m) / e) + 2];
+    },
+    rang = (z, d) => {
+      const [a, b] = large(z, d),
+        L = [];
+      for (let i = a; i <= b; i++) L.push(noeud(z, i));
+      return L;
+    },
+    A = rang(z0, d0),
+    B = rang(z1, d1),
+    zv = Math.max(z1, oe.z + 1.5),
+    k = loinDe(d0),
+    X = p => oe.X(p[0], Math.max(p[2], zv)),
+    Y = (p, h) => oe.Y(h, Math.max(p[2], zv)),
+    eau = teinte(melange(NUIT.loin, NUIT.pres, k * 0.62));
+  /* le dessous : la couleur moyenne, d'un bord à l'autre */
+  const fond = [];
+  A.forEach((p, i) => {
+    const q = A[i - 1],
+      [u, v] = q ? [q[1] - EAU, p[1] - EAU] : [1, 1];
+    /* la rive, entre deux nœuds */
+    if (u * v < 0) fond.push(X([entre(q[0], p[0], u / (u - v)), EAU, p[2]]), Y(p, EAU));
+    fond.push(X(p), Y(p, Math.max(p[1], EAU)));
+  });
+  poly(sable(k, 0), [...fond, W + 14, bas, -14, bas]);
+  const triangle = (p, q, r) => {
+    const [ux, uy, uz] = [q[0] - p[0], q[1] - p[1], q[2] - p[2]],
+      [vx, vy, vz] = [r[0] - p[0], r[1] - p[1], r[2] - p[2]];
+    let nx = uy * vz - uz * vy,
+      ny = uz * vx - ux * vz,
+      nz = ux * vy - uy * vx;
+    const n = Math.sign(ny) / (Math.hypot(nx, ny, nz) || 1);
+    nx *= n;
+    nz *= n;
+    const l = borne(-nx * 2.6 - nz * 1.5, -1, 1);
+    /* au-dessus de l'eau, au-dessous */
+    const sec = [],
+      mouille = [];
+    let v = r;
+    for (const w of [p, q, r]) {
+      const a = v[1] - EAU,
+        b = w[1] - EAU;
+      if (a * b < 0) {
+        const f = a / (a - b),
+          c = [entre(v[0], w[0], f), EAU, entre(v[2], w[2], f)];
+        sec.push(c);
+        mouille.push(c);
+      }
+      (b >= 0 ? sec : mouille).push(w);
+      v = w;
     }
-    const l = borne(((y0 - y1) / Math.max(0.5, x1 - x0)) * 2.2, -1, 1);
-    if (Math.abs(l) > 0.06)
-      poly(
-        l > 0 ? NUIT.rive : NUIT.creux,
-        [x0, y0, x1 + 0.3, y1, x1 + 0.3, y1 + joint, x0, y0 + joint],
-        Math.abs(l) * (l > 0 ? 0.26 : 0.3),
-      );
+    const trace = (L, c, plat) => {
+      if (L.length < 3) return;
+      g.fillStyle = c;
+      g.beginPath();
+      L.forEach((q, i) => g[i ? 'lineTo' : 'moveTo'](X(q), Y(q, plat ? EAU : q[1])));
+      g.closePath();
+      g.fill();
+    };
+    trace(sec, sable(k, l));
+    trace(mouille, eau, 1);
+  };
+  /* on coud les deux rangs : à chaque fois, le fil le plus court */
+  let i = 0,
+    j = 0;
+  while (i < A.length - 1 || j < B.length - 1) {
+    const avance = j >= B.length - 1 || (i < A.length - 1 && X(A[i + 1]) - X(B[j]) < X(B[j + 1]) - X(A[i]));
+    if (avance) (triangle(A[i], A[i + 1], B[j]), i++);
+    else (triangle(A[i], B[j + 1], B[j]), j++);
   }
-  if (d > 420) return;
-  /* des pierres, et des flaques où la lune se regarde. Toujours aux mêmes places. */
-  const j = Math.round(z * 10);
-  for (let i = 0; i < 7; i++) {
+  semer(oe, z1, d1, t);
+}
+/* des pierres, et des flaques où la lune se regarde. Toujours aux mêmes places. */
+function semer(oe, z, d, t) {
+  if (d > 420 || z - oe.z < 1.6) return;
+  const j = Math.round(z * 10),
+    s = oe.S(z);
+  for (let i = 0; i < 9; i++) {
     const x = (hasard(i, j * 3 + 1) - 0.5) * (260 + Math.abs(z - PLAN + 60) * 1.6),
       X = oe.X(x, z);
-    if (X < -20 || X > W + 20) continue;
+    if (X < -20 || X > T.W + 20) continue;
     const h = relief(x, z);
+    /* l'eau brille par endroits */
+    if (h < EAU - 0.3) {
+      const v = Math.sin(t * 0.8 + i * 2 + j);
+      if (v > 0) eclat(NUIT.eclat, X, oe.Y(EAU, z), borne(s * 2.6, 1, 16), borne(s * 0.14, 0.12, 0.6), 0.4 * v);
+      continue;
+    }
     if (h < EAU + 0.4) continue;
     const Y = oe.Y(h, z) + s * 0.3,
       q = (0.5 + hasard(i, j + 9) * 1.4) * s * borne(d / 40, 0.3, 1);
@@ -179,6 +219,13 @@ function rang(oe, z, t, bas) {
     }
   }
 }
+export const BATEAUX = [
+  [-62, 190, 1.5, 0.5],
+  [-150, 330, 1.6, 0.46],
+  [150, 380, 1.5, -0.5],
+  [-20, 520, 1.7, 0.4],
+  [104, 236, 1.4, 0.36],
+];
 /* tout ce qui est derrière le plan : le ciel, puis la plaine jusqu'à nous, et ce qui est posé dessus à son rang */
 export function horizon(r, t, choses = []) {
   dansLImage(r, () => {
@@ -192,10 +239,10 @@ export function horizon(r, t, choses = []) {
       ].sort((a, b) => b.z - a.z);
     let i = 0;
     voute(oe, t);
-    for (const z of RANGS.loin) {
+    RANGS.loin.forEach((z, j, R) => {
       while (i < L.length && L[i].z > z) L[i++].dessin(oe);
-      rang(oe, z, t, 230);
-    }
+      if (j < R.length - 1) bande(oe, z, R[j + 1], t, 230);
+    });
   });
 }
 /* et ce qui est devant : le sol qu'on a sous les yeux, entre la caméra et ses pieds */
@@ -206,7 +253,7 @@ export function devantElle(r, t) {
   dansLImage(r, () => {
     const oe = camera(r);
     placer(0, 120 * (1 - k) ** 2, 1, 0, () => {
-      for (const z of RANGS.pres) rang(oe, z, t, 330);
+      RANGS.pres.forEach((z, j, R) => j < R.length - 1 && bande(oe, z, R[j + 1], t, 330));
     });
   });
 }

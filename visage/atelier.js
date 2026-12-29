@@ -7,6 +7,8 @@ const GROUPES = [
     [
       ['tour', 'Tournée', 'vers nous', 'de profil', 0.7, 1.57],
       ['taille', 'Taille', 'petite', 'grande'],
+      ['crane', 'Crâne', 'court', 'profond'],
+      ['relief', 'Visage', 'plat', 'profond'],
     ],
   ],
   [
@@ -24,6 +26,7 @@ const GROUPES = [
       ['yeux', 'Taille', 'petits', 'grands'],
       ['ouverts', 'Paupières', 'lasses', 'ouvertes'],
       ['ecart', 'Écart', 'serrés', 'écartés'],
+      ['avance', 'De profil', 'enfoncés', 'près du nez'],
       ['coin', 'Coin', 'remonté', 'tombant'],
       ['iris', 'Iris', 'petit', 'grand'],
     ],

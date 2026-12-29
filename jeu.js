@@ -84,6 +84,7 @@ function peindreLeJeu(g) {
     rendu.vh0 = 200;
     rendu.carte = carte || N.e.carte;
     rendu.pres = atelier.ouvert ? dePres(N.P) : null;
+    rendu.loupe = loupe;
     rendu.dessine(N.m, N.P, { but: N.but, fige: !marche });
   }
 }
@@ -211,6 +212,13 @@ function regarder(tout) {
   page.dataset.vue = tout ? 'loin' : 'pres';
   $('#loin').setAttribute('aria-pressed', tout);
 }
+/* la loupe : la molette, deux doigts sur le pavé tactile, ou + et −. Un quart de la hauteur normale, ou seize fois. */
+let loupe = 1;
+function approcher(k) {
+  if (scene !== 'jeu') return;
+  loupe = Math.max(0.25, Math.min(16, loupe * k));
+  if (Math.abs(Math.log(loupe)) < 0.06) loupe = 1; // on retombe pile sur la vue normale
+}
 function regler(oui) {
   if (oui && !N) entrer();
   if (oui && carte) regarder(false);
@@ -321,6 +329,8 @@ addEventListener('keydown', e => {
   const bouton = e.target.closest?.('button');
   if (k === 'm') couper();
   else if (k === 'c' && scene === 'jeu') e.repeat || regarder(!carte);
+  else if (k === '+' || k === '=') approcher(1 / 1.2);
+  else if (k === '-') approcher(1.2);
   else if (k === '0') entrer(true);
   else if (k === 'f') plein();
   else if (k === 'p' || (k === 'escape' && scene === 'jeu')) e.repeat || basculer();
@@ -345,6 +355,14 @@ addEventListener('keydown', e => {
   } else return;
   e.preventDefault();
 });
+toile.addEventListener(
+  'wheel',
+  e => {
+    e.preventDefault();
+    approcher(Math.exp(Math.max(-60, Math.min(60, e.deltaY)) * (e.ctrlKey ? 0.012 : 0.004)));
+  },
+  { passive: false },
+);
 addEventListener('keyup', e => {
   const k = TOUCHES[e.key.toLowerCase()];
   if (k) presse(k, 0);

@@ -25,7 +25,6 @@
 <script src="moteur/doriane/mouvements/machines.js"></script>
 <script src="moteur/doriane/postures.js"></script>
 <script src="moteur/doriane/transition.js"></script>
-<script src="moteur/doriane/poupee.js"></script>
 <script src="moteur/doriane/doriane.js"></script>
 <script src="moteur/corps.js"></script>
 <script src="moteur/betes.js"></script>
@@ -38,8 +37,11 @@
 <script type="module">
 /* un lieu tout seul, sans la page du jeu : pour essayer ses mécanismes. lieu.py s'en sert. */
 import { Descente } from './descente/niveau.js';
-window.COMMENCER = o => {
-  const t0 = performance.now(), N = (window.N = Descente(o));
+import { Tour } from './tour/niveau.js';
+import { PAS, cap, ou } from './tour/plan.js';
+window.AUTOUR = { ou, cap, y: d => { const q = PAS.find(p => d >= p[0] && d <= p[1]); return q[2] + ((q[3] - q[2]) * (d - q[0])) / (q[1] - q[0]); } };
+window.COMMENCER = quoi => {
+  const t0 = performance.now(), N = (window.N = { descente: Descente, tour: Tour }[quoi]());
   window.I = { l: 0, r: 0, u: 0, d: 0, a: 0, up: 0, ap: 0 };
   return performance.now() - t0;
 };
@@ -54,7 +56,7 @@ let R;
 window.VOIR = (carte = 0, n = 200) => {
   const c = document.querySelector('#c');
   R ??= Rendu(c);
-  R.vw0 = 200 * c.width / c.height; R.vh0 = 200; R.carte = carte; R.saut = n ? 1 : 0; T.W = R.vw0;
+  R.vw0 = 200 * c.width / c.height; R.vh0 = 200; R.carte = carte === 1; R.pres = carte === 2 ? { x: N.P.x, y: N.P.y - 20, vh: 62 } : carte === 3 ? { x: N.P.x, y: N.P.y - 31, vh: 24 } : null; R.saut = n ? 1 : 0; T.W = R.vw0;
   const t = performance.now(); G = c.getContext('2d');
   R.dessine(N.m, N.P, { but: N.but });
   window.MS = performance.now() - t;

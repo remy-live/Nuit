@@ -58,17 +58,56 @@ export const teteSeule = (x, y, s, a, o) => {
 };
 const hexa = c => (typeof c === 'string' ? c : '#' + c.map(v => Math.round(v).toString(16).padStart(2, '0')).join(''));
 /* Doriane de dos, à mi-corps, comme dans l'intro. o.mains : ce qu'elle tient devant elle, peint avant son corps ; o.natte : le chemin de sa tresse ; o.ton : la lumière du tableau ; o.cire : elle a mis son ciré et son suroît */
-export const deDos = (x, y, s, { souffle = 0, t = 0, ton = c => c, mains, natte, cire }) =>
+export const deDos = (x, y, s, { souffle = 0, t = 0, ton = c => c, mains, leves, natte, cire }) =>
   placer(x, y, s, 0, () => {
     const b = souffle * 0.25,
       p = (c, q, a) => poly(ton(c), q, a),
       [c1, c2, c3, c4] = cire ? ['#ffd24a', '#d9a02e', '#e8b638', '#b98222'] : ['#4488aa', '#2f6688', '#3a7698', '#28587a'];
-    mains?.();
-    /* du haut de l'épaule au coude ; plus bas, on ne voit que sa taille */
-    for (const [f, clair, sombre] of [
+    /* les bras levés : l'avant-bras monte devant elle, on le voit derrière l'épaule ; le bras, lui, vient vers nous et paraît court */
+    const manche = (c, [x, y], l, [u, v], m) => {
+      const d = Math.hypot(u - x, v - y),
+        [a, b] = [(v - y) / d, (x - u) / d];
+      p(c, [
+        x + a * l,
+        y + b * l,
+        u + a * m,
+        v + b * m,
+        u + a * m * 0.4 + ((u - x) / d) * m,
+        v + b * m * 0.4 + ((v - y) / d) * m,
+        u - a * m * 0.4 + ((u - x) / d) * m,
+        v - b * m * 0.4 + ((v - y) / d) * m,
+        u - a * m,
+        v - b * m,
+        x - a * l,
+        y - b * l,
+      ]);
+    };
+    const COTES = [
       [-1, c1, c2],
       [1, c3, c4],
-    ]) {
+    ];
+    if (leves)
+      COTES.forEach(([f, clair, sombre], i) => {
+        const { coude, main } = leves[i];
+        manche(sombre, [f * coude[0], coude[1]], 3.2, [f * main[0], main[1]], 2.5);
+        manche(clair, [f * (coude[0] + 0.7), coude[1]], 1.9, [f * (main[0] + 0.6), main[1]], 1.4);
+      });
+    mains?.();
+    if (leves)
+      COTES.forEach(([f, clair, sombre], i) => {
+        const { coude } = leves[i];
+        manche(sombre, [f * 6.4, -14.4 - b], 4.1, [f * coude[0], coude[1]], 3.4);
+        manche(clair, [f * 6.4, -15 - b], 3, [f * coude[0], coude[1] - 0.8], 2.1);
+        /* l'épaule : elle coule du cou jusqu'au bras, d'un seul tenant */
+        p(
+          clair,
+          [4.4, -17.9 - b, 7.6, -16.9 - b, 10.1, -14.9 - b, 11.9, -11.6, 9.6, -9.4, 6.4, -10.6].map((v, q) =>
+            q % 2 ? v : v * f,
+          ),
+        );
+      });
+    /* du haut de l'épaule au coude ; plus bas, on ne voit que sa taille */
+    for (const [f, clair, sombre] of leves ? [] : COTES) {
       const P = (...q) => q.map((v, i) => (i % 2 ? v : f * v));
       p(sombre, P(4.6, -17.6 - b, 7.4, -16.7 - b, 9.8, -14.9 - b, 11, -11.4, 11.3, -5.6, 10.5, 0.6, 8.8, 2.4, 6.6, 1.2, 5.6, -5));
       p(clair, P(4.6, -17.6 - b, 7.4, -16.7 - b, 9.8, -14.9 - b, 11, -11.4, 9, -10.8, 6.2, -12.2));

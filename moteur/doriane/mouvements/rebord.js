@@ -70,6 +70,7 @@ MOUVEMENTS.hisse = D => {
         D.poser(X + q.x0, Y + q.y0 - 0.1);
         P.vit = 0;
       } else if (q.sens < 0) {
+        if (q.echelle) return D.monterEchelle(q.echelle);
         P.x = X - q.d * 4.2;
         P.y = Y + SOUS_LE_BORD;
         D.suspendre(q);

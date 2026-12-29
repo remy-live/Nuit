@@ -96,9 +96,11 @@ const TETE_DESSIN = {
    Repère : x vers l'épaule claire, y vers le haut, z vers nous ; l'œil est en y = 4. Rien n'est dessiné selon l'angle : tout tourne, la lumière reste. */
 /* Ce qui se règle dans son visage, de -1 à 1. Zéro partout : le visage relevé sur l'intro. Le film, le jeu et le portrait lisent les mêmes réglages. */
 const FIGURE = {
-  /* comment elle se tient : son angle dans le jeu (0 de face, 1.57 de profil), et la taille de sa tête sur son corps */
+  /* comment elle se tient : son angle dans le jeu (0 de face, 1.57 de profil), la taille de sa tête sur son corps, la profondeur de son crâne derrière, et celle de son visage devant */
   tour: 1.1,
   taille: 0,
+  crane: 0,
+  relief: 0,
   /* la forme */
   joues: 0,
   machoire: 0,
@@ -108,6 +110,7 @@ const FIGURE = {
   yeux: 0,
   ouverts: 0,
   ecart: 0,
+  avance: 0,
   coin: 0,
   iris: 0,
   /* les sourcils */
@@ -188,6 +191,7 @@ const TETE_DE = F => {
     dessous: ['#8a6228', '#8a6228', '#8a6228'],
   };
   /* ── ses traits ── chaque réglage déplace la peau là où il compte, et s'efface en douceur autour : aucun point ne se détache de ses voisins */
+  const SAILLIE = 4 + 5 * F.avance;
   const autour = (v, c, l) => Math.exp(-(((v - c) / l) ** 2));
   const facon = ([x, y, z = 48]) => {
     const u = Math.abs(x),
@@ -207,6 +211,7 @@ const TETE_DE = F => {
     const oeil = autour(Math.hypot((u - 18) / 1.2, y - 4), 0, 14) * decouvert * (1 - doux(12, 19, y));
     X += ((u - 18) * 0.34 * F.yeux + 2.6 * F.ecart) * oeil;
     Y += ((y - 4) * 0.42 * F.yeux - (u - 18) * 0.26 * F.coin) * oeil;
+    Z += SAILLIE * oeil * doux(5, 15, u); /* de profil, l'œil est juste derrière la racine du nez */
     const bout = autour(y, -16, 8) * autour(u, 0, 7);
     Y += 4.5 * F.retrousse * bout - 4 * F.nezLong * doux(4, -15, y) * doux(-31, -24, y) * autour(u, 0, 16);
     Z += 6 * F.nezAvance * bout;
@@ -502,7 +507,7 @@ const TETE_DE = F => {
 
   /* ── l'œil : une boule dans son orbite. L'iris est peint dessus et tourne avec elle. ── */
   const RO = 12 * (1 + 0.36 * F.yeux),
-    OEIL = [18 + 2.6 * F.ecart, 4, 47 - RO],
+    OEIL = [18 + 2.6 * F.ecart, 4, 47 + SAILLIE * 0.92 - RO],
     IR = (1 + 0.36 * F.yeux) * (1 + 0.28 * F.iris); /* l'iris grandit avec l'œil */
   const surOeil = (s, [x, y], e) => [
     x,
@@ -559,20 +564,28 @@ const TETE_DE = F => {
   ];
 
   /* les cheveux : coiffures.js */
-  const COIFFES = Coiffures({ relief });
+  /* l'arrière du crâne : à quelle profondeur il va. Plus long, elle aurait la tête d'une autre. */
+  const FOND = 0.66 * (1 + 0.3 * F.crane),
+    fond = z => (z < -8 ? -8 + (z + 8) * FOND : z);
+  /* le devant du visage, plus plat ou plus en avant ; k : de combien, au passage du cou */
+  const DEVANT = 1 + 0.32 * F.relief,
+    avancer = ([x, y, z], k = 1) => [x, y, z > -8 ? -8 + (z + 8) * lp(1, DEVANT, k) : z],
+    reculer = ([x, y, z]) => [x, y, z > -8 ? -8 + (z + 8) / DEVANT : z];
+  const COIFFES = Coiffures({ relief, fond });
 
   /* ── le suroît : une calotte, et un bord court devant, long dans la nuque ── */
   const suroit = (() => {
     const N = 16,
       P = [],
-      T = [];
+      T = [],
+      creux = lp(FOND, 1, 0.42); /* il suit l'arrière de la tête, avec de l'aisance */
     const rang = f => {
       const d = P.length;
       for (let i = 0; i < N; i++) {
         const a = (i / N) * TAU,
           s = Math.sin(a),
           c = Math.cos(a); /* c = 1 : devant */
-        P.push(f(s, c));
+        P.push(f(s, c < 0 ? c * creux : c, c));
       }
       return d;
     };
@@ -589,9 +602,9 @@ const TETE_DE = F => {
     for (let i = 0; i < N; i++) T.push([0, r0 + i, r0 + ((i + 1) % N)]);
     coud(r0, r1);
     const r2 = rang((s, c) => [s * 47, 56, -8 + c * 48]),
-      r3 = rang((s, c) => [s * 51, de(47, 36, 28, c), -8 + c * 54]);
+      r3 = rang((s, c, tour) => [s * 51, de(47, 36, 28, tour), -8 + c * 54]);
     /* le bord : court et relevé devant, il tombe sur les tempes, et plus encore sur la nuque */
-    const r4 = rang((s, c) => [s * 74, de(37, -14, -42, c), -8 + c * 68]);
+    const r4 = rang((s, c, tour) => [s * 74, de(37, -14, -42, tour), -8 + c * 68]);
     coud(r1, r2);
     coud(r2, r3);
     const calotte = { mat: 'ciré', id: 11, P, T: [...T] };
@@ -617,15 +630,16 @@ const TETE_DE = F => {
       }
     /* ce qui est dessous y reste : un point plus large que le suroît, à sa hauteur, est ramené dedans */
     const dedans = ([x, y, z]) => {
-      const c = (z + 8) / (Math.hypot(x, z + 8) || 1),
+      const prof = z + 8 < 0 ? creux : 1,
+        c = (z + 8) / prof / (Math.hypot(x, (z + 8) / prof) || 1),
         haut = de(47, 36, 28, c),
         bas = de(37, -14, -42, c);
       if (y <= bas) return [x, y, z];
       const k = cl((haut - y) / (haut - bas), 0, 1),
-        l = Math.hypot(x / (lp(51, 74, k) - 4), (z + 8) / (lp(54, 68, k) - 4));
+        l = Math.hypot(x / (lp(51, 74, k) - 4), (z + 8) / (lp(54, 68, k) * prof - 4));
       return l <= 1 ? [x, y, z] : [x / l, y, (z + 8) / l - 8];
     };
-    return { calotte, bord, couture, dedans };
+    return { calotte, bord, couture, dedans, ourlet: Array.from({ length: N }, (_, i) => P[r4 + i]) };
   })();
 
   /* ── autour du cou ── le col, le tour de cou, et la place du buste. Même repère que le dessin du corps : y vers le bas. */
@@ -751,7 +765,8 @@ const TETE_DE = F => {
       cire = o.tenue === 'cire',
       a = o.tete || 0,
       b = o.corps || 0,
-      H = tourne(a, o.lever || 0, PIVOT),
+      tourneTete = tourne(a, o.lever || 0, PIVOT),
+      H = p => tourneTete(avancer(p)),
       B = tourne(b, 0, [0, -80, -6]);
     /* entre la tête et le corps, chaque hauteur prend sa part des deux */
     const entre = (haut, bas) => p => {
@@ -759,7 +774,7 @@ const TETE_DE = F => {
       if (t >= 1) return H(p);
       const c = B(p);
       if (t <= 0) return c;
-      const q = tourne(lp(b, a, t), (o.lever || 0) * t, PIVOT)(p);
+      const q = tourne(lp(b, a, t), (o.lever || 0) * t, PIVOT)(avancer(p, t));
       const u = doux(0, 0.45, t);
       return [lp(c[0], q[0], u), lp(c[1], q[1], u), lp(c[2], q[2], u)];
     };
@@ -802,9 +817,14 @@ const TETE_DE = F => {
       for (const { mat, T } of V.plans) S.push({ mat, id: 1, P: Q, T, mats: facettes(mat, T, -TAILLE) });
       for (const s of [-1, 1])
         for (const q of [sourcil(s, sc), cils(s, P)]) S.push({ mat: 'cil', id: 1, dur: 1, P: q.P.map(H), T: q.T });
-      const regard = tourne(Math.asin(cl((o.reg || 0) / RO, -0.6, 0.6)), 0, [0, 0, 0]);
       for (const s of [-1, 1]) {
-        const pose = ([x, y, z]) => H([s * OEIL[0] + x, OEIL[1] + y, OEIL[2] + z]);
+        /* de profil, l'œil qu'on voit s'ouvre un peu vers nous : sinon, son iris se perd sur la tranche */
+        const regard = tourne(
+            Math.asin(cl((o.reg || 0) / RO, -0.6, 0.6)) + s * 0.55 * doux(0.75, 1.5, Math.abs(a)),
+            0,
+            [0, 0, 0],
+          ),
+          pose = ([x, y, z]) => H([s * OEIL[0] + x, OEIL[1] + y, OEIL[2] + z]);
         /* paupière baissée : on ne voit plus la boule, seulement la peau tendue dessus */
         S.push({ mat: E > 0.12 ? 'blanc' : s < 0 ? 'peauA' : 'peauB', id: 1, P: boule.P.map(pose), T: boule.T });
         if (E <= 0.12) continue;
@@ -818,7 +838,7 @@ const TETE_DE = F => {
           H,
           suivre,
           contourner,
-          Hi: detourne(a, o.lever || 0, PIVOT),
+          Hi: p => reculer(detourne(a, o.lever || 0, PIVOT)(p)),
           dehors,
           dedans: o.chapeau ? suroit.dedans : null,
         }),
@@ -878,6 +898,13 @@ const TETE_DE = F => {
     if (img) g.drawImage(img, -w / 2, 15 - h / 2, w, h);
   }
   tete.COIFFURES = COIFFES.LISTE;
+  /* le bas du suroît, du côté qu'on voit, quand sa tête est tournée de a : de la nuque au front */
+  tete.ourlet = a =>
+    suroit.ourlet
+      .map(p => tourne(a, 0, PIVOT)(avancer(p)))
+      .filter(p => p[2] > -12)
+      .sort((p, q) => p[0] - q[0])
+      .map(([x, y]) => [x, -y]);
   return tete;
 };
 let TETE = TETE_DE(FIGURE);
@@ -944,5 +971,23 @@ const uneTete = (() => {
     /* une unité du portrait, sur son corps du jeu */
     echelle: () => 0.125 * (1 + 0.16 * FIGURE.taille),
     oublier: () => peintes.clear(),
+    /* le suroît, posé une deuxième fois : ce qui sort de dessous n'est pas peint dessus */
+    recouvrir(o) {
+      const L = TETE.ourlet(o.a).map(p => p.map(v => v * uneTete.echelle())),
+        [x0, y0] = L[0],
+        [x1] = L.at(-1);
+      G.save();
+      G.beginPath();
+      G.moveTo(x0 - 2, y0 + 0.5);
+      for (const p of L) G.lineTo(...p);
+      for (const p of [
+        [x1 + 2, -16],
+        [x0 - 2, -16],
+      ])
+        G.lineTo(...p);
+      G.clip();
+      uneTete(o);
+      G.restore();
+    },
   });
 })();

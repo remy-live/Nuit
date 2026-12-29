@@ -67,8 +67,9 @@ function echelleDeFer(q, l, t, corde) {
       x = q.x + bouge(y),
       z = q.y0 - 4 + ((q.y1 - q.y0 + 4) * (i + 1)) / n,
       u = q.x + bouge(z);
+    if (i === n) break; // les montants s'arrêtent là : un barreau de plus serait dans le vide
     trait(c(B, l, x, y), x - 4.6, y + 2, 0.55, x + 4.6, y + 2, 0.55);
-    if (i < n) for (const s of [-1, 1]) trait(c(A, l, x, y), x + s * 4.6, y, 0.75, u + s * 4.6, z, 0.75);
+    for (const s of [-1, 1]) trait(c(A, l, x, y), x + s * 4.6, y, 0.75, u + s * 4.6, z, 0.75);
   }
   if (!corde) for (const s of [-1, 1]) trait(c(A, l, q.x, q.y0), q.x + s * 4.6, q.y0 - 3, 0.7, q.x + s * 4.6 - 6, q.y0 - 9, 0.7);
 }
@@ -150,47 +151,184 @@ function mat(l) {
 function epave(oe) {
   voilier(oe, EPAVE.x, EPAVE.y, EPAVE.z, { h: NUIT, nuit: 0.82, taille: EPAVE.taille, couche: EPAVE.couche, feu: 0.9 });
 }
+/* De près : un vieux cotre couché. Sa coque est bordée de virures qui se rejoignent aux deux bouts, sa voile est encore gonflée de sa dernière brise. Tout se dit dans ses mesures à lui, avant qu'on le couche. */
+const QUILLE = [
+  -9, -2.6, -8.5, -0.7, -7.6, 0.8, -6.4, 1.8, -5, 2.6, -2, 2.6, 1, 2.6, 4, 2.6, 5.6, 1.9, 7, 1.2, 8.2, -0.9, 9.4, -3.4,
+];
+const surLaCoque = (u, k) => {
+  const n = QUILLE.length / 2 - 1,
+    i = Math.min(n - 1, Math.floor(u * n)),
+    f = u * n - i,
+    X = entre(QUILLE[i * 2], QUILLE[i * 2 + 2], f),
+    Y = entre(QUILLE[i * 2 + 1], QUILLE[i * 2 + 3], f),
+    x = entre(-9, 9.4, u);
+  return [entre(x, X, k), entre(entre(-2.6, -3.4, u), Y, k)];
+};
 function epaveDePres(l, t, a) {
   if (a <= 0) return;
-  const [vx, vy, wx, wy, zx, zy] = VOILE,
-    S = (u, v) => surLEpave([u, v]),
-    F = (q, p, k = 1) => {
+  const F = (q, p, k = 1) => {
       const s = surLEpave(p);
-      poly(c(q, l, s[0], s[1]), s, a * k);
+      let [x, y] = [0, 0];
+      for (let i = 0; i < s.length; i += 2) {
+        x += (s[i] * 2) / s.length;
+        y += (s[i + 1] * 2) / s.length;
+      }
+      poly(c(q, l, x, y), s, a * k);
+    },
+    /* un espar : rond, donc un côté clair et un côté sombre */
+    espar = (x, y, w, u, v, z, clair, sombre) => {
+      const d = Math.hypot(u - x, v - y),
+        [n, m] = [(v - y) / d, (x - u) / d],
+        N = Math.max(1, Math.round(d / 2.4));
+      for (let i = 0; i < N; i++) {
+        const [p, q] = [i / N, (i + 1) / N],
+          A = k => [entre(x, u, k), entre(y, v, k), entre(w, z, k)],
+          [b, e] = [A(p), A(q)];
+        F(sombre, [
+          b[0] - n * b[2],
+          b[1] - m * b[2],
+          e[0] - n * e[2],
+          e[1] - m * e[2],
+          e[0] + n * e[2],
+          e[1] + m * e[2],
+          b[0] + n * b[2],
+          b[1] + m * b[2],
+        ]);
+        F(clair, [
+          b[0] - n * b[2] * 0.2,
+          b[1] - m * b[2] * 0.2,
+          e[0] - n * e[2] * 0.2,
+          e[1] - m * e[2] * 0.2,
+          e[0] + n * e[2],
+          e[1] + m * e[2],
+          b[0] + n * b[2],
+          b[1] + m * b[2],
+        ]);
+      }
     };
-  /* la toile : des laizes cousues, chacune prend la lune autrement */
-  for (let i = 0; i < 7; i++) {
-    const [p, q] = [i / 7, (i + 1) / 7],
-      haut = k => [entre(vx, wx, k), entre(vy, wy, k)],
-      bas = k => [entre(vx, wx, k), entre(zy, wy, k)];
-    for (let j = 0; j < 4; j++) {
-      const P = (k, n) => {
-        const [A, B] = [haut(k), bas(k)];
-        return [A[0], entre(A[1], B[1], n / 4)];
-      };
-      F(['#8a5f86', '#7d5279', '#946a8c', '#754a72'][(i * 3 + j) % 4], [...P(p, j), ...P(q, j), ...P(q, j + 1), ...P(p, j + 1)]);
+  /* le gréement qui est derrière : le beaupré, la petite voile en loques, les haubans du fond */
+  espar(6.4, -3, 0.2, 12.4, -6.4, 0.08, '#a8714e', '#5a3a46');
+  toile([-0.4, -15.2, -6.2, -5.2, -0.4, -4.4], F, ['#8d6f98', '#7a5c88', '#684b78', '#563c68'], 7, 3);
+  F('#120c22', [-3.2, -6.6, -2.2, -9.4, -1.3, -7.4, -1.9, -5.6]);
+  for (const [u, v] of [
+    [-4.4, -2.75],
+    [4.6, -3.1],
+  ])
+    espar(0.28, -13.4, 0.035, u, v, 0.05, '#8d7a86', '#4a3850');
+  /* la coque : sept virures ; le plat-bord clair, une bande peinte, puis le noir des œuvres vives */
+  const V = [0, 0.09, 0.22, 0.36, 0.52, 0.68, 0.84, 1],
+    TONS = ['#c98f6e', '#c25a48', '#b04c44', '#93414a', '#5c3a5a', '#4a3152', '#382746'],
+    N = 24;
+  for (let j = 0; j < 7; j++)
+    for (let i = 0; i < N; i++) {
+      const [u, v] = [i / N, (i + 1) / N],
+        [p, q] = [V[j], V[j + 1]],
+        /* une planche court sur plusieurs couples ; sa voisine du dessous ne finit pas au même endroit */
+        bout = Math.floor((i + ((j * 5) % 7)) / 6),
+        ombre = 0.1 * j * 0.6 + 0.3 * Math.max(0, u - 0.55) + 0.12 * hasard(bout, j + 3);
+      F(melange(TONS[j], '#140d24', ombre), [
+        ...surLaCoque(u, p),
+        ...surLaCoque(v, p),
+        ...surLaCoque(v, q + 0.012),
+        ...surLaCoque(u, q + 0.012),
+      ]);
+      /* le jour entre deux virures, et le bout des planches */
+      if (j)
+        F('#140d24', [...surLaCoque(u, p), ...surLaCoque(v, p), ...surLaCoque(v, p + 0.014), ...surLaCoque(u, p + 0.014)], 0.75);
+      if ((i + ((j * 5) % 7)) % 6 === 0 && j)
+        F('#140d24', [...surLaCoque(u, p), ...surLaCoque(u + 0.003, p), ...surLaCoque(u + 0.003, q), ...surLaCoque(u, q)], 0.7);
     }
+  /* la brèche : les bordés ont cédé, on voit les membrures */
+  const bord = [
+      0.3, 0.3, 0.345, 0.2, 0.385, 0.27, 0.43, 0.17, 0.47, 0.3, 0.52, 0.27, 0.5, 0.5, 0.535, 0.66, 0.46, 0.72, 0.43, 0.9, 0.38,
+      0.75, 0.325, 0.8, 0.335, 0.56, 0.285, 0.48,
+    ],
+    trou = [];
+  for (let i = 0; i < bord.length; i += 2) trou.push(...surLaCoque(bord[i], bord[i + 1]));
+  F('#0d0818', trou);
+  dans(surLEpave(trou), () => {
+    for (const u of [0.35, 0.41, 0.47]) {
+      const L = [0, 1, 2, 3, 4].map(i => surLaCoque(u + 0.012 * Math.sin(i * 0.8), 0.1 + i * 0.22));
+      for (let i = 1; i < 5; i++) espar(...L[i - 1], 0.17, ...L[i], 0.17, '#a8714e', '#5a3a46');
+    }
+  });
+  for (let i = 0; i + 3 < trou.length; i += 2)
+    if (hasard(i, 21) < 0.6)
+      F('#d8a078', [
+        trou[i],
+        trou[i + 1],
+        trou[i + 2],
+        trou[i + 3],
+        entre(trou[i], trou[i + 2], 0.5),
+        entre(trou[i + 1], trou[i + 3], 0.5) + 0.16,
+      ]);
+  /* des coquillages, sous la flottaison */
+  for (let i = 0; i < 26; i++) {
+    const [x, y] = surLaCoque(0.08 + 0.8 * hasard(i, 31), 0.62 + 0.34 * hasard(i, 32)),
+      r = 0.05 + 0.08 * hasard(i, 33);
+    F('#b9a4b4', [x - r, y + r * 0.7, x - r * 0.4, y - r * 0.8, x + r * 0.5, y - r * 0.8, x + r, y + r * 0.7]);
   }
-  F('#d8b9c4', [vx, vy, wx, wy, wx, wy + 0.09, vx, vy + 0.12]);
-  /* les bordés de la coque, le rouf et sa fenêtre, le bastingage */
-  for (let i = 0; i < 4; i++) {
-    const k = i / 4;
-    F(['#5a3350', '#4d2b48', '#633a58', '#452742'][i], [
-      entre(-9, -7.6, k),
-      entre(-2.6, 0.8, k),
-      entre(9.4, 7, k),
-      entre(-3.4, 1.2, k),
-      entre(9.4, 7, k + 0.25),
-      entre(-3.4, 1.2, k + 0.25),
-      entre(-9, -7.6, k + 0.25),
-      entre(-2.6, 0.8, k + 0.25),
+  /* le pont : le plat-bord, sa lisse sur ses chandeliers */
+  F('#e8c0a0', [-9.1, -2.66, 9.5, -3.48, 9.44, -3.26, -9, -2.44]);
+  /* le rouf : une façade de planches, un hublot où brûle encore quelque chose, et son toit */
+  const R = (u, v) => [entre(entre(5, 4.9, v), entre(8, 8.1, v), u), entre(entre(-4.7, -4.8, u), entre(-3.1, -3.2, u), v)];
+  for (let i = 0; i < 6; i++)
+    F(melange(i % 2 ? '#a8604e' : '#985245', '#140d24', 0.08 + i * 0.07), [
+      ...R(i / 6, 0),
+      ...R((i + 1) / 6, 0),
+      ...R((i + 1) / 6, 1),
+      ...R(i / 6, 1),
     ]);
-  }
-  F('#c9a08a', [-9, -2.6, 9.4, -3.4, 9.34, -3.22, -8.96, -2.42]);
-  F('#7a4a5c', ROUF);
-  F('#a06a72', [4.8, -4.7, 8.2, -4.85, 8.2, -4.62, 4.8, -4.48]);
-  F('#ffcf86', [5.7, -4.2, 6.7, -4.24, 6.7, -3.62, 5.7, -3.58], 0.9);
+  const rondDuRouf = r => {
+    const p = [],
+      [x, y] = R(0.32, 0.46);
+    for (let i = 0; i < 12; i++) p.push(x + Math.cos((i / 12) * TAU) * r, y + Math.sin((i / 12) * TAU) * r);
+    return p;
+  };
+  F('#d9a04a', rondDuRouf(0.42));
+  F('#ffcf86', rondDuRouf(0.31));
+  F('#fff0c0', rondDuRouf(0.16));
+  F('#5a3038', [...R(0.62, 0.16), ...R(0.88, 0.16), ...R(0.88, 1), ...R(0.62, 1)]);
+  F('#7d4548', [...R(0.65, 0.22), ...R(0.85, 0.22), ...R(0.85, 0.94), ...R(0.65, 0.94)]);
+  F('#f0c9a8', [4.6, -4.72, 8.4, -4.86, 8.3, -5.06, 4.8, -4.92]);
+  F('#8a4a48', [4.6, -4.72, 8.4, -4.86, 8.4, -4.7, 4.6, -4.56]);
+  /* le mât, sa grand-voile, et la bôme */
+  espar(0.05, -2.8, 0.26, 0.34, -17.2, 0.12, '#c08a60', '#5e3c48');
+  toile(VOILE, F, ['#f2dcd6', '#dcbcc6', '#bd98b2', '#94729a'], 9, 5);
+  espar(0.6, -4.5, 0.13, 7.6, -5.86, 0.08, '#c08a60', '#5e3c48');
 }
+/* une voile : du sommet à la bôme, des laizes cousues ; le vent l'a creusée, la lune glisse dessus. L : le point du haut, celui de l'écoute, celui de l'amure */
+function toile(L, F, tons, rangs, cols) {
+  const [ax, ay, bx, by, cx, cy] = L,
+    P = (i, j) => {
+      const v = i / rangs,
+        u = j / cols,
+        creux = Math.sin(u * Math.PI) * Math.sin(Math.min(1, v * 1.1) * Math.PI) * 0.25,
+        g = [entre(ax, cx, v), entre(ay, cy, v)],
+        d = [entre(ax, bx, v), entre(ay, by, v)];
+      return [entre(g[0], d[0], u), entre(g[1], d[1], u) + creux];
+    };
+  for (let i = 0; i < rangs; i++)
+    for (let j = 0; j < cols; j++) {
+      /* le creux de la voile : clair au guindant, sombre où elle se creuse, un peu de lune qui revient à la chute */
+      const u = (j + 0.5) / cols,
+        e =
+          borne(0.12 + 2.1 * u * (1.15 - u) + 0.16 * (i / rangs) + (hasard(i, j + 60) - 0.5) * 0.1, 0, 0.999) * (tons.length - 1),
+        k = Math.floor(e),
+        t0 = melange(tons[k], tons[k + 1], e - k),
+        [p, q, r, s] = [P(i, j), P(i, j + 1), P(i + 1, j + 1), P(i + 1, j)];
+      F(t0, [...p, ...q, ...r]);
+      F(melange(t0, '#241638', 0.09), [...p, ...r, ...s]);
+    }
+  /* les coutures, et la ralingue tout autour */
+  for (let i = 1; i < rangs; i++)
+    for (let j = 0; j < cols; j++) {
+      const [p, q] = [P(i, j), P(i, j + 1)];
+      F('#241638', [...p, ...q, q[0], q[1] + 0.05, p[0], p[1] + 0.05], 0.35);
+    }
+  F(tons[0], [ax, ay, bx, by, bx - 0.05, by + 0.14, ax, ay + 0.24]);
+}
+
 /* la lanterne éclaire ce qui est peint : elle en ravive la couleur, sans la voiler */
 function lampe(l, t, a) {
   if (l.lum < 0.02) return;

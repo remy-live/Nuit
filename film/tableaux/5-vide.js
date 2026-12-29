@@ -2,7 +2,6 @@
 import { chambre } from '../chambre.js';
 import { T, TAU, doux, entre, melange } from '../dessin.js';
 import { TABLEAUX, heureDuFilm } from '../film.js';
-import { poisson } from '../objets.js';
 import { POISSONS, cadrer } from './3-chambre.js';
 TABLEAUX.push({
   cle: 'vide',
@@ -24,15 +23,7 @@ TABLEAUX.push({
         eau,
         nuitEau: 0.55,
         etoiles: doux(t, 3, 11) * 0.7,
-        poissons: POISSONS(t).map(([a, u, v, s, sens, c, d]) => [
-          a,
-          u + p * 34,
-          v + p * 26,
-          s,
-          1,
-          melange(c, '#0a2038', 0.4),
-          melange(d, '#0a2038', 0.4),
-        ]),
+        poissons: POISSONS(t).map(([a, u, v, s]) => [a, u + p * 34, v + p * 26, s, 1]), // la mer les emporte
         clair: entre(0.55, 0.42, p),
         jour: melange('#4f9fa6', '#8fb4cc', p),
         reflets: 0.65 * (1 - p),

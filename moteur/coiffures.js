@@ -2,7 +2,7 @@
    Nattés dans le dos, ou détachés. Dans les deux cas : une calotte posée sur le crâne, et de l'étoffe qui pend.
    L'étoffe est faite de colonnes de nœuds, tenues par le haut et cousues entre elles : elle bouge d'un seul tenant.
    Chaque nœud veut revenir à sa place, il a de l'élan, le vent le pousse ; la tête, le cou et les épaules l'arrêtent. */
-const Coiffures = ({ relief }) => {
+const Coiffures = ({ relief, fond }) => {
   const COL = 7,
     ZC = -8;
   const norme = q => {
@@ -12,7 +12,8 @@ const Coiffures = ({ relief }) => {
 
   /* ── les calottes ── des anneaux, du sommet vers le bas. Chacun part de la racine, passe sur le côté, finit derrière.
      y, demi-largeur, la racine à gauche, à droite, sa profondeur (derrière l'axe : elle passe derrière le cou), jusqu'où derrière */
-  const ANNEAUX = [
+  const calotte = L => L.map(([y, W, g, d, ze, ar]) => [y, W, g, d, fond(ze), fond(ar)]);
+  const ANNEAUX = calotte([
     [66, 23, 0, 0, 20, -36],
     [57, 35.5, 0, 0, 41, -50],
     [48.5, 45, 0, 0, 49, -59],
@@ -26,9 +27,9 @@ const Coiffures = ({ relief }) => {
     [-44, 55.5, 32, 33, 12, -58],
     [-66, 49, 33, 33.6, -4, -56],
     [-90, 40, 33, 33, -10, -52],
-  ];
+  ]);
   /* détachés : ils ont du corps. Ils se soulèvent à la racine, s'ouvrent sur les côtés et ondulent */
-  const AMPLES = [
+  const AMPLES = calotte([
     [69, 24, 0, 0, 18, -38],
     [61, 38, 0, 0, 39, -54],
     [51.5, 49, 0, 0, 49, -63],
@@ -42,15 +43,17 @@ const Coiffures = ({ relief }) => {
     [-52, 62.5, 32, 33, 6, -64],
     [-68, 65, 33, 33.6, -4, -62],
     [-90, 58, 33, 33, -10, -56],
-  ];
+  ]);
   /* tirés vers la nuque : la natte part de là */
   const NOUES = [
     ...ANNEAUX.filter(a => a[0] > -10),
-    [-20, 53, 36, 37, 24, -62],
-    [-31, 46, 34, 35, 10, -60],
-    [-41, 38, 31, 31, -14, -59],
-    [-51, 28, 20, 20, -34, -58],
-    [-60, 17, 8, 8, -42, -56],
+    ...calotte([
+      [-20, 53, 36, 37, 24, -62],
+      [-31, 46, 34, 35, 10, -60],
+      [-41, 38, 31, 31, -14, -59],
+      [-51, 28, 20, 20, -34, -58],
+      [-60, 17, 8, 8, -42, -56],
+    ]),
   ];
   const tisser = R => {
     const P = [[0, R[0][0] + 2, ZC]],
@@ -139,7 +142,7 @@ const Coiffures = ({ relief }) => {
     [-2, -96, -60, 11.5],
     [-3, -112, -56, 9],
     [-3, -125, -54, 2],
-  ];
+  ].map(([x, y, z, l]) => [x, y, fond(z), l]);
   const tresser = N => {
     const L = [];
     for (let i = 0; i < N.length - 1; i++) {

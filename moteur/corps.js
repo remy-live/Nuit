@@ -181,6 +181,17 @@ function cheveuxLibres(a, b, c, lit, l = 1) {
   ]);
 }
 /* tout le corps. o : hx hy bassin, ln buste, na tête, A Q pieds, m1 m2 mains, pan vent dans le ciré, lit éclairée */
+/* son écharpe, autour du cou, à l'origine ; k : de combien elle est large, 1 de profil */
+function echarpeAuCou(clair, sombre, k = 1) {
+  const X = L => L.map((v, i) => (i % 2 ? v : v * k));
+  poly(
+    clair,
+    X([-5, -4.4, -2, -3.8, 1.4, -3.9, 3.6, -4.4, 5.3, -2.2, 5.8, 0.4, 4.6, 2.4, 1.4, 3.6, -2.4, 3, -5.6, 1.8, -6, -1.6]),
+  );
+  poly(sombre, X([-5.7, -1.4, -2.6, -0.5, 1, 0.3, 5.5, -0.9, 5.8, 0.4, 4.6, 2.4, 1.4, 3.6, -2.4, 3, -5.6, 1.8]));
+  poly(clair, X([-5.7, 0, -2.4, 1.1, 1.2, 1.7, 5.4, 0.9, 4.9, 1.8, 1.4, 2.7, -2.4, 2.1, -5.6, 1]), 0.75);
+  poly(sombre, X([-4.9, -4.2, -2, -3.6, 1.4, -3.7, 3.6, -4.2, 3.5, -3.6, 1.4, -3, -2.1, -3, -4.9, -3.5]), 0.7);
+}
 function corps(o) {
   const {
     hx,
@@ -240,7 +251,9 @@ function corps(o) {
     });
   };
   const bras = (k, M, c, c2, ge) => {
-    const S0 = pt(k * 1.2 + ro * k * 0.9, 15.3),
+    /* le bras tient à l'épaule ; quand la main monte, l'épaule monte avec elle */
+    const leve = ge ? 0 : cl((pt(0, 14)[1] - M[1]) / 14, 0, 1),
+      S0 = pt(k * 1.2 + ro * k * 0.9 - leve * 0.4, 15.3 + leve * 1.5),
       g = ge || ik(S0[0], S0[1], M[0], M[1], 9.6, 9.4, 1),
       e = [g[0], g[1]],
       f = [g[2], g[3]];
@@ -411,17 +424,14 @@ function corps(o) {
       );
     }
   /* la tête et le cou ; le col et l'écharpe passent devant. C'est la tête des gros plans (tete.js) : elle regarde où elle va, un rien tournée vers nous. */
-  if (avecTete)
-    at(H[0], H[1], 1, n * 0.85, () =>
-      uneTete({ a: FIGURE.tour, cire: cire && chap, lit, sens: o.sens, peur, ferme: ferme || (t * 0.31) % 1 > 0.965 }),
-    );
+  const sienne = { a: FIGURE.tour, cire: cire && chap, lit, sens: o.sens, peur, ferme: ferme || (t * 0.31) % 1 > 0.965 };
+  if (avecTete) at(H[0], H[1], 1, n * 0.85, () => uneTete(sienne));
   if (!cire)
     poly(CHEMISE[2], [...pt(-4.8, 17), ...pt(-3.8, 20), ...pt(3, 20.2), ...pt(4.6, 17.6), ...pt(2.4, 15.2), ...pt(-1, 16.4)]);
   if (cire && echarpe) {
     const w = Math.sin(t * 5 + 1) * 1.2,
       r = -pan * 0.62;
-    poly(CO, [E[0] - 5, E[1] - 2.5, E[0] + 4.6, E[1] - 2.9, E[0] + 5, E[1] + 1.2, E[0] - 5.4, E[1] + 2]);
-    poly(7, [E[0] - 5, E[1] - 0.2, E[0] + 4.8, E[1] - 0.8, E[0] + 5, E[1] + 1.2, E[0] - 5.4, E[1] + 2]);
+    /* le bout qui vole, noué derrière */
     poly(CO, [
       E[0] - 4.5,
       E[1] - 1,
@@ -436,6 +446,8 @@ function corps(o) {
       E[0] - 3.5,
       E[1] + 2,
     ]);
+    /* elle fait le tour du cou, serrée contre lui : haute sur la nuque, basse sous le menton ; deux tours, et un pli */
+    at(E[0], E[1], 1, n * 0.6, () => echarpeAuCou(CO, 7));
   }
   if (avecTete) {
     const libres = COIFFURE.cle === 'libres',
@@ -450,7 +462,9 @@ function corps(o) {
       b = K ? [a[0] - cL * 0 - sL * 8, a[1] + cL * 8 - 1] : [a[0] - 2.2 - r * 0.5 + w * 0.5, a[1] + 8 - Math.abs(r) * 0.35],
       c = K ? [b[0] - sL * 7, b[1] + cL * 7] : [b[0] - 1 - r * 0.8 + w, b[1] + 8.5 - Math.abs(r) * 0.5];
     if (libres) cheveuxLibres(a, b, c, lit);
-    else tresse(o.natte ? [a, ...o.natte] : [a, b, c], 2.6, 1.5, 5, lit, undefined, { nuque: cire && chap ? 1.3 : 2.4 });
+    else tresse(o.natte ? [a, ...o.natte] : [a, b, c], 2.6, 1.5, 5, lit);
+    /* sa natte sort de dessous le suroît */
+    if (cire && chap) at(H[0], H[1], 1, n * 0.85, () => uneTete.recouvrir(sienne));
   }
   if (objet) objet();
   return bras(1, m1, J, j, o.b1);
@@ -700,8 +714,7 @@ function demiTour(o, f) {
   if (cire)
     met(3.5, () => {
       const w = W(5.2, 5.6);
-      poly(CO, [hx - w, ye - 2.7, hx + w, ye - 2.7, hx + w * 1.05, ye + 1.6, hx - w * 1.05, ye + 1.6]);
-      poly(7, [hx - w, ye - 0.3, hx + w, ye - 0.3, hx + w * 1.05, ye + 1.6, hx - w * 1.05, ye + 1.6]);
+      at(hx, ye, 1, 0, () => echarpeAuCou(CO, 7, (g * w) / 5.6));
       const a = hx + X(-4.5),
         e = hx + X(-11);
       if (s < 0.75) poly(CO, [a, ye - 1, e, ye + 4, e - g * 1.5, ye + 8, e + g * 3, ye + 7, a + g * 1.5, ye + 2.5]);
@@ -878,51 +891,6 @@ function dessineOriane(P, m) {
     at(P.x, P.y, EO, 0, () => deDos({ u: P.etat.u, lit, cire, sac, t }));
     return;
   }
-  if (P.mode === 'molle') {
-    const q = P.po.points(),
-      l = ([x, y]) => [((x - P.x) * P.f) / EO, (y - P.y) / EO],
-      H = l(q.H),
-      C = l(q.C),
-      T = l(q.T),
-      ln = Math.atan2(C[0] - H[0], H[1] - C[1]),
-      g = (a, o) => [...l(a[0]), ...l(a[1])],
-      an = a => {
-        const u = l(a[0]),
-          v = l(a[1]);
-        return Math.atan2(v[1] - u[1], v[0] - u[0]) - 1.57;
-      };
-    at(
-      P.x,
-      P.y,
-      EO,
-      0,
-      () =>
-        corps({
-          sens: P.f,
-          hx: H[0],
-          hy: H[1],
-          ln,
-          na: Math.atan2(T[0] - C[0], C[1] - T[1]) - ln * 0.55,
-          A: [0, 0, an(q.j1)],
-          Q: [0, 0, an(q.j2)],
-          gA: g(q.j1),
-          gB: g(q.j2),
-          b1: g(q.m1),
-          b2: g(q.m2),
-          m1: [0, 0],
-          m2: [0, 0],
-          t,
-          lit,
-          sac,
-          cire,
-          ferme: 1,
-          couche: 1,
-          mouille: P.mouille,
-        }),
-      P.f,
-    );
-    return;
-  }
   const [hx, hy, ln, na, A, Q, m1, m2, rot, ox, oy] = P.Z;
   if (P.demi > 0) {
     at(
@@ -964,6 +932,8 @@ function dessineOriane(P, m) {
             cire,
             ouvert: P.plane ? 1 : 0,
             mouille: P.mouille,
+            ferme: P.mode === 'sonnee' ? 1 : 0,
+            couche: P.mode === 'sonnee' && P.etat.sol > 0.4 ? 1 : 0,
             peur: P.vy > 170 && !P.sol ? 1 : 0,
             ro: Math.cos(P.ph * TAU) * P.amp * (P.mode === 'libre' ? 1 : 0),
           }),

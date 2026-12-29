@@ -4,16 +4,20 @@ import { T, TAU, aPart, reposer, dansLOmbre, doux, entre, halo, lumiere, rond } 
 import { VISAGE, deDos, mainAPlat } from '../doriane.js';
 import { TABLEAUX, heureDuFilm } from '../film.js';
 import { cadrer } from './3-chambre.js';
-/* elle s'appuie à la vitre. Ses coudes restent contre elle : de dos, l'avant-bras part devant et on n'en voit presque rien. */
+/* elle s'appuie à la vitre, les deux mains à la même hauteur, les coudes un peu ouverts */
+const APPUI = [
+  { coude: [11, -2.8], main: [11.3, -13.8] },
+  { coude: [11.2, -3.2], main: [11.7, -14.6] },
+];
 const aLaVitre = (x, y, s, o) =>
   deDos(x, y, s, {
     ...o,
+    leves: APPUI,
     mains() {
-      for (const [f, y, a] of [
-        [-1, -18.4, -0.1],
-        [1, -21.6, 0.13],
-      ])
-        mainAPlat(f * 9.9, y, 0.47, { tenue: 'chemise', sens: f, a, soleil: [-0.5 * f, 0.62, 0.6] });
+      APPUI.forEach(({ main: [u, v] }, i) => {
+        const f = i ? 1 : -1;
+        mainAPlat(f * u, v - 5.6, 0.47, { tenue: 'chemise', sens: f, a: f * 0.06, soleil: [-0.5 * f, 0.62, 0.6] });
+      });
     },
   });
 TABLEAUX.push({

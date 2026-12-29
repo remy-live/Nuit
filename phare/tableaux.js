@@ -1,6 +1,22 @@
 /* ═════════════ DEUX TABLEAUX DU PHARE ═════════════ ce qu'elle voit de la galerie, et l'ampoule crevée. Mêmes règles que le film : une fonction du temps, sans mémoire. */
 import { HEURES, Oeil, ciel, etoiles, mer, nuages } from '../film/ciel.js';
-import { T, TAU, borne, cloche, doux, entre, halo, lumiere, melange, placer, poly, rect, rond, trait } from '../film/dessin.js';
+import {
+  T,
+  TAU,
+  borne,
+  cloche,
+  dans,
+  doux,
+  entre,
+  halo,
+  lumiere,
+  melange,
+  placer,
+  poly,
+  rect,
+  rond,
+  trait,
+} from '../film/dessin.js';
 import { voilier } from '../film/phare.js';
 import { deDos, mainAPlat } from '../film/doriane.js';
 import { relief } from '../monde/plan.js';
@@ -150,10 +166,15 @@ export const AMPOULE = {
       rect('#4b566e', X - 25, 152, 12, 60);
       rect('#5f6c86', X - 29, 146, 58, 9);
       rect('#8b98b0', X - 29, 146, 58, 2);
-      for (let i = 0; i < 4; i++) {
-        poly('#b98236', [X - 17, 128 + i * 5, X + 17, 130 + i * 5, X + 17, 134.4 + i * 5, X - 17, 132.4 + i * 5]);
-        poly('#f0bd62', [X - 17, 128 + i * 5, X - 4, 128.8 + i * 5, X - 4, 131 + i * 5, X - 17, 130.2 + i * 5]);
-      }
+      /* le pas de vis, dans sa bague : les filets penchent, la bague les arrête */
+      rect('#8d6a34', X - 17, 128, 34, 18.5);
+      dans([X - 17, 128, X + 17, 128, X + 17, 146.5, X - 17, 146.5], () => {
+        for (let i = -1; i < 4; i++) {
+          poly('#c98f3e', [X - 17, 129 + i * 5, X + 17, 131 + i * 5, X + 17, 134.4 + i * 5, X - 17, 132.4 + i * 5]);
+          poly('#f0bd62', [X - 17, 129 + i * 5, X - 5, 129.7 + i * 5, X - 5, 131.6 + i * 5, X - 17, 130.9 + i * 5]);
+        }
+        rect('#5c4322', X + 9, 128, 8, 19, 0.4);
+      });
       verreCreve(X, Y, t);
       /* la fumée : enfermée, elle stagne ; la porte ouverte, elle s'en va vers nous */
       for (let i = 0; i < 12; i++) {
@@ -204,16 +225,22 @@ export const AMPOULE = {
         x = px + 2 + 26 * (1 - vient) + 46 * part,
         y = py + 9 + 80 * (1 - vient) + 96 * part,
         a = entre(-0.42, -0.2, ouvre),
-        [clair, sombre] = this.cire ? ['#ffdd66', '#bb8833'] : ['#4488aa', '#2f6688'],
-        /* un point de sa manche : d le long du bras, e en travers */
-        bras = (l, e) => [x - Math.sin(a) * l + Math.cos(a) * e, y + Math.cos(a) * l + Math.sin(a) * e];
-      poly(nuit(clair), [...bras(76, -12.3), ...bras(76, 12.3), ...bras(240, 20), ...bras(240, -20)]);
-      poly(nuit(sombre), [...bras(76, -12.3), ...bras(76, -7.6), ...bras(240, -12), ...bras(240, -20)]);
-      for (const f of [-1, 1]) trait('#0d0b22', ...bras(76, 12.3 * f), 0.35, ...bras(240, 20 * f), 0.35);
+        [clair, sombre, pli] = this.cire ? ['#ffdd66', '#bb8833', '#e0ae44'] : ['#4488aa', '#2f6688', '#3a7698'],
+        /* un point de sa manche : l le long du bras, e en travers. C'est son bras droit : il vient de notre droite, et il s'élargit en venant vers nous. */
+        bras = (l, e) => [x - Math.sin(a) * l + Math.cos(a) * e, y + Math.cos(a) * l + Math.sin(a) * e],
+        bord = [...bras(76, -12.3), ...bras(104, -15.4), ...bras(150, -20.5), ...bras(240, -27)],
+        autre = [...bras(240, 29), ...bras(150, 22.5), ...bras(104, 16), ...bras(76, 12.3)];
+      poly(nuit(clair), [...bord, ...autre]);
+      poly(nuit(sombre), [...bord, ...bras(240, -12), ...bras(150, -10), ...bras(104, -8.4), ...bras(76, -7)]);
+      /* la toile se plisse au poignet et à la saignée */
+      poly(nuit(pli), [...bras(84, 12.9), ...bras(90, 2), ...bras(96, -4), ...bras(94, 3.6), ...bras(92, 14)]);
+      poly(nuit(pli), [...bras(118, 18), ...bras(130, 4), ...bras(140, -9), ...bras(138, 6), ...bras(134, 20)]);
+      for (const L of [bord, autre])
+        for (let i = 0; i + 3 < L.length; i += 2) trait('#0d0b22', L[i], L[i + 1], 0.35, L[i + 2], L[i + 3], 0.35);
       mainAPlat(x, y, 2.5, {
         serre: t > 0.68 && t < 2.62,
         tenue: this.cire ? 'cire' : 'chemise',
-        sens: -1,
+        sens: 1,
         a,
         soleil: [-0.5, 0.62, 0.6],
         teinte: nuit,

@@ -24,7 +24,6 @@
 <script src="moteur/doriane/mouvements/machines.js"></script>
 <script src="moteur/doriane/postures.js"></script>
 <script src="moteur/doriane/transition.js"></script>
-<script src="moteur/doriane/poupee.js"></script>
 <script src="moteur/doriane/doriane.js"></script>
 <script src="moteur/corps.js"></script>
 <script src="moteur/betes.js"></script>

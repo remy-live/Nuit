@@ -271,6 +271,7 @@ function Postures(D) {
   }
 
   /* près du sol, tout son corps suit la pente : ce qui touche terre touche la vraie terre. k : de combien le dos s'incline avec elle */
+  D.epouserLaPente = epouserLaPente;
   function epouserLaPente(z, k) {
     const e = P.pente * P.f;
     const T = Math.tan(cl(e, -1, 1));

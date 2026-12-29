@@ -3,12 +3,15 @@
    Et d'une touche, elle recule jusqu'à tout voir : le phare, la montagne, le fond de la mer. Rien n'est redessiné autrement : c'est le même monde, de plus loin. */
 import { entre } from '../film/dessin.js';
 import { LOIN } from './paysage.js';
-const TOUT = { x: 700, y: -720 + LOIN / 2, vh: LOIN };
+const CARTE = { x: 700, y: -720 + LOIN / 2, vh: LOIN };
 const lisse = k => k * k * (3 - 2 * k);
-/* x, y : le centre voulu ; vh : la hauteur du cadre ; vif : avec quelle hâte elle suit */
+/* x, y : le centre voulu ; vh : la hauteur du cadre ; vif : avec quelle hâte elle suit ; tout : ce qu'on voit quand on recule, sinon la carte entière */
 export function viser(r, k, voulu) {
   /* quelqu'un la regarde de près : cela passe avant ce que le lieu voudrait */
-  const { x, y, vh, vif = 0.06 } = r.pres || voulu,
+  const { x, y, vif = 0.06 } = r.pres || voulu,
+    /* la loupe : on s'approche ou on s'éloigne d'elle, à la main */
+    vh = Math.min(LOIN, (r.pres || voulu).vh * (r.loupe || 1)),
+    TOUT = voulu.tout || CARTE,
     aspect = r.vw0 / r.vh0,
     a = r.saut ? 1 : Math.min(1, vif * k),
     v = (r.vue ??= { x, y, vh });

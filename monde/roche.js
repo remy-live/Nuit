@@ -117,7 +117,7 @@ const aretes = p => {
   for (let i = 0, n = p.length; i < n; i += 2) {
     const [x, y, u, v] = [p[i], p[i + 1], p[(i + 2) % n], p[(i + 3) % n]],
       d = Math.hypot(u - x, v - y);
-    if (d > 0.5) L.push({ x, y, u, v, d, nx: (s * (v - y)) / d, ny: (-s * (u - x)) / d, i });
+    if (d > 0.5) L.push({ x, y, u, v, d, nx: (s * (v - y)) / d, ny: (-s * (u - x)) / d, i, a: p });
   }
   return L;
 };
@@ -130,16 +130,61 @@ const hors = (r, a, m) =>
   Math.min(a.x, a.u) > r.cx + r.vw + m ||
   Math.max(a.y, a.v) < r.cy - m ||
   Math.min(a.y, a.v) > r.cy + r.vh + m;
-function lisere(r, l) {
-  for (const a of ARETES) {
-    if (hors(r, a, 10)) continue;
-    const { x, y, u, v, nx, ny } = a,
-      haut = -ny,
-      e = haut > 0.3 ? 2.4 : 0.9,
-      c = haut > 0.3 ? (a.x > PIED + 40 && a.y > 2050 ? '#9a86a0' : '#8d6f90') : haut < -0.3 ? '#1d1330' : '#5a4266',
-      k = lueur(l, (x + u) / 2, (y + v) / 2);
-    poly(eclaire(c, k + 0.25), [x, y, u, v, u - nx * e, v - ny * e, x - nx * e * 0.8, y - ny * e * 0.8]);
+/* La tranche : là où la roche se termine, elle est taillée. Une rangée de facettes court le long du bord, épaisse sur le dessus, mince sur les parois, mordue sous les surplombs.
+   Elle a la couleur du pan qui est dessous, prise par la lune ; elle est d'un seul tenant d'un angle à l'autre. */
+const LUNE_HAUTE = '#cdb3cb';
+const TRANCHE = [ARETES.filter(a => a.a === MASSIF), ARETES.filter(a => a.a === ECUEIL)].flatMap((L, q) => {
+  /* des points tous les tant de pixels, jamais régulièrement ; aux angles, la normale est celle du coin */
+  const P = [];
+  L.forEach((a, k) => {
+    const avant = L[k - 1] || (q ? L.at(-1) : a),
+      plage = a.x > PIED + 40 && a.y > 2050,
+      n = Math.max(1, Math.round(a.d / (plage ? 24 : 15)));
+    for (let i = 0; i < n; i++) {
+      const u = i ? (i + (hasard(a.i + q * 999, i) - 0.5) * 0.5) / n : 0;
+      let [nx, ny] = i ? [a.nx, a.ny] : [a.nx + avant.nx, a.ny + avant.ny];
+      const d = Math.hypot(nx, ny) || 1;
+      P.push([entre(a.x, a.u, u), entre(a.y, a.v, u), nx / d, ny / d, a.i * 40 + i, plage]);
+    }
+  });
+  const fond = P.map(([x, y, nx, ny, g]) => {
+      const e = entre(1.4, ny < -0.3 ? 8 : 3.4, hasard(g, 11) * 0.7 + 0.3);
+      return [x - nx * e, y - ny * e];
+    }),
+    F = [];
+  const n = q ? P.length : P.length - 1;
+  for (let i = 0; i < n; i++) {
+    const k = (i + 1) % P.length,
+      [a, b, c, d] = [P[i], P[k], fond[k], fond[i]],
+      haut = -(a[3] + b[3]) / 2,
+      g = a[4];
+    if (Math.hypot(a[0] - b[0], a[1] - b[1]) > 60) continue;
+    const x = (a[0] + b[0]) / 2,
+      y = (a[1] + b[1]) / 2,
+      base = pan(Math.floor(x / 17) + 2048, Math.floor(y / 34) + 1500, d[0] - a[2] * 6, d[1] - a[3] * 6),
+      ton1 = v =>
+        haut > 0.25
+          ? melange(base, LUNE_HAUTE, v * (a[5] ? 0.7 : 1))
+          : haut < -0.3
+            ? melange(base, '#0d0a20', 0.62 - v)
+            : melange(base, a[2] < 0 ? LUNE_HAUTE : '#1a1230', 0.18 + v * 0.3),
+      croise = hasard(g, 13) < 0.5,
+      t1 = croise ? [a, b, c] : [a, b, d],
+      t2 = croise ? [a, c, d] : [b, c, d];
+    [
+      [t1, ton1(0.3 + 0.2 * hasard(g, 14))],
+      [t2, ton1(0.08 + 0.16 * hasard(g, 15))],
+    ].forEach(([t, coul]) => {
+      const cx = (t[0][0] + t[1][0] + t[2][0]) / 3,
+        cy = (t[0][1] + t[1][1] + t[2][1]) / 3;
+      F.push({ x, y, coul: coul.map(v => v * 1.5), p: t.flatMap(([u, v]) => [cx + (u - cx) * 1.05, cy + (v - cy) * 1.05]) });
+    });
   }
+  return F;
+});
+function tranche(r, l) {
+  const [x0, y0, x1, y1] = [r.cx - 20, r.cy - 20, r.cx + r.vw + 20, r.cy + r.vh + 20];
+  for (const f of TRANCHE) if (f.x > x0 && f.x < x1 && f.y > y0 && f.y < y1) poly(eclaire(f.coul, lueur(l, f.x, f.y)), f.p);
 }
 /* ce que la mer a laissé, accroché aux arêtes : des moules, des étoiles, des algues. Au-dessus de l'ancienne mer, rien. */
 function restes(r, l, t) {
@@ -158,7 +203,7 @@ function restes(r, l, t) {
       } else if (a.ny < -0.5) {
         if (h < 0.16) moules(x, y, c, a.i + q);
         else if (h < 0.2) etoile(x, y - 0.6, 2 + hasard(q, a.i) * 1.4, c(h < 0.18 ? '#e4733f' : '#c4503f'), q);
-        else if (h < 0.42) algue(x, y + 0.5, 5 + 6 * h, t, c, a.i + q, 0);
+        else if (h < 0.42) algue(x, y, 4 + 5 * h, t, c, a.i + q, 0, (a.v - a.y) / (a.u - a.x || 1));
         else if (h < 0.5) poly(c('#d9d2cc'), [x - 1.3, y, x - 0.5, y - 1.5, x + 0.5, y - 1.6, x + 1.4, y]);
       } else if (h < 0.3) {
         poly(c('#b9a9b4'), [x, y - 1.2, x + a.nx * 1.3, y - 0.2, x + a.nx * 0.9, y + 0.9, x, y + 1.3]);
@@ -167,24 +212,46 @@ function restes(r, l, t) {
   }
 }
 /* pend : elle tombe du plafond ; sinon, l'eau ne la porte plus, elle est couchée */
-function algue(x, y, L, t, c, i, pend) {
-  const b = Math.sin(t * 0.9 + i) * 1.1,
+function algue(x, y, L, t, c, i, pend, pente = 0) {
+  const s0 = hasard(i, 5) < 0.5 ? -1 : 1,
+    m0 = u => u * L * s0 * pente,
+    b = Math.sin(t * 0.9 + i) * 1.1,
     w = 0.9 + hasard(i, 3) * 0.9,
     vert = c(['#2f6a55', '#2a5a58', '#3f7a52', '#6b5a3a'][Math.floor(hasard(i, 4) * 4)]);
   if (pend)
     poly(vert, [x - w, y, x + w, y, x + w * 0.8 + b * 0.4, y + L * 0.6, x + b, y + L, x - w * 0.6 + b * 0.5, y + L * 0.55]);
   else {
     const s = hasard(i, 5) < 0.5 ? -1 : 1;
-    poly(vert, [x, y, x + s * L * 0.4, y - 1.8, x + s * L, y - 0.4, x + s * L * 0.5, y + 0.3]);
-    poly(vert, [x, y, x - s * L * 0.3, y - 1.2, x - s * L * 0.7, y, x - s * L * 0.3, y + 0.2]);
+    /* couchée sur l'arête, elle en épouse la pente et déborde un peu */
+    const p = m => m * L * s;
+    poly(vert, [
+      x - p(0.6),
+      y + m0(-0.6),
+      x - p(0.2),
+      y - 1.5 + m0(-0.2),
+      x + p(0.3),
+      y - 1.1 + m0(0.3),
+      x + p(0.9),
+      y + m0(0.9),
+      x + p(0.5),
+      y + 2.2 + m0(0.5),
+      x + p(0.1),
+      y + 1 + m0(0.1),
+      x - p(0.2),
+      y + 2.8 + m0(-0.2),
+    ]);
   }
 }
+/* une grappe de moules : des gouttes serrées, chacune penchée à sa façon */
 function moules(x, y, c, i) {
-  for (let k = 0; k < 4; k++) {
-    const u = x + (k - 1.5) * 1.7,
-      h = 1.7 + hasard(i, k) * 1.3;
-    poly(c('#1f2a52'), [u - 0.9, y, u - 0.5, y - h, u + 0.4, y - h * 1.05, u + 0.9, y]);
-    poly(c('#4a5a92'), [u - 0.7, y, u - 0.4, y - h * 0.9, u, y - h * 0.6, u - 0.1, y]);
+  for (let k = 0; k < 5; k++) {
+    const a = (k - 2) * 0.34 + (hasard(i, k) - 0.5) * 0.3,
+      h = 2.6 + hasard(i, k + 9) * 1.3 - Math.abs(k - 2) * 0.4,
+      [s, q] = [Math.sin(a), Math.cos(a)],
+      u = x + (k - 2) * 0.8,
+      P = (d, e) => [u + s * d * h + q * e, y + 0.6 - q * d * h + s * e];
+    poly(c('#27305a'), [...P(0, 0), ...P(0.5, -0.75), ...P(0.9, -0.5), ...P(1.05, 0.1), ...P(0.8, 0.7), ...P(0.4, 0.6)]);
+    poly(c('#566aa2'), [...P(0.12, -0.05), ...P(0.55, -0.6), ...P(0.88, -0.35), ...P(0.6, 0.05)]);
   }
 }
 function etoile(x, y, R, c, i) {
@@ -248,7 +315,7 @@ export function montagneDePres(r, l, t) {
   poly(melange(NUIT.relief, NUIT.creux, 0.2), PLAGE);
   if (pres > 0) estompe(pres, () => dans(PLAGE, () => maille(r, l, 0)));
   if (pres > 0.4) {
-    lisere(r, l);
+    tranche(r, l);
     restes(r, l, t);
   }
 }

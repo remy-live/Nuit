@@ -8,6 +8,8 @@ MOUVEMENTS.libre = D => {
   const FORCE = 260;
   /* le bord le plus haut qu'elle attrape : son saut, plus ses bras tendus. Un peu plus d'une fois et demie sa taille. */
   const PORTEE = 66;
+  /* et le trou le plus bas où elle rampe */
+  const A_QUATRE_PATTES = 15;
 
   /* commun à la marche et au moment où elle se relève */
   D.marcher = c => {
@@ -205,7 +207,10 @@ MOUVEMENTS.libre = D => {
         return true;
       }
     }
-    return !!(I.up || (I.u && P.vy > -60)) && !P.prise && D.attraper();
+    if (P.prise) return false;
+    if (I.up || (I.u && P.vy > -60)) return D.attraper();
+    /* elle a sauté, et une corde passe à portée de main : elle la prend. « Bas » tenu, elle la laisse. */
+    return !!P.saute && !I.d && !P.porte && P.airT > 0.12 && D.prendreCordeVolante(1);
   }
 
   /* ═══ AU SOL ═══ */
@@ -237,6 +242,7 @@ MOUVEMENTS.libre = D => {
     P.airT = 0;
     P.vmax = 0;
     P.plane = 0;
+    P.lc = null;
     if (P.im >= 0.3) return false;
     /* tomber de haut : elle est sonnée, ou pire */
     if (v > CHUTE.assomme) {
@@ -281,6 +287,8 @@ MOUVEMENTS.libre = D => {
     const devant = d ? pf(P.x + d * 8) : 99;
     const large = P.bas ? Math.min(pf(P.x - 7), pf(P.x + 7)) : 99;
     const autour = Math.min(pf(P.x - 3.5), pf(P.x + 3.5), large);
+    /* le plafond descend plus vite que le sol : à quatre pattes non plus, elle ne passe pas. Elle s'arrête avant d'être coincée. */
+    c.etroit = d && devant - (c.montee * 8) / Math.max(0.3, tx) < A_QUATRE_PATTES;
     c.bas = !!(I.d && !P.arme) || !!P.geste?.bas || !!P.attend || ici < 34 || autour < 34 || (devant < 34 && devant > 15);
     if (c.bas !== !!P.bas) {
       P.bas = c.bas ? 1 : 0;
@@ -361,7 +369,7 @@ MOUVEMENTS.libre = D => {
     if (P.porte) vm = Math.min(vm, { lourd: 34, moyen: 66 }[P.classe] || 88);
     if (s.b && (s.b.sub || s.b.bascule)) vm = Math.min(vm, 62);
     if (P.mal > 0) vm = Math.min(vm, 44);
-    if (!libre) vm = 0;
+    if (!libre || c.etroit) vm = 0;
     else if (P.loin < 19) vm = Math.min(vm, cl((P.loin - 8.2) * 8, -14, 99));
     if (P.recul > 0) P.recul -= dt;
     if (P.am) vm *= 1 - Math.min(1, P.am.k * 1.15) * D.fleche(P.am);
@@ -621,7 +629,8 @@ MOUVEMENTS.libre = D => {
     for (const q of m.corps) {
       if (q.fixe || q.fantome || q.lampe || q.masse <= 1.2 || q === s.b || (q.vy0 || 0) <= 105) continue;
       if (Math.abs(q.x - P.x) >= q.w / 2 + 4 || q.y + q.h / 2 <= P.y - 40 || q.y >= P.y - 24) continue;
-      D.assommer(0);
+      /* elle l'envoie sur le côté : personne ne reste dessous */
+      D.assommer(0, Math.sign(P.x - q.x) || -P.f);
       return;
     }
   }

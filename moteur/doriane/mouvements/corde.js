@@ -3,13 +3,17 @@ MOUVEMENTS.corde = D => {
   const { m, P } = D;
   const M = {}; // ce que la pose retient d'une image à l'autre
 
-  /* la corde à portée de main, sauf celle qu'elle porte ou vient de lâcher */
-  D.prendreCordeVolante = () => {
+  /* la corde à portée de main, sauf celle qu'elle porte ou vient de lâcher. Au passage : elle la prend sans qu'on le demande ; alors, pas celle qu'elle a quittée, tant qu'elle n'a pas touché terre. */
+  D.prendreCordeVolante = auPassage => {
     const h = m.pres(
       P.x + P.f * 3,
       P.y - 31,
       16,
-      (c, k) => k > 0 && !(P.bout && P.bout.c === c) && !D.vientDeLacher(c) && m.dist(c.x[k] - P.f * 2, c.y[k] + 19) > 3,
+      (c, k) =>
+        k > 0 &&
+        !(P.bout && P.bout.c === c) &&
+        !(auPassage ? c === P.lc : D.vientDeLacher(c)) &&
+        m.dist(c.x[k] - P.f * 2, c.y[k] + 19) > 3,
     );
     if (!h) return false;
     const { c, k } = h;

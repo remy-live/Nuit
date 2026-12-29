@@ -2,6 +2,8 @@
 const RG = 6.5;
 /* au bout d'une échelle dans le vide, ses pieds passent sous le dernier barreau */
 const PENDUE = 26;
+/* en haut, ses mains sont au bord bien avant ses pieds : de là, elle se hisse */
+const AU_BORD = 30;
 
 MOUVEMENTS.echelle = D => {
   const { m, P } = D;
@@ -13,10 +15,17 @@ MOUVEMENTS.echelle = D => {
     D.changer('echelle', { e, u: 0, l: 0 });
     m.sons.push('tissu');
   };
+  /* où est son corps, quand elle y grimpe : de dos si on la voit de face, sinon à une longueur de bras */
+  const devant = (e, f) => (e.face ? e.x : e.x - f * 6.3);
+  /* le bord où l'échelle arrive */
+  const bord = (e, s) => ({ x: e.x + s * 9, y: e.y0, b: null, h: 12, d: s });
+  /* de là-haut : dos au vide, un genou, un pied qui cherche le barreau. C'est monter, à l'envers. */
   D.descendreEchelle = e => {
-    D.monterEchelle(e);
-    P.etat.y = e.y0 + 3;
-    D.poser(P.x, P.etat.y);
+    const s = e.s || Math.sign(P.x - e.x) || P.f;
+    const r = bord(e, s);
+    D.hisser({ ...r, coin: 1, vide: 1e3 }, 'pend', -1);
+    P.etat.echelle = e;
+    P.etat.x0 = devant(e, s) - r.x;
   };
 
   return {
@@ -34,10 +43,9 @@ MOUVEMENTS.echelle = D => {
       const Y = (q.y = (q.y ?? P.y) + dy * dt);
       const auVide = v < 0 && Y > e.y1 - 0.5 && !m.sonde(P.x, e.y1 - 14, P.x, e.y1 + 12);
       /* une échelle vue de face : elle y grimpe de dos */
-      const X = lp(P.x, e.face ? e.x : e.x - P.f * 6.3, 0.25);
-      if (Y <= e.y0 + 7 && v > 0) {
-        const s = e.s || P.f;
-        D.hisser({ x: e.x + s * 9, y: e.y0, b: null, h: 12, d: s });
+      const X = lp(P.x, devant(e, P.f), 0.25);
+      if (Y <= e.y0 + AU_BORD && v > 0) {
+        D.hisser(bord(e, e.s || P.f), 'pend');
         return;
       }
       /* une échelle qui finit dans le vide : elle descend jusqu'à n'avoir plus que le dernier barreau dans les mains. Si une corde pend là, elle la prend ; sinon elle s'y tient, et c'est à elle de lâcher. */

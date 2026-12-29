@@ -1997,7 +1997,7 @@ function Rendu(cv) {
     if (decor) decor.roches?.(g, r, m, P);
     else roches();
     reserves();
-    for (const c of m.cordes) corde(c);
+    for (const c of m.cordes) decor?.corde ? decor.corde(g, c) : corde(c);
     for (const e of m.ennemis || []) e.dessine();
     if (m.crabe && !m.crabe.sac) dessineCrabe(m.crabe, clair(m.crabe.x, m.crabe.y) > 0.06, m.t);
     for (const t of m.treuils) if (!t.bob && VU(t.x, 40)) manivelle(t);

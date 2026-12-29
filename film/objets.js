@@ -115,21 +115,25 @@ export const echelle = (x0, x1, y0, y1, c, cs, pas = 13) => {
     rect(cs, x - 1.3, y0, 1, y1 - y0);
   }
 };
-export const poisson = (x, y, s, f, c, d, t) =>
+/* un poisson : une ombre dans l'eau. Son dos prend la lumière d'en haut, son ventre celle du sable ; il nage de la queue. nuit : de 0 à 1 */
+export const poisson = (x, y, s, sens, t, nuit = 0) =>
   poser(
     x,
     y,
     s,
     0,
     () => {
-      const q = Math.sin(t * 5 + x) * 1.6;
-      poly(c, [-9, 0, -4, -3.6, 3, -3.4, 8, -0.4, 3, 3, -4, 3]);
-      poly(d, [-9, 0, 8, -0.4, 3, 3, -4, 3]);
-      poly(c, [-8, 0, -13, -4 + q, -12, q * 0.5, -13, 4 + q]);
-      poly('#071826', [4, -1.5, 5.4, -1.5, 5.4, -0.2, 4, -0.2]);
-      poly(d, [-2, -3.5, 1.5, -6, 2, -3.4]);
+      const q = Math.sin(t * 5 + x * 0.2) * 1.8,
+        P = (c, p) => poly(melange(c, '#0a2038', nuit * 0.6), p);
+      P('#11485c', [-9.5, q * 0.3, -5, -3.2, 1, -4.4, 6.4, -3, 10.4, 0.4, 6, 2.8, 0, 3.6, -5.4, 2.2]);
+      P('#8fd6c4', [-9.5, q * 0.3, -5, -3.2, 1, -4.4, 6.4, -3, 10.4, 0.4, 4.6, -1.2, -2, -1.6]);
+      P('#2a8088', [-9.5, q * 0.3, -2, -1.6, 4.6, -1.2, 10.4, 0.4, 5, 1, -2, 1]);
+      P('#1b6474', [-8.6, q * 0.3, -14.4, -4.6 + q, -12.4, q * 0.7, -14, 4 + q]);
+      P('#11485c', [-3, -3.8, 1.6, -7.2, 2.6, -4.2]);
+      P('#11485c', [0.6, 3, -2.4, 6, -2.6, 3.2]);
+      P('#0b2c40', [6.4, -1.4, 7.8, -1.2, 7.6, -0.1, 6.3, -0.3]);
     },
-    f,
+    sens,
   );
 
 /* une étoffe : un filet de facettes posé entre deux lignes, haut(u) et bas(u), u de 0 à 1. relief(u, v) dit ce qui bombe vers nous ; chaque facette prend le ton de sa pente.

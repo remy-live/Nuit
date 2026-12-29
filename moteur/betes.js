@@ -765,7 +765,7 @@ function Crabe(m, P, x, y) {
     }
     // suivre Oriane, sauf si on lui a demandé autre chose
     let but = c.but;
-    if (!but && P.mode !== 'molle') {
+    if (!but && P.mode !== 'sonnee') {
       const [x, y] = [P.x - P.f * 16, P.y - 2];
       const d = Math.hypot(x - c.x, y - c.y);
       /* il se pose près d'elle, sur ses pattes ; pas pendu à un mur, ni de l'autre côté */
