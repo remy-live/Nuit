@@ -57,6 +57,8 @@ export const teteSeule = (x, y, s, a, o) => {
   g.restore();
 };
 const hexa = c => (typeof c === 'string' ? c : '#' + c.map(v => Math.round(v).toString(16).padStart(2, '0')).join(''));
+/* sa tête vue de dos : à la mesure de ses épaules et de ses mains. f dessine autour de la nuque, comme si elle était plus grande. */
+export const deSaTete = f => placer(0, -19.6 * (1 - 0.82), 0.82, 0, f);
 /* Doriane de dos, à mi-corps, comme dans l'intro. o.mains : ce qu'elle tient devant elle, peint avant son corps ; o.natte : le chemin de sa tresse ; o.ton : la lumière du tableau ; o.cire : elle a mis son ciré et son suroît ; o.tourne : sa tête tourne, en radians, vers la droite de l'image si c'est positif */
 export const deDos = (x, y, s, { souffle = 0, t = 0, ton = c => c, mains, leves, natte, cire, tourne = 0 }) =>
   placer(x, y, s, 0, () => {
@@ -130,7 +132,7 @@ export const deDos = (x, y, s, { souffle = 0, t = 0, ton = c => c, mains, leves,
       p('#7a5418', [-5.9, 0.4, 5.9, 0.4, 5.8, 2.4, -5.8, 2.4]);
     }
     /* le col, le cou, les cheveux tirés vers la nuque */
-    p('#cb9077', [-2.6, -17, 2.6, -17, 2.4, -22, -2.4, -22]);
+    p('#cb9077', [-2.5, -17, 2.5, -17, 2.1, -22, -2.1, -22]);
     p(cire ? '#ff8a63' : '#9cc7d3', [-5, -18, 0, -16.2, 5, -18, 3.8, -20.4, 0, -19.4, -3.8, -20.4]);
     /* la tête est une boule un peu plus longue que large : quand elle tourne, ce qui est derrière glisse d'un côté, et la joue paraît de l'autre */
     const [co, si] = [Math.cos(tourne), Math.sin(tourne)],
@@ -138,47 +140,63 @@ export const deDos = (x, y, s, { souffle = 0, t = 0, ton = c => c, mains, leves,
       large = Math.hypot(co, si * 1.14),
       glisse = q => q.map((v, i) => (i % 2 ? v : v * co - Math.sqrt(Math.max(0, LARGE * LARGE - v * v)) * si * 0.9)),
       bord = q => q.map((v, i) => (i % 2 ? v : v * large));
-    if (tourne) {
-      const f = Math.sign(tourne),
-        q = Math.abs(si),
-        P = L => L.map((v, i) => (i % 2 ? v : f * v));
-      /* la tempe, la joue, la mâchoire */
-      p('#cb9077', P([3, -28.6, 5.3 + q * 0.7, -28.4, 5.5 + q * 1.5, -25.4, 4.9 + q * 1.7, -22.6, 3 + q * 1.8, -20.6, 1, -20.2]));
-    }
-    p(
-      '#130a26',
-      bord([
-        -5.8, -26, -5.4, -30.6, -3, -33.8, 0.6, -34.6, 4, -33.2, 5.6, -30, 5.6, -25.6, 4.2, -21.8, 1.6, -19.6, -1.8, -19.6, -4.6,
-        -22,
-      ]).map((v, i) => (i % 2 ? v : v - si * 0.7 * (Math.sign(v) === Math.sign(tourne) ? 2 : 0.4))),
-    );
-    p('#241c42', glisse([-4.4, -30, -2.4, -32.8, 0.4, -33.6, -0.8, -27, -2.6, -22.4, -4.6, -25.4]));
-    p('#1b1336', glisse([0.4, -33.6, 3.4, -32.2, 4.2, -27, 1.8, -21.8, -0.8, -27]));
-    if (Math.abs(tourne) > 0.12) {
-      /* l'oreille, qui vient vers nous */
-      const f = Math.sign(tourne),
-        x = f * LARGE * co * 0.94,
-        q = Math.min(1, (Math.abs(tourne) - 0.12) * 4);
-      p('#b87d68', [x - f * 0.9 * q, -27.6, x + f * 0.2, -28.2, x + f * 0.7, -26.6, x + f * 0.1, -24.6, x - f * 0.5 * q, -24.9]);
-    }
-    if (cire) {
-      /* le suroît : son grand bord descend sur la nuque */
-      p(c4, [-9.4, -26.4, -6.4, -31, 6.4, -31, 9.4, -26.4, 5.4, -23.4, 0, -22.4, -5.4, -23.4]);
-      p(c3, [-9.4, -26.4, -6.4, -31, 1, -31, -0.6, -22.6, -5.4, -23.4]);
-      p(c2, [-6.2, -30.4, -5, -34.8, -1.6, -37, 2.2, -36.8, 5.2, -34.4, 6.2, -30.4, 3, -29.2, -3, -29.2]);
-      p(c1, [-6.2, -30.4, -5, -34.8, -1.6, -37, 0.4, -36.9, -0.8, -29, -3, -29.2]);
-    }
+    deSaTete(() => {
+      if (tourne) {
+        const f = Math.sign(tourne),
+          q = Math.abs(si),
+          P = L => L.map((v, i) => (i % 2 ? v : f * v));
+        /* la tempe, la joue, la mâchoire */
+        p(
+          '#cb9077',
+          P([3, -28.6, 5.3 + q * 0.7, -28.4, 5.5 + q * 1.5, -25.4, 4.9 + q * 1.7, -22.6, 3 + q * 1.8, -20.6, 1, -20.2]),
+        );
+      }
+      p(
+        '#130a26',
+        bord([
+          -5.8, -26, -5.4, -30.6, -3, -33.8, 0.6, -34.6, 4, -33.2, 5.6, -30, 5.6, -25.6, 4.2, -21.8, 1.6, -19.6, -1.8, -19.6,
+          -4.6, -22,
+        ]).map((v, i) => (i % 2 ? v : v - si * 0.7 * (Math.sign(v) === Math.sign(tourne) ? 2 : 0.4))),
+      );
+      p('#241c42', glisse([-4.4, -30, -2.4, -32.8, 0.4, -33.6, -0.8, -27, -2.6, -22.4, -4.6, -25.4]));
+      p('#1b1336', glisse([0.4, -33.6, 3.4, -32.2, 4.2, -27, 1.8, -21.8, -0.8, -27]));
+      if (Math.abs(tourne) > 0.12) {
+        /* l'oreille, qui vient vers nous */
+        const f = Math.sign(tourne),
+          x = f * LARGE * co * 0.94,
+          q = Math.min(1, (Math.abs(tourne) - 0.12) * 4);
+        p('#b87d68', [
+          x - f * 0.9 * q,
+          -27.6,
+          x + f * 0.2,
+          -28.2,
+          x + f * 0.7,
+          -26.6,
+          x + f * 0.1,
+          -24.6,
+          x - f * 0.5 * q,
+          -24.9,
+        ]);
+      }
+      if (cire) {
+        /* le suroît : son grand bord descend sur la nuque */
+        p(c4, [-9.4, -26.4, -6.4, -31, 6.4, -31, 9.4, -26.4, 5.4, -23.4, 0, -22.4, -5.4, -23.4]);
+        p(c3, [-9.4, -26.4, -6.4, -31, 1, -31, -0.6, -22.6, -5.4, -23.4]);
+        p(c2, [-6.2, -30.4, -5, -34.8, -1.6, -37, 2.2, -36.8, 5.2, -34.4, 6.2, -30.4, 3, -29.2, -3, -29.2]);
+        p(c1, [-6.2, -30.4, -5, -34.8, -1.6, -37, 0.4, -36.9, -0.8, -29, -3, -29.2]);
+      }
+    });
     /* la natte : au milieu du dos, ou au vent */
     const w = Math.sin(t * 1.1) * 0.25;
     MODELE.tresse(
       T.g,
       natte || [
-        [-0.2 - si * 4, -21.6],
-        [-0.1 - si * 1.6, -17],
-        [w * 0.7, -9],
+        [-0.2 - si * 3.4, -21.4],
+        [-0.1 - si * 1.4, -17],
+        [w * 0.7, -7.6],
       ],
-      2.5,
-      1.7,
+      1.95,
+      1.25,
       3,
     );
   });

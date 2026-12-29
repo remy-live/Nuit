@@ -392,7 +392,12 @@ function Actions(D) {
       },
     };
   };
+  /* debout, ce qui est devant ses mains ; à la nage, ce qui flotte devant elle : c'est comme ça qu'on ramène un radeau */
   const tirer = () => {
+    if (P.mode === 'nage') {
+      const h = D.flottantDevant();
+      return h && { nom: 'saisir pour tirer', x: h.x, y: h.y, fais: () => D.saisir(h, P.y - h.y) };
+    }
     const devant = y => m.sonde(P.x, P.y - y, P.x + P.f * 11, P.y - y);
     const h = devant(12) || devant(7);
     const q = h?.b;

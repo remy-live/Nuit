@@ -75,24 +75,24 @@ function Objets(D) {
     if (!fixe) lampe.B.setLinearVelocity(V2(vx * S, vy * S));
   };
 
-  /* ── ce qu'elle tire ── une articulation souple entre elle et l'objet ── */
-  D.saisir = h => {
+  /* ── ce qu'elle tire ── une articulation souple entre elle et l'objet, à la hauteur de ses mains ; dans l'eau, elles sont plus haut ── */
+  D.saisir = (h, mains = 14) => {
     const q = h.b;
     const joint = new planck.DistanceJoint(
       { collideConnected: true, frequencyHz: 8, dampingRatio: 0.9 },
       D.B,
       q.B,
-      V2(P.x * S, (P.y - 14) * S),
-      V2(h.x * S, (P.y - 14) * S),
+      V2(P.x * S, (P.y - mains) * S),
+      V2(h.x * S, (P.y - mains) * S),
     );
-    P.prise = { b: q, J: m.monde.createJoint(joint), x: h.x - q.x, y: P.y - 14 - q.y, ecart: q.x - P.x };
+    P.prise = { b: q, J: m.monde.createJoint(joint), x: h.x - q.x, y: P.y - mains - q.y, ecart: q.x - P.x, mains };
   };
   /* ce qu'elle tire tombe, se renverse ou lui échappe : elle ouvre la main plutôt que de partir avec */
   D.tenirPrise = () => {
     const p = P.prise;
     if (!p) return;
-    const parti = Math.hypot(P.x + p.ecart - p.b.x, P.y - 14 - p.y - p.b.y) > 11;
-    if (parti || p.b.fantome || !m.corps.includes(p.b) || (!P.sol && P.airT > 0.12)) D.lacherPrise();
+    const parti = Math.hypot(P.x + p.ecart - p.b.x, P.y - p.mains - p.y - p.b.y) > 11;
+    if (parti || p.b.fantome || !m.corps.includes(p.b) || (!P.sol && P.airT > 0.12 && P.mode !== 'nage')) D.lacherPrise();
   };
   D.lacherPrise = P.lacherPrise = () => {
     if (!P.prise) return;

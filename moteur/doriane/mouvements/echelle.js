@@ -127,22 +127,32 @@ MOUVEMENTS.echelle = D => {
   };
 };
 
-/* ── À L'ÉCHELLE COUCHÉE ── suspendue sous les barreaux, une main puis l'autre ; le corps balance dessous ── */
+/* ── À L'ÉCHELLE COUCHÉE ── suspendue sous les barreaux. Une main lâche, passe devant l'autre et reprend deux barreaux plus loin ; le corps suit, et balance dessous ── */
 const SOUS_LA_BARRE = 36.5;
+const BOUT = 3; // où est le premier barreau
+const UNE_MAIN = 0.52; // le temps qu'elle met à passer devant l'autre
 
 MOUVEMENTS.barre = D => {
   const { m, P } = D;
+  /* le barreau le plus proche */
+  const barreau = (b, x) => {
+    const n = Math.ceil((b.x1 - b.x0 - BOUT) / RG) - 1;
+    return b.x0 + BOUT + cl(Math.round((x - b.x0 - BOUT) / RG), 0, n) * RG;
+  };
 
   D.prendreBarre = b => {
+    const X = cl(P.x, b.x0 + 3, b.x1 - 3);
     const q = {
       b,
-      u: 0, // l'avancée des mains
+      mains: [barreau(b, X - 3), barreau(b, X + 3.5)], // où elles tiennent
+      va: null, // celle qui passe devant : { i, de, vers, t }
+      cote: 1, // d'une main à l'autre, elle penche d'un côté puis de l'autre
+      pen: 0,
       v: 0,
-      X: null,
-      v0: null,
+      X,
       bal: 0, // le balancement, sa vitesse
       bv: cl(P.vx / 34, -2.6, 2.6),
-      ex: P.x - cl(P.x, b.x0 - 2, b.x1 + 2), // d'où elle arrive
+      ex: P.x - X, // d'où elle arrive
       ey: P.y - (b.y + SOUS_LA_BARRE),
       vy: P.vy,
       jb: 0, // le retard des jambes
@@ -153,6 +163,17 @@ MOUVEMENTS.barre = D => {
     D.changer('barre', q);
     m.sons.push('tissu');
   };
+
+  /* la main de derrière part ; au dernier barreau, elle rejoint l'autre. Faux s'il n'y a plus rien devant. */
+  const avancer = (q, d) => {
+    const i = (q.mains[0] - q.mains[1]) * d < 0 ? 0 : 1;
+    const vers = barreau(q.b, q.mains[1 - i] + d * RG * 2);
+    if ((vers - q.mains[i]) * d < 1) return false;
+    q.va = { i, de: q.mains[i], vers, t: 0 };
+    q.cote = -q.cote;
+    return true;
+  };
+  const enVol = ({ de, vers, t }) => lp(de, vers, ease(cl(t, 0, 1)));
 
   return {
     ceinture: 1,
@@ -170,21 +191,32 @@ MOUVEMENTS.barre = D => {
     pas({ I, d, dt }) {
       const q = P.etat;
       const { b } = q;
-      q.v = lp(q.v, P.mt > 0.22 ? d * 36 : 0, 0.14);
-      if (d && P.mt > 0.2) P.f = d;
+      if (d && P.mt > 0.2 && !q.va) {
+        P.f = d;
+        q.bout = !avancer(q, d);
+      }
+      if (q.va && (q.va.t += dt / UNE_MAIN) >= 1) {
+        q.mains[q.va.i] = q.va.vers;
+        q.va = null;
+      }
+      /* le corps pend au milieu de ses deux mains */
+      const M = q.mains.map((x, i) => (q.va?.i === i ? enVol(q.va) : x));
+      const v0 = q.v;
+      const milieu = (M[0] + M[1]) / 2;
+      q.v = lp(q.v, cl((milieu - q.X) * 9, -60, 60), 0.16);
+      q.X += q.v * dt;
       q.ex *= 0.86;
       /* le poids tombe au bout des bras, comme sur un ressort, puis se calme */
       q.vy += (-q.ey * 150 - q.vy * 15 + (q.ey < -1 ? GRAV * 0.6 : 0)) * dt;
       q.ey += q.vy * dt;
-      q.X = (q.X ?? P.x - q.ex) + q.v * dt;
       const X = q.X + q.ex;
-      q.u += (Math.abs(q.v) * dt) / (RG * 2);
-      q.bv += (-q.bal * 15 - q.bv * 1.5 - (q.v - (q.v0 ?? q.v)) * 0.9) * dt + (q.v0 != null ? -(q.v - q.v0) * 0.012 : 0);
-      q.v0 = q.v;
+      /* un pendule : son élan le retarde, puis le ramène */
+      q.bv += (-q.bal * 11 - q.bv * 1.7) * dt - (q.v - v0) * 0.012;
       q.bal = cl(q.bal + q.bv * dt, -0.8, 0.8);
-      q.jv += ((q.bal - q.jb) * 70 - q.jv * 7) * dt;
+      q.jv += ((q.bal - q.jb) * 32 - q.jv * 6) * dt;
       q.jb += q.jv * dt;
-      if (I.up || (I.u && (X < b.x0 + 2 || X > b.x1 - 2))) {
+      q.pen = lp(q.pen, q.va ? q.cote : 0, 0.05);
+      if (I.up || (I.u && q.bout)) {
         const r = D.rebord(P.f, 48);
         if (r && r.h > 4) {
           D.hisser(r);
@@ -196,40 +228,43 @@ MOUVEMENTS.barre = D => {
           return;
         }
       }
-      if ((I.d && P.mt > 0.25) || X < b.x0 - 6 || X > b.x1 + 6) {
+      /* au dernier barreau, continuer, c'est prendre son élan et se laisser partir devant ; bas : elle lâche */
+      q.fin = q.bout && d ? (q.fin || 0) + dt : 0;
+      if (q.fin) q.bv += d * (q.fin < 0.18 ? -5 : 13) * dt;
+      if (q.fin > 0.45) {
+        D.detacher(d * 95, -30, -d);
+        return;
+      }
+      if (I.d && P.mt > 0.25) {
         D.detacher(q.v + q.bv * 24, 0, -q.bv);
         return;
       }
       D.poser(X, b.y + SOUS_LA_BARRE + q.ey, 0, 0);
     },
-    /* les mains ne quittent pas la barre : c'est le corps qui descend, puis balance dessous */
+    /* les mains tiennent leur barreau, quoi que fasse le corps */
     pose(z) {
       const q = P.etat;
-      const main = x => {
-        x = cycle(x);
-        return x < 0.55 ? lp(1, -1, x / 0.55) : lp(-1, 1, ease((x - 0.55) / 0.45));
-      };
-      const leve = x => {
-        x = cycle(x);
-        return x < 0.55 ? 0 : Math.sin(((x - 0.55) / 0.45) * Math.PI) * 4;
-      };
-      const r = (6.5 / EO) * 0.92;
-      const k = Math.min(1, Math.abs(q.v || 0) / 14);
       const mh = -(SOUS_LA_BARRE + q.ey) / EO - 1;
       const ex = (-q.ex * P.f) / EO;
-      z.rot = -q.bal * P.f + Math.sin(q.u * TAU * 2 - 0.6) * 0.1 * k;
+      z.rot = -q.bal * P.f;
       z.ox = ex;
       z.oy = mh;
-      z.m1 = [ex + 2.5 + main(q.u) * r * k, mh - leve(q.u) * k];
-      z.m2 = [ex - 2.5 + main(q.u + 0.5) * r * k, mh - leve(q.u + 0.5) * k];
-      z.hx = 0;
+      const main = i => {
+        const vol = q.va?.i === i;
+        const x = vol ? enVol(q.va) : q.mains[i];
+        const leve = vol ? Math.sin(cl(q.va.t, 0, 1) * Math.PI) : 0;
+        /* en passant, elle descend d'abord un peu du barreau, puis remonte le chercher */
+        return [((x - q.X) * P.f) / EO + ex, mh + leve * 5];
+      };
+      [z.m1, z.m2] = P.f > 0 ? [main(1), main(0)] : [main(0), main(1)];
+      z.hx = q.pen * 0.8;
       z.hy = -25;
       z.ln = 0.02 + cl(-q.ey * 0.012, -0.1, 0.3);
-      const j = Math.sin(q.u * TAU * 2 - 1.4) * 4 * k;
-      const jb = (q.bal - q.jb) * -P.f * 22 + q.bv * P.f * 1.2;
+      /* les jambes pendent : elles suivent avec du retard, l'une un peu devant l'autre */
+      const jb = (q.bal - q.jb) * -P.f * 20 + q.bv * P.f * 1.2 + q.pen * 1.6;
       const plie = cl(-q.ey * 0.5, 0, 9);
-      z.A = [4 + j + jb, -3 - Math.abs(j) * 0.4 - plie - Math.abs(jb) * 0.2, 0.6];
-      z.Q = [-2.5 - j + jb * 0.8, -4 - plie * 0.7, 0.75];
+      z.A = [3.4 + jb, -3 - plie - Math.abs(jb) * 0.2, 0.6];
+      z.Q = [-2 + jb * 0.75, -4 - plie * 0.7, 0.75];
       z.na = -0.16 - cl(-q.ey * 0.02, 0, 0.3);
     },
   };

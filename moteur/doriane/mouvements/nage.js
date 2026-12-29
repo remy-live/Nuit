@@ -10,6 +10,7 @@ MOUVEMENTS.nage = D => {
   const ALLURE = 46; // une brasse : moins vite qu'elle ne marche
   const BRASSE = 24; // la force de ses bras dans l'eau : en poussant devant elle, ou en tirant quelque chose vers son dos
   const TRACTION = 140;
+  const HALAGE = 26; // son allure, à reculons, quand elle ramène quelque chose
   const M = {}; // ce que la pose retient d'une image à l'autre
 
   /* sous l'eau elle est couchée : elle passe là où elle ne tiendrait pas debout. Elle ne se redresse que s'il y a la place. */
@@ -28,6 +29,12 @@ MOUVEMENTS.nage = D => {
       if (h && !h.b?.lampe) return h;
     }
     return null;
+  };
+
+  /* ce qui flotte à portée de ses mains */
+  D.flottantDevant = () => {
+    const h = P.couchee ? null : devant(P.f, BRAS + 4);
+    return h?.b?.mou && !h.b.bete ? h : null;
   };
 
   /* la caisse la plus proche où monter, devant elle d'abord */
@@ -157,10 +164,13 @@ MOUVEMENTS.nage = D => {
     P.pique = lp(P.pique || 0, I.d ? 1 : 0, I.d ? 0.045 : 0.07);
     seCoucher();
     /* elle ne reste sous l'eau que si elle a plongé */
-    if (I.d) P.plonge = 1;
-    else if (!profond) P.plonge = 0;
-    /* pour faire demi-tour, elle se redresse d'abord */
-    if (d && d !== P.f) {
+    if (I.d) {
+      P.plonge = 1;
+      D.lacherPrise();
+    } else if (!profond) P.plonge = 0;
+    /* pour faire demi-tour, elle se redresse d'abord. Ce qu'elle tient, elle le tire sans se retourner. */
+    const recule = P.prise && d === -P.f;
+    if (d && d !== P.f && !P.prise) {
       P.vir = (P.vir || 0) + dt / 0.2;
       if (P.vir >= 1) {
         P.f = d;
@@ -175,11 +185,11 @@ MOUVEMENTS.nage = D => {
       fairePasser(dt);
       if (P.passe) d = P.passe.d;
     }
-    const h = d && !P.passe ? devant(d, 34) : null;
+    const h = P.prise ? devant(P.f, 34) : d && !P.passe ? devant(d, 34) : null;
     const q = h?.b && !h.b.fixe ? h.b : null;
     const loin = h ? Math.abs(h.x - P.x) : 99;
     /* un bord bas, à fleur d'eau : elle s'y hisse en nageant droit dessus */
-    P.bord = d && !q && Math.abs(P.vx) < 14 ? (P.bord || 0) + dt : 0;
+    P.bord = d && !q && !P.prise && Math.abs(P.vx) < 14 ? (P.bord || 0) + dt : 0;
     if (P.bord > 0.28) {
       P.bord = 0;
       const r = profond ? null : D.rebord(d, 46, 8);
@@ -204,7 +214,8 @@ MOUVEMENTS.nage = D => {
       };
     } else P.face = h && loin < BRAS + 6 ? h : null;
     let vm = ALLURE;
-    if (q) {
+    if (recule) vm = HALAGE;
+    else if (q) {
       const v = (q.B.getLinearVelocity().x / S) * d;
       /* elle pousse : la force d'une brasse, pas plus */
       const but = (BRAS - loin) * 9 + P.vx * d;

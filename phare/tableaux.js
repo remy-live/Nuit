@@ -18,7 +18,7 @@ import {
   trait,
 } from '../film/dessin.js';
 import { voilier } from '../film/phare.js';
-import { deDos, mainAPlat } from '../film/doriane.js';
+import { deDos, deSaTete, mainAPlat } from '../film/doriane.js';
 import { relief } from '../monde/plan.js';
 
 /* ── DE LA GALERIE ── La mer n'est plus là. Au loin, un bateau couché ; et de ce bateau, une fusée rouge. Tout le but du jeu tient dans cette image. */
@@ -128,7 +128,10 @@ function auVent(x, y, s, t, feu, cire) {
   if (feu > 0)
     placer(x, y, s, 0, () =>
       lumiere(() => {
-        if (!cire) poly('#ff6a44', [0.6, -34.6, 4, -33.2, 5.6, -30, 5.6, -25.6, 4.8, -25.6, 4.7, -29.8, 3.4, -32.5], 0.5 * feu);
+        if (!cire)
+          deSaTete(() =>
+            poly('#ff6a44', [0.6, -34.6, 4, -33.2, 5.6, -30, 5.6, -25.6, 4.8, -25.6, 4.7, -29.8, 3.4, -32.5], 0.5 * feu),
+          );
         poly(
           '#ff6a44',
           [7.4, -16.7, 9.8, -14.9, 11, -11.4, 11.3, -5.6, 10.5, 0.6, 9.9, 0.4, 10.6, -5.6, 10.2, -11.2, 9.2, -14.2],

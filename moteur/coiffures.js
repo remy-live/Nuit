@@ -2,7 +2,8 @@
    Nattés dans le dos, ou détachés. Dans les deux cas : une calotte posée sur le crâne, et de l'étoffe qui pend.
    L'étoffe est faite de colonnes de nœuds, tenues par le haut et cousues entre elles : elle bouge d'un seul tenant.
    Chaque nœud veut revenir à sa place, il a de l'élan, le vent le pousse ; la tête, le cou et les épaules l'arrêtent. */
-const Coiffures = ({ relief, fond }) => {
+/* oreilles : de combien les cheveux noués les couvrent, de 0 (le haut seulement) à 1 (tout entières) */
+const Coiffures = ({ relief, fond, oreilles = 0 }) => {
   const COL = 7,
     ZC = -8;
   const norme = q => {
@@ -44,21 +45,54 @@ const Coiffures = ({ relief, fond }) => {
     [-68, 65, 33, 33.6, -4, -62],
     [-90, 58, 33, 33, -10, -56],
   ]);
-  /* tirés vers la nuque : de la tempe, ils passent sur le haut de l'oreille, puis derrière elle, et la natte part de là */
+  /* tirés vers la nuque : de la tempe, ils passent sur l'oreille, plus ou moins bas, puis derrière elle, et la natte part de là.
+     Chaque anneau est donné deux fois : oreille dégagée, oreille couverte. */
   const NOUES = [
     ...ANNEAUX.filter(a => a[0] > 15),
-    ...calotte([
-      [13, 54.8, 38.5, 39.5, 34, -67],
-      [8, 55.6, 43, 44, 22, -67],
-      [4, 56, 47.5, 47.5, 9, -66],
-      [1, 56, 51, 51, -4, -65],
-      [-4, 55.7, 54.4, 54.4, -22, -64],
-      [-18, 53, 51.2, 51.2, -30, -60],
-      [-30, 45, 41, 41, -30, -57],
-      [-39, 35, 28, 28, -30, -55],
-      [-47, 25, 17, 17, -30, -54],
-      [-54, 14, 3, 3, -30, -54],
-    ]),
+    ...calotte(
+      [
+        [
+          [13, 54.8, 38.5, 39.5, 34, -67],
+          [13, 55.4, 38.5, 39.5, 34, -67],
+        ],
+        [
+          [8, 55.6, 43, 44, 22, -67],
+          [6, 56.4, 40, 41, 31, -67],
+        ],
+        [
+          [4, 56, 47.5, 47.5, 9, -66],
+          [-2, 57, 42.5, 43.5, 26, -66],
+        ],
+        [
+          [1, 56, 51, 51, -4, -65],
+          [-10, 57, 46, 46.5, 19, -65],
+        ],
+        [
+          [-4, 55.7, 54.4, 54.4, -22, -64],
+          [-18, 56, 50, 50, 8, -63],
+        ],
+        [
+          [-18, 53, 51.2, 51.2, -30, -60],
+          [-26, 52.5, 51.2, 51.2, -14, -60],
+        ],
+        [
+          [-30, 45, 41, 41, -30, -57],
+          [-33, 45, 42, 42, -30, -57],
+        ],
+        [
+          [-39, 35, 28, 28, -30, -55],
+          [-40, 35, 28, 28, -30, -55],
+        ],
+        [
+          [-47, 25, 17, 17, -30, -54],
+          [-47, 25, 17, 17, -30, -54],
+        ],
+        [
+          [-54, 14, 3, 3, -30, -54],
+          [-54, 14, 3, 3, -30, -54],
+        ],
+      ].map(([degagee, couverte]) => degagee.map((v, i) => lp(v, couverte[i], oreilles))),
+    ),
   ];
   const tisser = (R, meches) => {
     const P = [[0, R[0][0] + 2, ZC]],

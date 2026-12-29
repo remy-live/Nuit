@@ -102,15 +102,17 @@ function Appuis(D) {
   /* le bord d'où descendre : le sol s'arrête à deux pas, et la paroi tombe droit */
   const aPic = () => {
     const s = P.sol;
+    const porte = x => {
+      const h = m.sonde(x, P.y - 5, x, P.y + 4);
+      return h && h.ny <= -0.75 && Math.abs(h.y - P.y) <= 3 && h.b === s.b;
+    };
     for (const d of [P.f, -P.f]) {
-      let x = P.x;
-      let k = 0;
-      for (; k < 24; k++) {
-        const h = m.sonde(x + d * 0.5, P.y - 5, x + d * 0.5, P.y + 4);
-        if (!h || h.ny > -0.75 || Math.abs(h.y - P.y) > 3 || h.b !== s.b) break;
-        x += d * 0.5;
-      }
-      if (k >= 24) continue;
+      /* on part de derrière elle : au ras du vide, le milieu de son corps a déjà passé le bord */
+      let x = P.x - d * 5;
+      while (!porte(x) && (x - P.x) * d < 0) x += d * 0.5;
+      if (!porte(x)) continue;
+      while (porte(x + d * 0.5) && (x - P.x) * d < 12) x += d * 0.5;
+      if ((x - P.x) * d >= 12) continue;
       const y = s.b ? s.y : P.y;
       const fond = m.sonde(x + d * 5, y - 2, x + d * 5, y + 60);
       if ((fond && fond.y - y < 22) || m.dist(x + d * 3, y + 14) < 1 || (m.dist(x + d * 3, y + 34) < 1 && !fond)) continue;

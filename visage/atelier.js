@@ -56,6 +56,7 @@ const GROUPES = [
       ['sourire', 'Coins', 'tristes', 'souriants'],
     ],
   ],
+  ['Cheveux', [['oreilles', 'Oreilles', 'dégagées', 'couvertes', 0, 1]]],
   [
     'Peau',
     [

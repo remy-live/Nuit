@@ -37,13 +37,14 @@ TABLEAUX.push({
       vers = -0.34 * doux(t, 2.7, 3.7) + 0.86 * doux(t, 4.7, 6),
       reg = -2.2 * doux(t, 2.6, 3.2) + 4.6 * doux(t, 4.6, 5.3) - 1 * doux(t, 7, 7.6),
       cligne = 1 - Math.max(...[2.75, 6.1, 9.4].map(q => doux(t, q, q + 0.07) * (1 - doux(t, q + 0.1, q + 0.24))));
+    /* un reflet est aussi loin derrière la vitre qu'elle devant : pour nous, il est plus petit, et presque tout entier caché par sa tête. On n'en voit qu'un côté. */
     const reflet = () => {
       const v0 = doux(t, 0.6, 3.4);
       const visage = () =>
         VISAGE(T.g, {
-          x: 170.4,
-          y: 80.6 - souffle * 0.05,
-          s: 0.116,
+          x: 177.5,
+          y: 82.6 - souffle * 0.05,
+          s: 0.098,
           tete: vers * 0.55,
           corps: -0.04,
           lever: 0.03 + 0.05 * doux(t, 4.4, 6.4),
@@ -54,7 +55,7 @@ TABLEAUX.push({
           t: 0,
         });
       /* un verre ajoute de la lumière et ne cache presque rien : le reflet est clair, et on voit la nuit au travers */
-      aPart(150, 62, 54, 40, 0.26 * v0, 'source-over', visage);
+      aPart(156, 64, 44, 40, 0.26 * v0, 'source-over', visage);
       reposer(0.5 * v0, 'screen');
       /* sa buée, à chaque souffle */
       const v = Math.max(0, Math.sin(cycle - 1.2)) ** 1.5 * doux(t, 1, 3);
@@ -63,7 +64,7 @@ TABLEAUX.push({
         [4.4, 0.12],
         [2.6, 0.12],
       ])
-        rond('#d5e4ea', 170.6 + vers * 1.6, 85.2, r * 0.8 * (0.7 + 0.3 * v), r * 0.56 * (0.7 + 0.3 * v), q * v, 9, r);
+        rond('#d5e4ea', 177.6 + vers * 1.4, 86.4, r * 0.8 * (0.7 + 0.3 * v), r * 0.56 * (0.7 + 0.3 * v), q * v, 9, r);
     };
     cadrer(178, entre(83, 81, k), z, () => {
       chambre({
@@ -82,7 +83,7 @@ TABLEAUX.push({
         sansElle: 1,
         reflet,
       });
-      dansLOmbre(0.34, () => aLaVitre(184.6, 116 - doux(t, 0, 2.2) * 0.6, 1.16, { t, souffle, tourne: vers }));
+      dansLOmbre(0.34, () => aLaVitre(182, 116 - doux(t, 0, 2.2) * 0.6, 1.16, { t, souffle, tourne: vers }));
     });
     lumiere(() => halo('#ff7a3d', T.W + 30, 210, 130, 0.2 * (0.9 + 0.1 * Math.sin(t * 5)), 7));
   },

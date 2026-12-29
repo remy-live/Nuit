@@ -1738,7 +1738,7 @@ function Rendu(cv) {
       }
     for (const b of m.sc.barres || [])
       if (VU((b.x0 + b.x1) / 2, (b.x1 - b.x0) / 2 + 20)) {
-        for (let x = b.x0 + 3; x < b.x1; x += 6.5) {
+        for (let x = b.x0 + BOUT; x < b.x1; x += RG) {
           limb(T0.bois3, x + 0.3, b.y - 3, 1, x + 0.3, b.y + 1.5, 1);
           limb(T0.bois4, x, b.y - 3, 0.7, x, b.y + 1.2, 0.7);
         }

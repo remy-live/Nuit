@@ -97,7 +97,7 @@ const TETE_DESSIN = {
 /* Ce qui se règle dans son visage, de -1 à 1. Zéro partout : le visage relevé sur l'intro. Le film, le jeu et le portrait lisent les mêmes réglages. */
 const FIGURE = {
   /* comment elle se tient : son angle dans le jeu (0 de face, 1.57 de profil), la taille de sa tête sur son corps, la profondeur de son crâne derrière, et celle de son visage devant */
-  tour: 1.45,
+  tour: 0.82,
   taille: 0,
   crane: 0,
   relief: 0,
@@ -126,6 +126,8 @@ const FIGURE = {
   bouche: 0,
   levres: 0,
   sourire: 0,
+  /* les cheveux noués : de combien ils couvrent ses oreilles (de 0 à 1) */
+  oreilles: 0.6,
   /* la peau : le rose des joues, les taches de rousseur (de 0 à 1) */
   rose: 0,
   rousseur: 0,
@@ -604,7 +606,7 @@ const TETE_DE = F => {
   const DEVANT = 1 + 0.32 * F.relief,
     avancer = ([x, y, z], k = 1) => [x, y, z > -8 ? -8 + (z + 8) * lp(1, DEVANT, k) : z],
     reculer = ([x, y, z]) => [x, y, z > -8 ? -8 + (z + 8) / DEVANT : z];
-  const COIFFES = Coiffures({ relief, fond });
+  const COIFFES = Coiffures({ relief, fond, oreilles: F.oreilles });
 
   /* ── le suroît : une calotte, et un bord court devant, long dans la nuque ── */
   const suroit = (() => {

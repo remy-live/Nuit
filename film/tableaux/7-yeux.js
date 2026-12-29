@@ -1,21 +1,5 @@
 /* 7. ELLE OUVRE LES YEUX. Au-dessus d'elle. La lune a traversé la vitre et pose sur l'oreiller un rond barré d'une croix. */
-import {
-  T,
-  TAU,
-  cloche,
-  doux,
-  entre,
-  filtre,
-  halo,
-  hasard,
-  lumiere,
-  melange,
-  placer,
-  poly,
-  rect,
-  rond,
-  teinte,
-} from '../dessin.js';
+import { T, TAU, cloche, doux, entre, filtre, halo, lumiere, melange, placer, poly, rect, rond, teinte } from '../dessin.js';
 import { VISAGE } from '../doriane.js';
 import { TABLEAUX } from '../film.js';
 import { tresse } from '../objets.js';
@@ -204,21 +188,6 @@ TABLEAUX.push({
     }
     g.fill('evenodd');
     g.restore();
-    lumiere(() => {
-      for (let i = 0; i < 22; i++) {
-        const u = cx - 80 + hasard(i, 3) * 160,
-          v = ((((hasard(i, 4) * 220 - t * (1 + hasard(i, 5))) % 220) + 220) % 220) - 10;
-        rond(
-          '#dbe8f2',
-          u + Math.sin(t * 0.3 + i) * 5,
-          v,
-          0.35 + hasard(i, 6) * 0.4,
-          undefined,
-          a * (0.2 + 0.18 * Math.sin(t * 0.7 + i * 2)),
-          8,
-        );
-      }
-    });
     /* les braises, sur le côté */
     lumiere(() => halo('#ff7a3d', W + 20, 190, 120, 0.2 * (0.9 + 0.1 * Math.sin(t * 5)), 7));
   },
