@@ -134,7 +134,7 @@ MOUVEMENTS.nage = D => {
   /* « haut » : dans l'ordre, ce qu'elle peut attraper, un rebord, une caisse, ou ce qui l'en sépare. Vrai si elle est sortie de l'eau. */
   const sortirDeLEau = (I, d) => {
     const r = D.rebord(d || P.f, 46, 8) || (!d && D.rebord(-P.f, 46, 8));
-    if (I.up && !toit() && D.attraper()) return true;
+    if (I.up && !toit() && D.attraper(d)) return true;
     if (r && !(r.b && toit())) {
       D.hisser({ ...r, h: Math.max(10, r.h) }, 'eau');
       return true;

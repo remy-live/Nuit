@@ -12,7 +12,8 @@ MOUVEMENTS.echelle = D => {
     D.tourner(e.s || Math.sign(e.x - P.x) || 1);
     D.lacherPrise();
     D.accrocher();
-    D.changer('echelle', { e, u: 0, l: 0 });
+    /* haut : depuis quand on a appuyé ; d : de quel côté on appuyait déjà */
+    D.changer('echelle', { e, u: 0, l: 0, haut: 0, d: P.va });
     m.sons.push('tissu');
   };
   /* où est son corps, quand elle y grimpe : de dos si on la voit de face, sinon à une longueur de bras */
@@ -91,7 +92,7 @@ MOUVEMENTS.echelle = D => {
         }
       }
       /* une direction et « haut », dans cet ordre ou presque ensemble : elle saute */
-      q.haut = I.up ? 0 : (q.haut ?? 9) + dt;
+      q.haut = I.up ? 0 : q.haut + dt;
       const veut = d && (I.up || (q.haut < 0.15 && d !== q.d));
       q.d = d;
       if (veut && degage(d)) {

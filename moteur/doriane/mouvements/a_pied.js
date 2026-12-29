@@ -40,10 +40,10 @@ MOUVEMENTS.libre = D => {
   D.bondir = bondir;
   const detente = () => SAUT[P.porte ? P.classe : 'rien'];
 
-  /* ce que la main levée peut prendre : une échelle, une barre, une corde */
-  D.attraper = P.attraper = () => {
+  /* ce que la main levée peut prendre : une échelle, une barre, une corde. d : où elle va ; l'échelle qu'elle laisse derrière elle n'est pas ce qu'elle veut. */
+  D.attraper = P.attraper = (d = 0) => {
     const e = D.echelleIci(1);
-    if (e) {
+    if (e && (e.x - P.x) * d > -2) {
       D.monterEchelle(e);
       return true;
     }
@@ -142,7 +142,7 @@ MOUVEMENTS.libre = D => {
       P.vmax = 0;
       return true;
     }
-    if (attraperEnVol(I)) return true;
+    if (attraperEnVol(I, d)) return true;
     const q = D.filSous();
     if (!q || P.vy <= 10 || D.vientDeLacher(q.c)) return false;
     D.monterSurFil(q);
@@ -181,7 +181,7 @@ MOUVEMENTS.libre = D => {
     return true;
   }
 
-  function attraperEnVol(I) {
+  function attraperEnVol(I, d) {
     const hm = P.y - 32;
     if (I.u && !P.prise && P.lache <= 0) {
       const q = D.barreIci();
@@ -210,7 +210,7 @@ MOUVEMENTS.libre = D => {
       }
     }
     if (P.prise) return false;
-    if (I.up || (I.u && P.vy > -60)) return D.attraper();
+    if (I.up || (I.u && P.vy > -60)) return D.attraper(d);
     /* elle a sauté, et une corde passe à portée de main : elle la prend. « Bas » tenu, elle la laisse. */
     return !!P.saute && !I.d && !P.porte && P.airT > 0.12 && D.prendreCordeVolante(1);
   }
@@ -620,9 +620,9 @@ MOUVEMENTS.libre = D => {
     return true;
   }
 
-  function demanderLeSaut({ I, bas }) {
+  function demanderLeSaut({ I, d, bas }) {
     if (!I.up) return false;
-    if (D.attraper()) return true;
+    if (D.attraper(d)) return true;
     /* dans l'eau jusqu'à la taille, une caisse à portée : elle y monte */
     if (P.im > 0.22 && !P.porte && D.monterSurCaisse()) return true;
     /* les bras chargés, elle saute mais ne grimpe pas */

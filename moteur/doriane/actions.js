@@ -8,21 +8,19 @@ function Actions(D) {
   const libreDeLampe = a => a && !a.main && !a.tr && a.b !== lampe;
   const rien = () => {};
 
-  const versLui = x => {
-    P.f = Math.sign(x - P.x) || P.f;
-  };
+  /* ce qui est devant elle, ou juste où elle est. Dans son dos, il faut d'abord qu'elle se retourne : sa main ne la fait jamais pivoter toute seule. */
+  const devantElle = x => (x - P.x) * P.f > -5;
 
   /* ce qu'un niveau met à portée de sa main : une manette, une porte, un poêle. Il dit où, quand, et ce que ça fait. */
   const user = () => {
     for (const u of m.usages) {
       const h = P.y - u.y;
-      if (Math.abs(u.x - P.x) >= (u.r || 12) || h < -4 || h > 46 || (u.quand && !u.quand())) continue;
+      if (Math.abs(u.x - P.x) >= (u.r || 12) || !devantElle(u.x) || h < -4 || h > 46 || (u.quand && !u.quand())) continue;
       return {
         nom: u.nom,
         x: u.x,
         y: u.y,
         fais() {
-          if (u.r !== 0) versLui(u.x);
           geste(u.geste || 'leve', u.duree || 0.7, u.a || 0.5, [u.x, u.y], u.fais);
         },
       };
@@ -44,12 +42,10 @@ function Actions(D) {
       },
     };
 
-  /* ce qui est par terre devant elle : le plus près de sa main. Dans son dos, il faut d'abord qu'elle se retourne. */
+  /* ce qui est par terre devant elle : le plus près de sa main */
   const ramasser = c => {
     const loin = o => Math.hypot(o.x - c.mx, o.y - (P.y - 6));
-    const [o] = m.corps
-      .filter(q => q.petit && !q.fantome && (q.x - P.x) * P.f > -5 && loin(q) < 17)
-      .sort((a, b) => loin(a) - loin(b));
+    const [o] = m.corps.filter(q => q.petit && !q.fantome && devantElle(q.x) && loin(q) < 17).sort((a, b) => loin(a) - loin(b));
     if (o) {
       if (!P.bas && o.y > P.y - 16 && !o.sub)
         return { nom: 'baisse-toi (bas), puis action pour ramasser', x: o.x, y: o.y, bas: 1, fais: rien };
@@ -60,7 +56,6 @@ function Actions(D) {
         fais() {
           P.classe = poids3(o);
           const l = P.classe === 'lourd';
-          versLui(o.x);
           geste(l ? 'souleve' : 'ramasse', l ? 0.95 : 0.6, l ? 0.42 : 0.5, [o.x, o.y], () => D.porter(o));
         },
       };
@@ -145,7 +140,7 @@ function Actions(D) {
   /* bas tenu : le crabe, dans le sac ou dehors */
   const crabe = c => {
     const q = m.crabe;
-    if (!c.I.d || !q || !(q.sac || Math.hypot(q.x - P.x, q.y - P.y) < 34)) return;
+    if (!c.I.d || !q || !(q.sac || (devantElle(q.x) && Math.hypot(q.x - P.x, q.y - P.y) < 34))) return;
     return {
       nom: q.sac ? 'sortir le crabe du sac' : 'mettre le crabe dans le sac',
       x: q.sac ? P.x - P.f * 6 : q.x,
@@ -169,7 +164,7 @@ function Actions(D) {
           x: t.mx,
           y: t.my - 18,
           fais() {
-            P.f = t.cote || -1;
+            D.tourner(t.cote || -1);
             D.changer('mani', t);
           },
         };
@@ -179,13 +174,12 @@ function Actions(D) {
   const rallumer = () => {
     if (!P.lampe || lampe.feu) return;
     for (const t of m.torches)
-      if (t.feu && Math.abs(t.x - P.x) < 24 && Math.abs(t.y - P.y) < 52)
+      if (t.feu && devantElle(t.x) && Math.abs(t.x - P.x) < 24 && Math.abs(t.y - P.y) < 52)
         return {
           nom: 'lever la lanterne jusqu’à la flamme',
           x: t.x,
           y: t.y,
           fais() {
-            P.f = Math.sign(t.x - P.x) || 1;
             geste('leve', 1, 0.6, [t.x, t.y - 2], () => {
               lampe.feu = 1;
               lampe.air = 1;
@@ -240,7 +234,6 @@ function Actions(D) {
       x,
       y,
       fais() {
-        versLui(x);
         geste(y > P.y - 12 ? 'ramasse' : 'leve', 0.8, 0.6, [x, y], () => {
           const q = m.pres(x, y, 12, r => r === corde);
           if (q && lampe.feu) m.allumer(corde, q.k);
@@ -320,13 +313,12 @@ function Actions(D) {
   const miroir = () => {
     if (P.bas) return;
     for (const q of m.miroirs)
-      if (Math.abs(q.x - P.x) < 20 && P.y - q.y > 8 && P.y - q.y < 64)
+      if (devantElle(q.x) && Math.abs(q.x - P.x) < 20 && P.y - q.y > 8 && P.y - q.y < 64)
         return {
           nom: 'orienter le miroir',
           x: q.x,
           y: q.y,
           fais() {
-            P.f = Math.sign(q.x - P.x) || 1;
             D.changer('miroir', q);
           },
         };
@@ -336,7 +328,7 @@ function Actions(D) {
     for (const v of [...m.vantaux, ...m.robinets, ...m.souffles, ...m.leviers]) {
       if (!v.prise) continue;
       const [x, y] = v.prise;
-      if (Math.abs(x - P.x) >= 15 || P.y - y <= 4 || P.y - y >= 44) continue;
+      if (Math.abs(x - P.x) >= 15 || !devantElle(x) || P.y - y <= 4 || P.y - y >= 44) continue;
       return {
         nom: v.agit
           ? 'basculer le levier'
@@ -350,7 +342,6 @@ function Actions(D) {
         x,
         y,
         fais() {
-          versLui(x);
           geste('leve', 0.7, 0.45, [x, y], () => {
             v.but = v.but ? 0 : 1;
             m.sons.push(['choc', 0.35, 'fer']);
@@ -368,7 +359,6 @@ function Actions(D) {
       y: o.y,
       fais() {
         const d = Math.hypot(o.x - P.x, o.y - P.y + 18) || 1;
-        versLui(o.x);
         const but = [o.x - ((o.x - P.x) / d) * o.r * 0.8, o.y - ((o.y - P.y + 18) / d) * o.r * 0.8];
         geste('pousse', 0.42, 0.6, but, () => {
           if (m.corps.includes(o)) m.crever(o);

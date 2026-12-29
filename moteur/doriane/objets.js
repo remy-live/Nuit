@@ -44,7 +44,6 @@ function Objets(D) {
     const g = P.geste;
     if (!g) return;
     g.t += dt;
-    if (g.cible && g.nom !== 'ramasse') P.f = Math.sign(g.cible[0] - P.x) || P.f;
     if (!g.ok && g.t > g.d * g.quand) {
       g.ok = 1;
       g.fait();
