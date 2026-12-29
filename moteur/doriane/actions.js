@@ -4,9 +4,8 @@
 function Actions(D) {
   const { m, P } = D;
   const lampe = m.lampe;
-  const { geste } = D;
+  const { geste, gesteATerre } = D;
   const libreDeLampe = a => a && !a.main && !a.tr && a.b !== lampe;
-  const rien = () => {};
 
   /* ce qui est devant elle, ou juste où elle est. Dans son dos, il faut d'abord qu'elle se retourne : sa main ne la fait jamais pivoter toute seule. */
   const devantElle = x => (x - P.x) * P.f > -5;
@@ -44,19 +43,26 @@ function Actions(D) {
 
   /* ce qui est par terre devant elle : le plus près de sa main */
   const ramasser = c => {
-    const loin = o => Math.hypot(o.x - c.mx, o.y - (P.y - 6));
-    const [o] = m.corps.filter(q => q.petit && !q.fantome && devantElle(q.x) && loin(q) < 17).sort((a, b) => loin(a) - loin(b));
+    /* un bâton se prend n'importe où sur sa longueur ; le reste, par le milieu */
+    const prise = o => {
+      const demi = o.manche ? Math.abs(Math.cos(o.a) * o.w) / 2 - 1 : 0;
+      return cl(c.mx, o.x - demi, o.x + demi);
+    };
+    const loin = o => Math.hypot(prise(o) - c.mx, o.y - (P.y - 6));
+    const [o] = m.corps
+      .filter(q => q.petit && !q.fantome && devantElle(prise(q)) && loin(q) < 17)
+      .sort((a, b) => loin(a) - loin(b));
     if (o) {
-      if (!P.bas && o.y > P.y - 16 && !o.sub)
-        return { nom: 'baisse-toi (bas), puis action pour ramasser', x: o.x, y: o.y, bas: 1, fais: rien };
+      const x = prise(o);
       return {
         nom: 'ramasser',
-        x: o.x,
+        x,
         y: o.y,
         fais() {
           P.classe = poids3(o);
           const l = P.classe === 'lourd';
-          geste(l ? 'souleve' : 'ramasse', l ? 0.95 : 0.6, l ? 0.42 : 0.5, [o.x, o.y], () => D.porter(o));
+          const prendre = o.y > P.y - 16 && !o.sub ? gesteATerre : geste;
+          prendre(l ? 'souleve' : 'ramasse', l ? 0.95 : 0.6, l ? 0.42 : 0.5, [x, o.y], () => D.porter(o));
         },
       };
     }
@@ -207,14 +213,14 @@ function Actions(D) {
   const reprendre = c => {
     if (P.lampe || Math.hypot(lampe.x - c.mx, lampe.y - (P.y - 12)) >= 22) return;
     const { x, y } = lampe;
-    if (!P.bas && y > P.y - 14 && !lampe.sub)
-      return { nom: 'baisse-toi (bas), puis action pour la lanterne', x, y, bas: 1, fais: rien };
     return {
       nom: 'reprendre la lanterne',
       x,
       y,
       fais() {
-        geste(lampe.y > P.y - 14 ? 'ramasse' : 'leve', 0.45, 0.5, [lampe.x, lampe.y], D.prendreLampe);
+        const aTerre = lampe.y > P.y - 14;
+        const prendre = aTerre && !lampe.sub ? gesteATerre : geste;
+        prendre(aTerre ? 'ramasse' : 'leve', 0.45, 0.5, [lampe.x, lampe.y], D.prendreLampe);
       },
     };
   };
@@ -293,13 +299,13 @@ function Actions(D) {
     const { corde, k, i } = best;
     const x = corde.x[i];
     const y = corde.y[i];
-    if (!P.bas && y > P.y - 9) return { nom: 'baisse-toi (bas), puis action pour la corde', x, y, bas: 1, fais: rien };
     return {
       nom: 'prendre la corde',
       x,
       y,
       fais() {
-        geste('ramasse', 0.5, 0.5, [corde.x[i], corde.y[i]], () => {
+        const prendre = y > P.y - 9 ? gesteATerre : geste;
+        prendre('ramasse', 0.5, 0.5, [corde.x[i], corde.y[i]], () => {
           const a = { main: () => [P.x + P.f * 9, P.y - 15], corps: D.b };
           /* elle la tient toujours par le premier nœud, pour pouvoir la ramener */
           const cote = k === 'fin' && m.retourner(corde) ? 'debut' : k;

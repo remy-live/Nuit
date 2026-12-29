@@ -635,8 +635,9 @@ function Postures(D) {
       z.hy += e * 11 * b;
       z.hx -= e * 3.5 * b;
       z.ln += e * (P.bas ? 0.4 : 0.78);
-      if (P.lampe && g.ok) z.m2 = [lp(-3, c[0], e), lp(-20, Math.min(-2, c[1]), e)];
-      else z.m1 = [lp(8, c[0], e), lp(-22, Math.min(-2, c[1] + (P.lampe ? -9 : 0)), e)];
+      const vers = (main, y) => mele(main, [c[0], Math.min(-2, y)], e);
+      if (P.lampe && g.ok) z.m2 = vers(P.bas ? z.m2 : [-3, -20], c[1]);
+      else z.m1 = vers((P.bas && z.m1) || [8, -22], c[1] + (P.lampe ? -9 : 0));
       if (!P.bas) z.Q = [lp(z.Q[0], -8, e), -4 - e * 1, e * 0.55];
       z.na += e * 0.15;
     },

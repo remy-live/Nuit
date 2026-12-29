@@ -2447,9 +2447,7 @@ function Rendu(cv) {
       const { x, y } = o.but,
         q = 2.3 + Math.sin(m.t * 5) * 0.5,
         Y = y - 9;
-      /* une pointe vers le bas : il faut d'abord se baisser ; un losange : la touche action */
-      if (o.but.bas) poly('#fff3c4', [x - q * 1.2, Y - q, x + q * 1.2, Y - q, x, Y + q * 0.9], 0.9);
-      else poly('#fff3c4', [x, Y - q * 1.4, x + q * 0.8, Y, x, Y + q * 1.4, x - q * 0.8, Y], 0.9);
+      poly('#fff3c4', [x, Y - q * 1.4, x + q * 0.8, Y, x, Y + q * 1.4, x - q * 0.8, Y], 0.9);
     }
     if (o.vue) dessous(L);
   }

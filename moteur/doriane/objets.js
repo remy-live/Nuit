@@ -40,6 +40,14 @@ function Objets(D) {
   D.geste = (nom, d, quand, cible, fait) => {
     P.geste = { nom, d, quand, cible, fait, t: 0, bas: P.bas, outil: P.porte?.manche ? P.porte : null };
   };
+  /* ce qui est à terre : debout, elle se baisse d'abord ; le geste fini, elle se relève */
+  const SE_BAISSER = 0.24;
+  D.gesteATerre = (...geste) => {
+    D.geste(...geste);
+    if (P.bas) return;
+    P.geste.bas = 1;
+    P.geste.t = -SE_BAISSER;
+  };
   D.avancerGeste = dt => {
     const g = P.geste;
     if (!g) return;
