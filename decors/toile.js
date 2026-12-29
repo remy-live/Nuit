@@ -1,52 +1,50 @@
 /* ═════════════ DES TOILES ═════════════
    Le décor à plat, comme au théâtre. La distance dit seulement où est une toile, et comme elle glisse quand on marche ; ce qu'on y peint n'a ni côté ni dessous : une silhouette, deux tons proches, peu de choses.
    Une toile a son origine (x, y) sur la carte, en mètres ; tout s'y dessine en mètres, y vers le haut. */
-import { T, halo, hasard, lumiere, melange, placer, poly } from '../film/dessin.js';
-import { sousLaLune } from '../monde/clarte.js';
+import { T, entre, halo, hasard, lumiere, melange, placer, poly } from '../film/dessin.js';
 import { PLAN } from '../monde/plan.js';
 import { ALGUES } from './plat.js';
-import { BRUME } from './volume.js';
 
-const LUNE = 0.2; // la part de lune, partout la même
-/* z : à quelle distance ; peindre(d, t). d.p(couleur, points, alpha) ; d.feu(couleur, points) : ce qui brille ; d.voit(a, b) : ce morceau est-il dans l'image ; d.a(z, x, y) : ce point, à une autre distance ; d.lueur(x, y, r) : une fenêtre allumée ; nuit : une silhouette tout près de nous, presque noire ; rang : quand la peindre, si ce n'est pas à son tour */
-export const toile = (x, y, z, peindre, { nuit = 0, rang = z } = {}) => ({
-  z: rang,
-  dessin(oe, l, t) {
-    if (z - oe.z < 1) return;
-    const s = oe.S(z),
-      X = oe.X(x, z),
-      brume = 0.86 * (1 - Math.exp(-Math.max(0, z - PLAN - 2) / 22)),
-      tons = new Map(),
-      ton = c => {
-        let q = tons.get(c);
-        if (!q) tons.set(c, (q = melange(melange(sousLaLune(c, LUNE), BRUME, brume), '#0b0a20', nuit)));
-        return q;
-      };
-    placer(X, oe.Y(y, z), s, 0, () =>
-      peindre(
-        {
-          p: (c, P, a) =>
-            poly(
-              ton(c),
-              P.map((v, i) => (i % 2 ? -v : v)),
-              a,
-            ),
-          /* ce qui brille : la nuit n'y peut rien */
-          feu: (c, P) =>
-            poly(
-              c,
-              P.map((v, i) => (i % 2 ? -v : v)),
-            ),
-          /* un point plus près ou plus loin que la toile, là où on le voit dessus */
-          a: (q, u, v) => [(oe.X(x + u, q) - X) / s, (oe.Y(y, z) - oe.Y(y + v, q)) / s],
-          voit: (a, b) => X + b * s > -4 && X + a * s < T.W + 4,
-          lueur: (u, v, r, a = 0.5) => lumiere(() => halo('#ffb454', u, -v, r, a, 6)),
-        },
-        t,
-      ),
-    );
-  },
-});
+/* z : à quelle distance ; peindre(d, t). d.p(couleur, points, alpha) ; d.feu(couleur, points) : ce qui brille ; d.voit(a, b) : ce morceau est-il dans l'image ; d.a(z, x, y) : ce point, à une autre distance ; d.lueur(x, y, r) : une fenêtre allumée ;
+   style : comment les couleurs se posent (styles.js) ; nuit : une silhouette tout près de nous, presque noire ; rang : quand la peindre, si ce n'est pas à son tour */
+export const toile = (style, x, y, z, peindre, { nuit = 0, rang = z } = {}) => {
+  const tons = new Map(),
+    brume = 1 - Math.exp(-Math.max(0, z - PLAN - 2) / 22),
+    ton = c => {
+      let q = tons.get(c);
+      if (!q) tons.set(c, (q = style.ton(c, brume, nuit)));
+      return q;
+    },
+    envers = P => P.map((v, i) => (i % 2 ? -v : v));
+  return {
+    z: rang,
+    dessin(oe, l, t, r) {
+      if (z - oe.z < 1) return;
+      const s = oe.S(z),
+        X = oe.X(x, z),
+        { g } = T;
+      g.save();
+      placer(X, oe.Y(y, z), s, 0, () => {
+        style.avant?.(g, Math.hypot(g.getTransform().a, g.getTransform().b));
+        peindre(
+          {
+            p: (c, P, a) => poly(ton(c), envers(P), a),
+            feu: (c, P, a) => poly(c, envers(P), a),
+            /* un point plus près ou plus loin que la toile, là où on le voit dessus */
+            a: (q, u, v) => [(oe.X(x + u, q) - X) / s, (oe.Y(y, z) - oe.Y(y + v, q)) / s],
+            grandeur: q => oe.S(q) / s,
+            voit: (a, b) => X + b * s > -4 && X + a * s < T.W + 4,
+            lueur: (u, v, r, a = 0.5) => lumiere(() => halo('#ffb454', u, -v, r, a, 6)),
+          },
+          t,
+          r,
+        );
+        style.apres?.(g, brume, T.W / s);
+      });
+      g.restore();
+    },
+  };
+};
 export const boite = (x0, y0, x1, y1) => [x0, y0, x1, y0, x1, y1, x0, y1];
 /* un trait large de l */
 export const barre = (x0, y0, x1, y1, l) => {
@@ -179,9 +177,17 @@ export const maison = (d, { x0, x1, y = 0, h, t: faite, c, cle = 1, toit = TOIT,
   }
   if (o.algues) pendre(d, x0, x1, P(0, h)[1] - 0.1, o.algues, cle, t);
 };
+/* le tour d'une maison : ce qu'elle cache */
+export const contour = ({ x0, x1, y = 0, h, t, pignon, penche = 0, sommet = 0.5 }) => {
+  const haut = pignon
+    ? [entre(x0, x1, sommet) + (penche * (h + t)) / h, y + h + t]
+    : [x1 + penche - 0.5, y + h + t, x0 + penche + 0.5, y + h + t];
+  return [x0, y - 0.4, x1, y - 0.4, x1 + penche, y + h, ...haut, x0 + penche, y + h];
+};
 /* x : son milieu ; y : son appui */
 function fenetre(d, [x, y, l, h], c, feu = 0, volets = 0) {
   const a = l / 2;
+  d.vitres?.push([x, y, l, h]);
   if (volets)
     for (const s of [-1, 1]) {
       const [q, r] = [x + s * (a + 0.08), x + s * (a + 0.08 + l * 0.48)];

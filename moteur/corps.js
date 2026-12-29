@@ -758,8 +758,9 @@ function demiTour(o, f) {
   L.sort((a, b) => a[0] - b[0]);
   for (const [, fn] of L) fn();
 }
-/* de dos, face à l'échelle : une main, un pied, puis les autres. u : où elle en est ; chaque main tient son barreau pendant que l'autre monte. main : où est la main qui porte quelque chose ; ce bras-là ne grimpe pas. */
-function deDos({ u, main, lit = 1, cire = 1, sac = 0, t = 0 }) {
+/* de dos. Face à l'échelle : une main, un pied, puis les autres ; chaque main tient son barreau pendant que l'autre monte. marche : elle s'en va, les bras le long du corps. u : où elle en est.
+   main : où est la main qui porte quelque chose ; ce bras-là ne grimpe pas, ne se balance pas. */
+function deDos({ u, main, marche = 0, lit = 1, cire = 1, sac = 0, t = 0 }) {
   const CHEMISE = chemise(lit),
     J = cire ? (lit ? 14 : 6) : CHEMISE[0],
     j = cire ? (lit ? 6 : 0) : CHEMISE[1],
@@ -780,7 +781,7 @@ function deDos({ u, main, lit = 1, cire = 1, sac = 0, t = 0 }) {
       return [(x + u) / 2 + k * e, (y + v) / 2 - Math.max(0, l - d) * 0.12, u, v];
     };
   for (const k of [-1, 1]) {
-    const y = -6 - barreau(k > 0 ? u + 0.5 : u),
+    const y = marche ? -4 - 5.5 * Math.max(0, k * w) : -6 - barreau(k > 0 ? u + 0.5 : u),
       g = plie(hx + k * 2.7, hy, k * 4, y, CUISSE + TIBIA, k),
       c = k < 0 ? (lit ? TOILE[0] : 1) : B;
     limb(c, hx + k * 2.7, hy, 4, g[0], g[1], 3.2);
@@ -795,7 +796,9 @@ function deDos({ u, main, lit = 1, cire = 1, sac = 0, t = 0 }) {
     const g =
         main && main[0] * k > 0
           ? ik(hx + k * 5.6, ye + 2.4, main[0], main[1], 9.6, 9.4, k)
-          : plie(hx + k * 5.6, ye + 2.4, k * 7.4, -53 - barreau(k > 0 ? u : u + 0.5), 19, k),
+          : marche
+            ? ik(hx + k * 5.6, ye + 2.4, k * 8.4, -24.5 - k * w * 1.8, 9.6, 9.4, k)
+            : plie(hx + k * 5.6, ye + 2.4, k * 7.4, -53 - barreau(k > 0 ? u : u + 0.5), 19, k),
       c = k < 0 ? J : j;
     limb(c, hx + k * 5.6, ye + 2.4, 3.4, g[0], g[1], 3);
     limb(c, g[0], g[1], 3, lp(g[0], g[2], 0.84), lp(g[1], g[3], 0.84), 2.6);
@@ -926,9 +929,10 @@ function dessineOriane(P, m) {
     sac = P.sac ?? (m.crabe?.sac ? 2 : 1),
     cire = P.cire ?? 1,
     t = P.t;
-  if (P.mode === 'echelle' && P.etat.e.face) {
-    const main = P.porte && [(P.main[0] - P.x) / EO, (P.main[1] - P.y) / EO];
-    at(P.x, P.y, EO, 0, () => deDos({ u: P.etat.u, main, lit, cire, sac, t }));
+  const dos = P.dos || (P.mode === 'echelle' && P.etat.e.face && { u: P.etat.u });
+  if (dos) {
+    const main = (P.porte || (P.dos && P.lampe)) && [(P.main[0] - P.x) / EO, (P.main[1] - P.y) / EO];
+    at(P.x, P.y, EO, 0, () => deDos({ ...dos, main, lit, cire, sac, t }));
     return;
   }
   const [hx, hy, ln, na, A, Q, m1, m2, rot, ox, oy] = P.Z;

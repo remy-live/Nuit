@@ -1,6 +1,6 @@
 /* ═════════════ LE MONDE ═════════════
    Un seul moteur pour tous les tableaux. 10 pixels = 1 mètre. La densité 1 est celle de l'eau.
-   sc.L, sc.haut, sc.bas : jusqu'où va le tableau, à droite, en haut et en bas
+   sc.L, sc.haut, sc.bas : jusqu'où va le tableau, à droite, en haut et en bas ; sc.gauche : où il commence, s'il est loin de zéro
    roches   : des polygones, et la distance signée à leur bord
    eau      : voir eau.js
    objets   : Planck (Box2D)
@@ -53,9 +53,9 @@ function Monde(sc) {
     };
   /* ── roches ── et ce qui est dur comme elles : la cage des ventilateurs */
   const rocs = [...sc.rocs, ...(sc.ventilateurs || []).filter(f => !f.pied).map(carter)];
-  const OX = -24,
+  const OX = (sc.gauche ?? 0) - 24,
     OY = HT,
-    SW = LW + 48,
+    SW = Math.ceil(LW - OX + 24),
     SH = LH + OY * -1 + 60,
     LOIN = 26,
     sdf = new Float32Array(SW * SH).fill(LOIN),

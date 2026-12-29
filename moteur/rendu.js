@@ -2071,6 +2071,7 @@ function Rendu(cv) {
     const suit = o.fige ? 0 : 1;
     m = m0;
     P = P0;
+    r.scene = { m, P };
     const cr = m.crabe,
       mn = cr?.mene && !cr.sac;
     if (P.absent) {
@@ -2114,6 +2115,44 @@ function Rendu(cv) {
       r.cy = 198 - r.vh;
     }
     peindre(k, o);
+  };
+  /* Doriane, et ce qu'elle tient. teinte : la lumière qu'elle reçoit */
+  function elle(teinte) {
+    const l = m.lampe;
+    RONDE = 1;
+    TEINTE = teinte;
+    dessineOriane(P, m);
+    TEINTE = null;
+    RONDE = 0;
+    /* ses doigts se referment sur ce qu'elle tient */
+    const poing = () => {
+      const h = P.main;
+      poly(l.lum > 0.2 ? '#eb9' : '#b87', [
+        h[0] - 1.3,
+        h[1] - 1,
+        h[0] + 1.3,
+        h[1] - 1.2,
+        h[0] + 1.5,
+        h[1] + 0.8,
+        h[0] - 1.2,
+        h[1] + 1,
+      ]);
+    };
+    if (P.porte) {
+      objet(P.porte);
+      if (P.porte.manche) poing();
+    }
+    if (l.tenue) {
+      lanterne();
+      poing();
+    }
+  }
+  /* la même, là où un niveau le demande : sur cette toile, dans le repère où elle est */
+  r.elle = (teinte, toile) => {
+    const avant = [g, G];
+    g = G = toile;
+    elle(teinte);
+    [g, G] = avant;
   };
   function peindre(k, o) {
     cam = [r.cx, r.cy];
@@ -2187,41 +2226,13 @@ function Rendu(cv) {
     for (const t of m.treuils) if (!t.bob && VU(t.x, 40)) manivelle(t);
     if (P.absent) for (const q of m.fanaux) fanal(q);
     else if (!l.tenue) lanterne();
-    const elle = () => {
-      RONDE = 1;
-      /* un niveau peut dire de quelle lumière elle est éclairée, là où elle est */
-      TEINTE = decor?.teinte?.(P.x, P.y - 22) ?? null;
-      dessineOriane(P, m);
-      TEINTE = null;
-      RONDE = 0;
-      /* ses doigts se referment sur ce qu'elle tient */
-      const poing = () => {
-        const h = P.main;
-        poly(l.lum > 0.2 ? '#eb9' : '#b87', [
-          h[0] - 1.3,
-          h[1] - 1,
-          h[0] + 1.3,
-          h[1] - 1.2,
-          h[0] + 1.5,
-          h[1] + 0.8,
-          h[0] - 1.2,
-          h[1] + 1,
-        ]);
-      };
-      if (P.porte) {
-        objet(P.porte);
-        if (P.porte.manche) poing();
-      }
-      if (l.tenue) {
-        lanterne();
-        poing();
-      }
-    };
-    P.absent
+    /* un niveau peut dire de quelle lumière elle est éclairée, là où elle est ; et la peindre lui-même, quand elle passe derrière le décor */
+    const sienne = decor?.teinte?.(P.x, P.y - 22) ?? null;
+    P.absent || decor?.ailleurs?.()
       ? 0
       : P.im > 0.03 && L.length
-        ? mouiller(L, P.x, P.y - 10, l.lum > 0.2 && Math.hypot(l.x - P.x, l.y - P.y) < 50 ? T0.vive : T0.eau, elle)
-        : elle();
+        ? mouiller(L, P.x, P.y - 10, l.lum > 0.2 && Math.hypot(l.x - P.x, l.y - P.y) < 50 ? T0.vive : T0.eau, () => elle(sienne))
+        : elle(sienne);
     for (const e of m.ennemis || []) e.dessus?.();
     if (m.mouette) dessineMouette(m.mouette, clair(m.mouette.x, m.mouette.y) > 0.03, m.t);
     for (const e of m.eclats)
