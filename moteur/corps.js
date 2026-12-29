@@ -68,8 +68,6 @@ function limb(c, x, y, w, u, v, z) {
     v + a * z,
   ]);
 }
-/* sa tête est celle des gros plans (tete.js). Dans le jeu, elle regarde où elle va, un rien tournée vers nous : on reconnaît son visage. */
-const TROIS_QUARTS = 1.1;
 /* son pantalon de toile bleue : la jambe, et le pli qui prend la lumière */
 const TOILE = ['#2a3860', '#43588e'];
 /* la natte : deux brins qui passent l'un sur l'autre, chacun son tour, le long d'un chemin ; de la largeur e0 à la largeur e1, en n tours.
@@ -412,10 +410,10 @@ function corps(o) {
         mouille * (1 - u),
       );
     }
-  /* la tête et le cou ; le col et l'écharpe passent devant */
+  /* la tête et le cou ; le col et l'écharpe passent devant. C'est la tête des gros plans (tete.js) : elle regarde où elle va, un rien tournée vers nous. */
   if (avecTete)
     at(H[0], H[1], 1, n * 0.85, () =>
-      uneTete({ a: TROIS_QUARTS, cire: cire && chap, lit, sens: o.sens, peur, ferme: ferme || (t * 0.31) % 1 > 0.965 }),
+      uneTete({ a: FIGURE.tour, cire: cire && chap, lit, sens: o.sens, peur, ferme: ferme || (t * 0.31) % 1 > 0.965 }),
     );
   if (!cire)
     poly(CHEMISE[2], [...pt(-4.8, 17), ...pt(-3.8, 20), ...pt(3, 20.2), ...pt(4.6, 17.6), ...pt(2.4, 15.2), ...pt(-1, 16.4)]);
@@ -444,7 +442,8 @@ function corps(o) {
       /* la nuque tourne avec la tête */
       nc = Math.cos(n * 0.85),
       ns = Math.sin(n * 0.85),
-      a = [H[0] - 4.2 * nc - 5.5 * ns, H[1] - 4.2 * ns + 5.5 * nc],
+      q = uneTete.echelle() / 0.125,
+      a = [H[0] - (4.2 * nc + 5.5 * ns) * q, H[1] + (5.5 * nc - 4.2 * ns) * q],
       r = -pan * (libres ? 0.65 : 0.4),
       w = Math.sin(t * 2.3) * 0.6,
       K = o.couche,
@@ -681,7 +680,7 @@ function demiTour(o, f) {
   }
   // la tête tourne avec elle, et le col passe devant
   met(3, () => {
-    at(hx + X(0.8), ye - COU, 1, 0, () => uneTete({ a: TROIS_QUARTS * Math.cos(f), cire, lit, sens: o.sens, ferme: 0 }));
+    at(hx + X(0.8), ye - COU, 1, 0, () => uneTete({ a: FIGURE.tour * Math.cos(f), cire, lit, sens: o.sens, ferme: 0 }));
     if (!cire)
       poly(CHEMISE[2], [
         hx - W(4.6, 5),

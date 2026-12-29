@@ -6,8 +6,10 @@ import { LOIN } from './paysage.js';
 const TOUT = { x: 700, y: -720 + LOIN / 2, vh: LOIN };
 const lisse = k => k * k * (3 - 2 * k);
 /* x, y : le centre voulu ; vh : la hauteur du cadre ; vif : avec quelle hâte elle suit */
-export function viser(r, k, { x, y, vh, vif = 0.06 }) {
-  const aspect = r.vw0 / r.vh0,
+export function viser(r, k, voulu) {
+  /* quelqu'un la regarde de près : cela passe avant ce que le lieu voudrait */
+  const { x, y, vh, vif = 0.06 } = r.pres || voulu,
+    aspect = r.vw0 / r.vh0,
     a = r.saut ? 1 : Math.min(1, vif * k),
     v = (r.vue ??= { x, y, vh });
   v.x = entre(v.x, x, a);

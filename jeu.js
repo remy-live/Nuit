@@ -14,6 +14,7 @@ import './film/tableaux/8-vitre.js';
 import { Phare } from './phare/niveau.js';
 import { Descente } from './descente/niveau.js';
 import { Son } from './son.js';
+import { Atelier } from './visage/atelier.js';
 
 Film.monter();
 PAL[0] = '#130a26'; // ses cheveux ont la couleur de l'intro, même quand elle est loin
@@ -40,6 +41,8 @@ let scene = 'affiche', // affiche, film, jeu, fin
   finesse = 1, // la part des pixels de l'écran qu'on peint vraiment
   lent = 0,
   dort = 0;
+/* le panneau où l'on règle son visage */
+const atelier = Atelier($('#visage'), () => marche || peindre());
 /* la dernière image de la scène d'avant, qui s'efface */
 const voile = { toile: document.createElement('canvas'), a: 0, duree: 1 };
 
@@ -80,8 +83,16 @@ function peindreLeJeu(g) {
     rendu.vw0 = W;
     rendu.vh0 = 200;
     rendu.carte = carte || N.e.carte;
+    rendu.pres = atelier.ouvert ? dePres(N.P) : null;
     rendu.dessine(N.m, N.P, { but: N.but, fige: !marche });
   }
+}
+/* pendant qu'on règle son visage : elle, de près, au milieu de la place que laisse le panneau */
+function dePres(P) {
+  const { width } = $('#visage').getBoundingClientRect(),
+    cache = width < page.clientWidth ? width / toile.clientWidth : 0, // la part de l'image qu'il couvre
+    vh = 58;
+  return { x: P.x + (cache * vh * W) / 400, y: P.y - 25, vh };
 }
 /* le cadre : tout l'écran, ou des bandes noires quand il est trop haut ou trop long */
 function cadrerPage() {
@@ -200,6 +211,14 @@ function regarder(tout) {
   page.dataset.vue = tout ? 'loin' : 'pres';
   $('#loin').setAttribute('aria-pressed', tout);
 }
+function regler(oui) {
+  if (oui && !N) entrer();
+  if (oui && carte) regarder(false);
+  page.dataset.visage = oui ? 'oui' : 'non';
+  atelier.ouvrir(oui);
+  $('#figure').setAttribute('aria-pressed', oui);
+  marche || peindre();
+}
 function finir() {
   garderImage();
   scene = 'fin';
@@ -295,8 +314,11 @@ const lacherTout = () => {
 };
 addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
-  const k = e.key.toLowerCase(),
-    bouton = e.target.closest?.('button');
+  const k = e.key.toLowerCase();
+  if (k === 'v' || (k === 'escape' && atelier.ouvert)) return e.repeat || regler(!atelier.ouvert);
+  /* un réglage tenu au clavier garde ses flèches */
+  if (e.target.closest?.('#visage') && k !== 'm') return;
+  const bouton = e.target.closest?.('button');
   if (k === 'm') couper();
   else if (k === 'c' && scene === 'jeu') e.repeat || regarder(!carte);
   else if (k === '0') entrer(true);
@@ -378,6 +400,10 @@ for (const b of document.querySelectorAll('[data-va]'))
   });
 $('#son').addEventListener('click', couper);
 $('#loin').addEventListener('click', () => regarder(!carte));
+$('#figure').addEventListener('click', () => regler(!atelier.ouvert));
+$('#fermer').addEventListener('click', () => regler(false));
+/* le réglage lâché, les flèches reviennent à Doriane */
+$('#visage').addEventListener('pointerup', e => e.target.matches('input[type=range]') && e.target.blur());
 $('#plein').addEventListener('click', plein);
 addEventListener('pointermove', e => e.target.closest?.('#pad') || reveiller());
 addEventListener('pointerdown', e => e.target.closest?.('#pad') || reveiller());
@@ -418,6 +444,7 @@ window.NUIT = {
   entrer,
   passer,
   regarder,
+  regler,
   lieux: () => lieux,
   pas: avancerDUnPas,
   voile,

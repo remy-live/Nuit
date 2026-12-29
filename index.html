@@ -9,8 +9,8 @@
   :root { --nuit: #050310; --bronze: #d9a04a; --ivoire: #fff0d8; --prune: #1b1036; color-scheme: dark }
   * { box-sizing: border-box }
   html, body { margin: 0; height: 100%; background: var(--nuit); overflow: hidden; color: var(--ivoire); font: 500 14px/1.3 "Avenir Next", Avenir, "Segoe UI", system-ui, sans-serif; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none }
-  canvas { position: fixed; inset: 0; margin: auto; display: block; touch-action: manipulation }
-  html[data-etat=marche][data-barre=non], html[data-etat=marche][data-barre=non] canvas { cursor: none }
+  #toile { position: fixed; inset: 0; margin: auto; display: block; touch-action: manipulation }
+  html[data-etat=marche][data-barre=non], html[data-etat=marche][data-barre=non] #toile { cursor: none }
   button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; -webkit-tap-highlight-color: transparent }
   button:focus-visible, #piste:focus-visible { outline: 2px solid var(--ivoire); outline-offset: 3px; border-radius: 6px }
   svg { display: block; fill: currentColor }
@@ -65,6 +65,34 @@
   .croix [data-k=r] { clip-path: polygon(0 0, 100% 18%, 100% 82%, 0 100%) }
   .croix [data-k=d] { clip-path: polygon(0 0, 100% 0, 88% 100%, 12% 100%) }
   #pad [data-k=a] { width: 92px; height: 92px; clip-path: polygon(30% 0, 70% 0, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0 70%, 0 30%) }
+
+  /* son visage : un panneau à côté du jeu, ou dessous quand l'écran est debout */
+  #visage { position: fixed; inset: 0 0 0 auto; width: min(372px, 46vw); display: flex; flex-direction: column; gap: 10px; padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) 14px; background: #120a26f2; border-left: 3px solid var(--bronze); z-index: 3; font-size: 13px }
+  #visage[hidden] { display: none }
+  #visage header { display: flex; align-items: center; justify-content: space-between; font-size: 16px }
+  #visage header button { width: 44px; height: 32px; display: grid; place-items: center }
+  #visage header svg { width: 18px; height: 18px }
+  #apercu { display: block; width: 100%; height: clamp(96px, 19vh, 150px); background: #2b3f63; flex: none }
+  #propositions { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; flex: none }
+  #propositions button { font-size: 11px; padding-bottom: 4px; background: #241742 }
+  #propositions button:hover { background: #37245f }
+  #propositions canvas { display: block; width: 100%; height: auto }
+  #regler { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #5a4a86 transparent }
+  #regler fieldset { border: 0; margin: 0 0 8px; padding: 0 }
+  #regler legend { padding: 4px 0; color: var(--bronze) }
+  #regler label { display: grid; grid-template-columns: 68px 54px 1fr 58px; align-items: center; gap: 6px; min-height: 30px }
+  #regler i { font-style: normal; font-size: 11px; opacity: .72 }
+  #regler i:first-of-type { text-align: right }
+  #regler input { width: 100%; height: 30px; margin: 0; accent-color: var(--bronze); touch-action: pan-y }
+  @media (pointer: coarse) { #regler label, #regler input { min-height: 40px } }
+  @media (max-aspect-ratio: 1/1) {
+    #visage { inset: auto 0 0; width: 100%; height: calc(100dvh - 72vw); border-left: 0; border-top: 3px solid var(--bronze) }
+    #apercu { height: 84px }
+    html[data-visage=oui] #toile { margin: 0 auto auto }
+  }
+  #visage footer { display: flex; gap: 8px; flex: none }
+  #ecrit { flex: 1; min-width: 0; font: inherit; color: inherit; background: #050310; border: 0; padding: 0 10px; -webkit-user-select: text; user-select: text }
+  #copier { background: var(--bronze); color: var(--nuit); padding: 0 14px; min-height: 40px }
   @media (prefers-reduced-motion: reduce) { #barre { transition: none } }
 </style>
 </head>
@@ -85,12 +113,20 @@
   </div>
   <button data-k="a" aria-label="Agir"><svg viewBox="0 0 24 24"><path d="M12 2 19 12 12 22 5 12z"/></svg></button>
 </div>
+<section id="visage" aria-label="Son visage" hidden>
+  <header>Son visage<button id="fermer" aria-label="Fermer" title="Fermer (V)"><svg viewBox="0 0 24 24"><path d="M4 6.200 6.200 4 12 9.800 17.800 4 20 6.200 14.200 12 20 17.800 17.800 20 12 14.200 6.200 20 4 17.800 9.800 12z"/></svg></button></header>
+  <canvas id="apercu" aria-label="Doriane de face, de trois quarts et comme dans le jeu"></canvas>
+  <div id="propositions"></div>
+  <div id="regler"></div>
+  <footer><input id="ecrit" readonly aria-label="Les réglages, à recopier"><button id="copier">Copier</button></footer>
+</section>
 <div id="barre">
   <div id="piste" role="slider" tabindex="0" aria-label="Avancement du film" aria-valuemin="0" aria-valuemax="1" aria-valuenow="0"></div>
   <div class="rang">
     <button id="jouer" class="deux" aria-label="Lecture ou pause" title="Lecture ou pause (P)"><svg viewBox="0 0 24 24"><path d="M6 3.500 20 12 6 20.500z"/></svg><svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button>
     <button id="passer" data-va="phare" aria-label="Passer le film" title="Passer le film (Entrée)"><svg viewBox="0 0 24 24"><path d="M4 4 16 12 4 20zM17 4h3v16h-3z"/></svg></button>
     <span id="nom"></span><span id="temps"></span>
+    <button id="figure" aria-pressed="false" aria-label="Régler son visage" title="Régler son visage (V)"><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 2c5 0 8 3.500 8 8.500 0 6-3.500 11.500-8 11.500S4 16.500 4 10.500C4 5.500 7 2 12 2zM7.500 10.500v2h3v-2zm6 0v2h3v-2zM9 16.500l3 1.500 3-1.500v1.600l-3 1.500-3-1.500z"/></svg></button>
     <button id="loin" aria-pressed="false" aria-label="Tout voir, de loin" title="Tout voir, de loin (C)"><svg viewBox="0 0 24 24"><path d="M2 21 9 9l4 6 2.500-4L22 21zM8.200 7.500h1.600V3H8.200z"/></svg></button>
     <button id="son" class="deux" aria-pressed="false" aria-label="Couper le son" title="Couper le son (M)"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l6 5V4L7 9zM15.500 8a5.500 5.500 0 0 1 0 8l1.200 1.300a7.300 7.300 0 0 0 0-10.600zM18.300 5l-1.200 1.300a8 8 0 0 1 0 11.400l1.200 1.300a9.800 9.800 0 0 0 0-14z"/></svg><svg viewBox="0 0 24 24"><path d="M3 9v6h4l6 5V4L7 9zM16 8.500 17.300 7.200 19.500 9.500 21.700 7.200 23 8.500 20.800 10.800 23 13.100 21.700 14.400 19.500 12.100 17.300 14.400 16 13.100 18.200 10.800z"/></svg></button>
     <button id="plein" aria-label="Plein écran" title="Plein écran (F)"><svg viewBox="0 0 24 24"><path d="M3 3h7v2H5v5H3zM14 3h7v7h-2V5h-5zM3 14h2v5h5v2H3zM19 14h2v7h-7v-2h5z"/></svg></button>

@@ -94,7 +94,40 @@ const TETE_DESSIN = {
 /* ═════════════ LA TÊTE DE DORIANE ═════════════
    Une vraie tête : un crâne, un visage, un cou d'une seule pièce, montrés en aplats comme les mains.
    Repère : x vers l'épaule claire, y vers le haut, z vers nous ; l'œil est en y = 4. Rien n'est dessiné selon l'angle : tout tourne, la lumière reste. */
-const TETE = (() => {
+/* Ce qui se règle dans son visage, de -1 à 1. Zéro partout : le visage relevé sur l'intro. Le film, le jeu et le portrait lisent les mêmes réglages. */
+const FIGURE = {
+  /* comment elle se tient : son angle dans le jeu (0 de face, 1.57 de profil), et la taille de sa tête sur son corps */
+  tour: 1.1,
+  taille: 0,
+  /* la forme */
+  joues: 0,
+  machoire: 0,
+  menton: 0,
+  mentonAvance: 0,
+  /* les yeux */
+  yeux: 0,
+  ouverts: 0,
+  ecart: 0,
+  coin: 0,
+  iris: 0,
+  /* les sourcils */
+  sourcilHaut: 0,
+  sourcilDoux: 0,
+  sourcilEpais: 0,
+  /* le nez */
+  nezLong: 0,
+  nezAvance: 0,
+  nezLarge: 0,
+  retrousse: 0,
+  /* la bouche */
+  bouche: 0,
+  levres: 0,
+  sourire: 0,
+  /* la peau : le rose des joues, les taches de rousseur (de 0 à 1) */
+  rose: 0,
+  rousseur: 0,
+};
+const TETE_DE = F => {
   /* Les couleurs de l'intro : un pan, une couleur, toujours la même. A : le côté clair, B : le côté sombre.
      Le troisième ton est celui de l'ombre portée : sous le menton, sous le bord du chapeau. */
   const pan = (c, ombre = c) => [c, c, ombre];
@@ -112,6 +145,10 @@ const TETE = (() => {
     ligne: pan('#aa6655'),
     pli: pan('#b97b64'),
     marque: pan('#cb9077'),
+    roseA: pan('#eba384', '#cb9077'),
+    roseB: pan('#c98068', '#b97b64'),
+    tacheA: pan('#cf9170', '#b97b64'),
+    tacheB: pan('#ad6f59', '#a0624f'),
     cou: pan('#cb9077', '#a0624f'),
     /* « taillé » : chaque facette de la peau prend sa propre lumière. 1 : elle regarde vers le jour ; 2 : elle s'en détourne */
     peauA1: pan('#f6cbac', '#cb9077'),
@@ -150,6 +187,35 @@ const TETE = (() => {
     couture: ['#bb8833', '#8a6228', '#8a6228'],
     dessous: ['#8a6228', '#8a6228', '#8a6228'],
   };
+  /* ── ses traits ── chaque réglage déplace la peau là où il compte, et s'efface en douceur autour : aucun point ne se détache de ses voisins */
+  const autour = (v, c, l) => Math.exp(-(((v - c) / l) ** 2));
+  const facon = ([x, y, z = 48]) => {
+    const u = Math.abs(x),
+      bas = doux(12, 34, z); /* le bas du visage, pas le cou */
+    let X = u,
+      Y = y,
+      Z = z;
+    /* ce que les cheveux couvrent ne bouge pas : ils ne sauraient pas suivre */
+    const decouvert = 1 - doux(31, 41, u);
+    const joue = F.joues * autour(y, -19, 15) * doux(8, 24, u) * lp(decouvert, 1, doux(-12, -26, y)) * doux(-20, 12, z);
+    X += 3.6 * joue;
+    Z += 3 * joue;
+    X += u * 0.2 * F.machoire * doux(-14, -32, y) * bas;
+    const menton = doux(-37, -46, y) * bas;
+    Y -= 5 * F.menton * menton;
+    Z += 5 * F.mentonAvance * menton;
+    const oeil = autour(Math.hypot((u - 18) / 1.2, y - 4), 0, 14) * decouvert * (1 - doux(12, 19, y));
+    X += ((u - 18) * 0.34 * F.yeux + 2.6 * F.ecart) * oeil;
+    Y += ((y - 4) * 0.42 * F.yeux - (u - 18) * 0.26 * F.coin) * oeil;
+    const bout = autour(y, -16, 8) * autour(u, 0, 7);
+    Y += 4.5 * F.retrousse * bout - 4 * F.nezLong * doux(4, -15, y) * doux(-31, -24, y) * autour(u, 0, 16);
+    Z += 6 * F.nezAvance * bout;
+    X += 2.6 * F.nezLarge * autour(y, -20, 8) * autour(u, 12, 6);
+    const levre = autour(y, -36.5, 6.5) * autour(u, 0, 15) * bas;
+    X += u * 0.4 * F.bouche * levre;
+    Y += ((y + 35.4) * 0.6 * F.levres + 3.2 * F.sourire * (u / 10) ** 2) * levre;
+    return [x < 0 ? -X : X, Y, Z];
+  };
   const LUMIERE = { soleil: [-0.8, 0.4, 0.5], ciel: [0, 0.32, 0.95], seuil: [0.4, -0.3] };
   const doux = (a, b, v) => {
     const t = cl((v - a) / (b - a), 0, 1);
@@ -157,7 +223,11 @@ const TETE = (() => {
   };
 
   /* ── le visage et le cou ── la moitié dessinée, et son reflet */
-  const D = TETE_DESSIN,
+  const D = {
+      ...TETE_DESSIN,
+      P: TETE_DESSIN.P.map(facon),
+      gauche: TETE_DESSIN.gauche.map(([i, ...p]) => [i, ...facon(p)]),
+    },
     P0 = D.P.map(p => [...p]),
     reflet = D.P.map(([x, y, z], i) => (D.milieu.includes(i) ? i : P0.push([-x, y, z]) - 1));
   for (const [i, ...p] of D.gauche) P0[reflet[i]] = p;
@@ -293,7 +363,14 @@ const TETE = (() => {
   };
   const pose = (mat, bas, haut, e = 0.9) => ({
     mat,
-    ...bande(...[bas, haut].map(L => L.map(([x, y]) => [x, y, relief(x, y) + e]))),
+    ...bande(
+      ...[bas, haut].map(L =>
+        L.map(p => {
+          const [x, y] = facon(p);
+          return [x, y, relief(x, y) + e];
+        }),
+      ),
+    ),
   });
   /* ce que l'intro dessine par-dessus la peau : l'ombre de la lèvre, le trait de la bouche, le pli et le cerne du côté clair */
   const TRAITS = [
@@ -351,13 +428,50 @@ const TETE = (() => {
       ],
     ),
   ];
-  /* le sourcil, du nez vers la tempe : x, dessous, dessus */
+  /* du rose aux joues, et des taches de rousseur : posés sur la peau, un pan franc de chaque côté */
+  const pastille = (mat, [cx, cy], rx, ry, n, rangs) => {
+    const sur = (x, y) => [x, y, relief(x, y) + 0.7],
+      P = [sur(cx, cy)],
+      T = [];
+    for (let k = 1; k <= rangs; k++)
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * TAU,
+          p = (k - 1) * n + 1,
+          q = (i + 1) % n;
+        P.push(sur(cx + (Math.cos(a) * rx * k) / rangs, cy + (Math.sin(a) * ry * k) / rangs));
+        if (k === 1) T.push([0, 1 + i, 1 + q]);
+        else T.push([p - n + i, p + i, p + q], [p - n + i, p + q, p - n + q]);
+      }
+    TRAITS.push({ mat, P, T });
+  };
+  const ROUSSEUR = [
+    [14, -8.5],
+    [20, -11],
+    [25, -8],
+    [17.5, -14.5],
+    [29, -12.5],
+    [23, -16.5],
+    [11, -11.5],
+    [31, -8.5],
+  ];
+  for (const s of [-1, 1]) {
+    const cote = s < 0 ? 'A' : 'B';
+    if (F.rose > 0.04) pastille('rose' + cote, [s * 23, -13], 5 + 4 * F.rose, 3 + 3.4 * F.rose, 7, 3);
+    ROUSSEUR.slice(0, Math.max(0, Math.round(F.rousseur * 8))).forEach(([x, y], i) =>
+      pastille('tache' + cote, [s * x, y], 1.05 - (i % 3) * 0.16, 1 - (i % 3) * 0.16, 5, 1),
+    );
+  }
+  /* le sourcil, du nez vers la tempe : x, dessous, dessus. Doux : il se lève du côté du nez. */
   const SOURCIL = [
     [7, 17.5, 17.6],
     [16, 19.2, 22],
     [26, 18, 20.5],
     [32, 15.5, 15.6],
-  ];
+  ].map(([x, b, h]) => {
+    const y = 3.4 * F.sourcilHaut + 2.6 * F.sourcilDoux * (1 - (x - 7) / 12.5),
+      e = (h - b) * 0.7 * F.sourcilEpais;
+    return [x, b + y - e / 2, h + y + e / 2];
+  });
   const sourcil = (s, leve) => {
     const f = k => SOURCIL.map(q => [s * q[0], q[k] + leve * (1.3 - q[0] * 0.04), relief(s * q[0], q[k]) + 1.5]);
     return bande(f(1), f(2));
@@ -381,14 +495,15 @@ const TETE = (() => {
   const voile = (s, P) => {
     const L = bord(s, P).slice(1, 3);
     return bande(
-      [[s * 9.4, 2.2], ...L.map(([x, y]) => [x, y - 2.6]), [s * 27.6, 4.4]].map(p => surOeil(s, p, 0.1)),
-      [[s * 9.4, 2.3], ...L.map(([x, y]) => [x, y]), [s * 27.6, 4.5]].map(p => surOeil(s, p, 0.1)),
+      [facon([s * 9.4, 2.2]), ...L.map(([x, y]) => [x, y - 2.6]), facon([s * 27.6, 4.4])].map(p => surOeil(s, p, 0.1)),
+      [facon([s * 9.4, 2.3]), ...L.map(([x, y]) => [x, y]), facon([s * 27.6, 4.5])].map(p => surOeil(s, p, 0.1)),
     );
   };
 
   /* ── l'œil : une boule dans son orbite. L'iris est peint dessus et tourne avec elle. ── */
-  const OEIL = [18, 4, 35],
-    RO = 12;
+  const RO = 12 * (1 + 0.36 * F.yeux),
+    OEIL = [18 + 2.6 * F.ecart, 4, 47 - RO],
+    IR = (1 + 0.36 * F.yeux) * (1 + 0.28 * F.iris); /* l'iris grandit avec l'œil */
   const surOeil = (s, [x, y], e) => [
     x,
     y,
@@ -423,9 +538,9 @@ const TETE = (() => {
     return { P, T };
   };
   const IRIS = [
-    ['iris', disque(0.5, 0.7, 4.9, 12, 0.22)],
-    ['irisClair', disque(0.5, -0.8, 3, 9, 0.34, 2.6)],
-    ['cil', disque(0.5, 0.9, 2.1, 8, 0.46)],
+    ['iris', disque(0.5, 0.7, 4.9 * IR, 12, 0.22)],
+    ['irisClair', disque(0.5, 0.7 - 1.5 * IR, 3 * IR, 9, 0.34, 2.6 * IR)],
+    ['cil', disque(0.5, 0.9, 2.1 * IR, 8, 0.46)],
     [
       'blanc',
       {
@@ -631,7 +746,7 @@ const TETE = (() => {
 
   /* o : les mêmes réglages que PORTRAIT ; coiffure : voir coiffures.js · vent : de gauche à droite · t, etat : le temps, et la mémoire des mèches */
   function tete(g, o) {
-    const E = o.yeux ?? 1,
+    const E = (o.yeux ?? 1) * (1 + 0.22 * F.ouverts),
       sc = o.sourcils || 0,
       cire = o.tenue === 'cire',
       a = o.tete || 0,
@@ -764,22 +879,29 @@ const TETE = (() => {
   }
   tete.COIFFURES = COIFFES.LISTE;
   return tete;
-})();
+};
+let TETE = TETE_DE(FIGURE);
+/* change ses réglages, et refait sa tête */
+const remodeler = (reglages = {}) => {
+  Object.assign(FIGURE, reglages);
+  TETE = TETE_DE(FIGURE);
+  uneTete.oublier();
+};
 
 /* sa tête, à la taille du jeu : peinte une fois par angle, puis gardée. L'origine est entre les deux oreilles, comme celle du corps.
    a : de combien elle se tourne, 0 de face ; sens : -1 quand tout le corps est retourné, pour que la lumière reste du même côté */
 const uneTete = (() => {
   const peintes = new Map(),
     PAS = 0.085,
-    s = 0.125,
     [w, h] = [264, 230],
     hexa = c => (typeof c === 'string' ? c : '#' + c.map(v => Math.round(v).toString(16).padStart(2, '0')).join('')),
     nuit = c => {
       const n = parseInt(c.slice(1), 16);
       return hexa([lp(n >> 16, 14, 0.52), lp((n >> 8) & 255, 26, 0.52), lp(n & 255, 52, 0.46)]);
     };
-  return ({ a, cire = 0, lit = 1, sens = 1, ferme = 0, peur = 0 }) => {
+  const peindreLaTete = ({ a, cire = 0, lit = 1, sens = 1, ferme = 0, peur = 0 }) => {
     const M = G.getTransform(),
+      s = uneTete.echelle(),
       e = Math.min(5, Math.ceil(Math.hypot(M.a, M.b) * s * 6) / 4),
       tour = Math.round((sens < 0 ? -a : a) / PAS),
       jour = TEINTE ? c => hexa(TEINTE(c)) : lit ? null : nuit,
@@ -818,4 +940,9 @@ const uneTete = (() => {
     G.drawImage(c, -w / 2, 15 - h / 2, w, h);
     G.restore();
   };
+  return Object.assign(peindreLaTete, {
+    /* une unité du portrait, sur son corps du jeu */
+    echelle: () => 0.125 * (1 + 0.16 * FIGURE.taille),
+    oublier: () => peintes.clear(),
+  });
 })();
