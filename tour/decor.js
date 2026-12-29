@@ -3,20 +3,20 @@
    Un point se dit (d, r, y) : en degrés autour de la tour, à quelle distance de l'axe, à quelle hauteur. Tout le reste en découle. */
 import { FOYER, Oeil, ciel, etoiles, mer } from '../film/ciel.js';
 import { T, borne, entre, halo, hasard, lumiere, melange, placer, poly, rond, trait } from '../film/dessin.js';
-import { phare } from '../film/phare.js';
-import { K, AXE, PHARE, PARVIS, PLAN, X0, Y0, relief } from '../monde/plan.js';
-import { NUIT, camera, carteDeLaLanterne, dansLImage, voute } from '../monde/paysage.js';
+import { K, PHARE, PARVIS, Y0 } from '../monde/plan.js';
+import { NUIT, dansLImage } from '../monde/paysage.js';
 import { viser } from '../monde/vue.js';
 import { AU_VENT, BORD_GALERIE, BARREAUX, GALERIE, LUNE, MANCHES, PAS, SOCLE, cap, mur, ou, rayon } from './plan.js';
 
 const RAD = Math.PI / 180,
-  RECUL = 620; // à quelle distance d'elle on se tient
-/* où l'on est : de quel côté de la tour (d), à quelle hauteur (y), et où passe l'axe dans le monde déroulé (x) */
-const V = { d: 0, y: 0, x: 0, r: 168 };
+  PRES = { vh: 196, recul: 620 }, // la vue d'ordinaire : sa hauteur, et à quelle distance d'elle on se tient
+  VH_LOIN = 1050; // et quand on recule jusqu'à voir le phare entier
+/* où l'on est : de quel côté de la tour (d), à quelle hauteur (y), à quelle distance d'elle (recul), et où passe l'axe dans le monde déroulé (x) */
+const V = { d: 0, y: 0, x: 0, r: 168, recul: PRES.recul };
 /* la perspective : ce qui est devant grandit et s'écarte de l'horizon ; à la distance où elle marche, rien ne change */
 const pt = (d, r, y) => {
   const a = (d - V.d) * RAD,
-    s = RECUL / (RECUL + V.r - r * Math.cos(a));
+    s = V.recul / (V.recul + V.r - r * Math.cos(a));
   return [V.x + r * Math.sin(a) * s, V.y + (y - V.y) * s];
 };
 /* de face 1, de profil 0, derrière -1 */
@@ -32,11 +32,20 @@ export function cadrer(e, r, P, k) {
   viser(r, k, {
     x: ou(e.vue.d),
     y: e.vue.y,
-    vh: 196,
+    vh: PRES.vh,
     vif: 1,
-    tout: { x: ou(e.vue.d), y: -110, vh: 1250 },
+    /* de loin, on est au-dessus des vagues, où que soit la mer */
+    tout: { x: ou(e.vue.d), y: e.mer - 160 - VH_LOIN / 4, vh: VH_LOIN },
   });
-  Object.assign(V, { d: e.vue.d, y: e.vue.y + 6, x: ou(e.vue.d), r: rayon(e.vue.d) });
+  /* on recule pour de bon : plus le cadre est haut, plus on est loin. L'œil quitte sa hauteur à elle, et passe au-dessus des vagues. */
+  const loin = borne((r.vh - PRES.vh) / (VH_LOIN - PRES.vh), 0, 1);
+  Object.assign(V, {
+    d: e.vue.d,
+    y: entre(e.vue.y + 6, Math.min(e.vue.y + 6, e.mer - 160), loin),
+    x: ou(e.vue.d),
+    r: rayon(e.vue.d),
+    recul: (PRES.recul * r.vh) / PRES.vh,
+  });
 }
 
 /* ── LA LUMIÈRE ── la lune éclaire un côté du phare et laisse l'autre dans le noir ; la lanterne rattrape ce qui est près d'elle */
@@ -70,9 +79,10 @@ const panneau = (c, a, b, y0, y1, r0 = mur, n = 1, alpha = 1) => {
   for (let i = n; i >= 0; i--) p.push(...pt(entre(a, b, i / n), R(y1), y1));
   poly(c, p, alpha);
 };
-const visible = r => {
+/* ce qui est dans l'image, et que la mer n'a pas encore couvert */
+const visible = (r, e) => {
   const y0 = r.cy - 20,
-    y1 = r.cy + r.vh + 20;
+    y1 = Math.min(r.cy + r.vh + 20, e.mer + 10);
   return (a, b) => b > y0 && a < y1;
 };
 function tour(e, vu, t) {
@@ -90,13 +100,13 @@ function tour(e, vu, t) {
     for (let q = 0; q < 16; q++) {
       const y1 = SOCLE + 0.5 + q * ASSISE,
         y0 = y1 + ASSISE;
-      if (!vu(y1, y0) || y1 > e.mer + 10) continue;
+      if (!vu(y1, y0)) continue;
       panneau(ton(['#7c5a72', '#856279', '#73526a'][Math.floor(hasard(j, q) * 3)], d, d, y1), i * LARGE, (i + 1) * LARGE, y0, y1);
     }
     for (let q = 0; SOCLE - q * ASSISE > GALERIE; q++) {
       const y0 = SOCLE - q * ASSISE,
         y1 = Math.max(GALERIE, y0 - ASSISE);
-      if (!vu(y1, y0) || y1 > e.mer + 10) continue;
+      if (!vu(y1, y0)) continue;
       const u = hasard(j, q + 40),
         c = melange(bande(y1 + 1), u < 0.5 ? '#c9583f' : '#ffd2b0', u < 0.18 || u > 0.86 ? 0.22 : 0.05);
       panneau(ton(c, d, d, y1), i * LARGE, (i + 1) * LARGE, y0, y1);
@@ -316,7 +326,7 @@ function manche([d, y], sens, L, vu, e, t) {
           [u, v1, k] = P[i + 1],
           n = Math.hypot(u - p, v1 - q) || 1,
           [X, Y] = [-(v1 - q) / n, (u - p) / n];
-        poly(ton(i % 2 ? '#ffe2c2' : '#e8623f', d, d, h), [
+        poly(ton(i % 2 ? '#ffe2c2' : '#8f2b3c', d, d, h), [
           p + X * g,
           q + Y * g,
           p - X * g,
@@ -381,7 +391,6 @@ function roche(sens, e, vu) {
             : COURONNES[k][q] + (hasard(Math.round(d / 20) % 18, k * 2 + q) - 0.5) * 24 * (k + q > 1 ? 1 : 0.3),
         y0 = COURONNES[j][0],
         y1 = COURONNES[Math.min(3, j + 1)][0] + (j === 3 ? 60 : 0);
-      if (y0 > e.mer + 12) continue;
       const A = [u, R(j, u, 1), y0],
         B = [v, R(j, v, 1), y0],
         C = [v, R(j, v, 2), y1],
@@ -403,7 +412,7 @@ function large(e, r, t) {
   dansLImage(r, () => {
     const q = r.vh / 200,
       hz = (V.y - r.cy) / q,
-      f = RECUL / q,
+      f = V.recul / q,
       tourne = V.d * RAD,
       /* une direction du large : où elle est dans l'image. Nulle part, si elle est dans notre dos. */
       vers = az => {
@@ -485,35 +494,7 @@ function ecume(e, vu, t) {
   }
 }
 
-/* ── DE LOIN ── quand on recule, la tour reprend sa place sur la carte : le phare du film, seul dans la mer */
-function deLoin(e, r, m, k) {
-  if (k <= 0) return;
-  const { g } = T,
-    /* le même cadre, ramené à l'endroit du vrai monde */
-    R = { ...r, cx: r.cx - V.x + X0 },
-    t = m.t;
-  g.save();
-  g.globalAlpha = 1;
-  g.translate(V.x - X0, 0);
-  dansLImage(R, () => {
-    const oe = camera(R);
-    voute(oe, t);
-    mer(oe, NUIT, t, {
-      niveau: -(e.mer - Y0) / K,
-      force: 1.2,
-      relief,
-      choses: [{ z: PLAN, dessin: () => phare(oe, AXE, PLAN, { h: NUIT, nuit: 0.7, allume: 0, hublot: 0.8, t, bas: 14 }) }],
-      chemins: [[T.W * 0.2, 0.9, '#dfeef2', 9]],
-    });
-  });
-  const l = m.lampe,
-    a = (cap(l.x) % 360) * RAD;
-  if (Math.cos(a) > -0.2) carteDeLaLanterne(R, { x: X0 + Math.sin(a) * rayon(cap(l.x)), y: l.y, lum: l.lum });
-  g.restore();
-}
-
 /* ── CE QUE LE MOTEUR DEMANDE ── derrière elle, autour d'elle, devant elle */
-const LOIN_A = 330;
 const pour = (g, f) => {
   const avant = [T.g, T.nuit];
   T.g = g;
@@ -524,8 +505,7 @@ const pour = (g, f) => {
 export function derriere(g, e, r, m) {
   pour(g, () => {
     vue(m.lampe);
-    if (r.vh > LOIN_A) return deLoin(e, r, m, 1);
-    const vu = visible(r);
+    const vu = visible(r, e);
     large(e, r, m.t);
     tournerAutour(-1, e, vu, m.t);
     roche(-1, e, vu);
@@ -535,11 +515,10 @@ export function derriere(g, e, r, m) {
   });
 }
 export function pas(g, e, r, m) {
-  if (r.vh <= LOIN_A) pour(g, () => tournerAutour(1, e, visible(r), m.t));
+  pour(g, () => tournerAutour(1, e, visible(r, e), m.t));
 }
 /* devant : la lumière de la lanterne, la pluie que le vent couche, l'air qui monte le long du mur */
 export function devant(g, e, r, m) {
-  if (r.vh > LOIN_A) return;
   pour(g, () => {
     const l = m.lampe,
       t = m.t,
@@ -554,8 +533,9 @@ export function devant(g, e, r, m) {
       const v = 1.4 + hasard(i, 21) * 1.2,
         x = r.cx + ((((hasard(i, 22) * r.vw + t * px * 14 * v) % r.vw) + r.vw) % r.vw),
         y = r.cy + ((((hasard(i, 23) * r.vh + t * py * 14 * v) % r.vh) + r.vh) % r.vh),
-        s = (4 + 7 * hasard(i, 24)) / lg;
-      trait('#a9c4d8', x, y, 0.16, x + px * s, y + py * s, 0.28, 0.2 + 0.25 * hasard(i, 25));
+        q = r.vh / PRES.vh, // de loin, la pluie est celle qui passe devant nous
+        s = ((4 + 7 * hasard(i, 24)) * q) / lg;
+      trait('#a9c4d8', x, y, 0.16 * q, x + px * s, y + py * s, 0.28 * q, 0.2 + 0.25 * hasard(i, 25));
     }
   });
 }

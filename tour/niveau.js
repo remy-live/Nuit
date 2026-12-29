@@ -32,7 +32,7 @@ export function Tour({ feu = 1 } = {}) {
     lampe: [ou(10), PARVIS.y - 6],
     allure: 1,
     gardeLampe: 1,
-    rocs: PAS.flatMap(q => [0, 360, 720].filter(t => q[1] + t < 1330).map(t => solide(q, t))),
+    rocs: PAS.flatMap(q => [0, 360, 720].filter(t => !t || q[1] + t < 1330).map(t => solide(q, t))),
     echelles: ECHELLES.map(([d, y0, y1]) => ({ x: ou(d) - 9, y0, y1, s: 1, face: 1 })),
     objets: PLANCHES.map(([a, b, y]) => ({
       k: 'planche',
@@ -94,10 +94,11 @@ export function Tour({ feu = 1 } = {}) {
     /* tombée un tour plus bas : c'est le même endroit, mais plus tôt sur le chemin */
     const d = cap(P.x);
     if (P.sol && !P.sol.b && P.mode === 'libre') {
-      const q = PAS.find(
-        ([a, b, y0, y1]) => d >= a - 1 && d <= b + 1 && Math.abs(P.y - (y0 + ((y1 - y0) * (d - a)) / (b - a))) < 12,
-      );
-      if (!q && d > 300) P.poser(ou(d - 360), P.y, 0, 0);
+      const u = cap(P.sol.x),
+        ici = PAS.some(
+          ([a, b, y0, y1]) => u >= a - 1 && u <= b + 1 && Math.abs(P.y - (y0 + ((y1 - y0) * (u - a)) / (b - a))) < 12,
+        );
+      if (!ici && d > 300) P.poser(ou(d - 360), P.y, 0, 0);
     }
     if (!P.lampe && P.mode === 'releve') P.prendreLampe();
     if (e.fin) {

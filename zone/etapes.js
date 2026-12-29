@@ -37,6 +37,7 @@ const autour = (nom, d) => ({
   nom,
   monter() {
     const N = Tour();
+    N.essai = 1; // en haut, on revient ici
     if (d) {
       const q = PAS.find(p => d >= p[0] && d <= p[1]);
       N.poserA(ou(d), q[2] + ((q[3] - q[2]) * (d - q[0])) / (q[1] - q[0]));
@@ -63,5 +64,6 @@ export const ETAPES = [
   dehors('Le fond de la mer', 1600, 2184),
   autour('Autour du phare', 0),
   autour('Autour du phare, plus haut', 410),
+  autour('Autour du phare, face au vent', 862),
   autour('Autour du phare, la galerie', 1010),
 ];
