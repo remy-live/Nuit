@@ -97,7 +97,7 @@ const TETE_DESSIN = {
 /* Ce qui se règle dans son visage, de -1 à 1. Zéro partout : le visage relevé sur l'intro. Le film, le jeu et le portrait lisent les mêmes réglages. */
 const FIGURE = {
   /* comment elle se tient : son angle dans le jeu (0 de face, 1.57 de profil), la taille de sa tête sur son corps, la profondeur de son crâne derrière, et celle de son visage devant */
-  tour: 1.3,
+  tour: 1.45,
   taille: 0,
   crane: 0,
   relief: 0,
@@ -433,33 +433,37 @@ const TETE_DE = F => {
       ],
     ),
   ];
-  /* l'oreille, à mi-tête, à la hauteur du nez : z, y, et de combien elle s'écarte. Les cheveux passent sur le haut. */
+  /* l'oreille : haute comme le nez, du sourcil à la narine, et juste derrière la mâchoire, à mi-chemin entre le front et l'arrière du crâne. Elle penche un peu en arrière.
+     z, y : son contour, vu de profil ; elle s'écarte de la tête en allant vers l'arrière. Les cheveux passent sur le haut. */
   const OREILLE = {
-    P: [
-      [-8, -4, 52],
-      [1, -7, 47],
-      [-2, 6, 48.5],
-      [-9, 10, 51],
-      [-17, 6, 52],
-      [-19, -3, 52.4],
-      [-14, -13, 50.8],
-      [-8, -22, 48.5],
-      [-1, -20.5, 46],
+    contour: [
+      [1, -2],
+      [13, -5],
+      [10, 11],
+      [2, 17],
+      [-7, 15],
+      [-12, 7],
+      [-11, -3],
+      [-5, -12],
+      [3, -21],
+      [10, -19],
     ],
     creux: [
-      [-3, 1, 50.5],
-      [-9, 5, 52.6],
-      [-13.5, -1, 53.2],
-      [-10, -9, 52.4],
-      [-4, -11, 50.4],
+      [6, 5],
+      [-1, 10],
+      [-7, 5],
+      [-6, -3],
+      [1, -9],
+      [7, -6],
     ],
+    ecart: z => 44 + (13 - z) * 0.34,
   };
   const eventail = n => Array.from({ length: n - 2 }, (_, i) => [0, i + 1, i + 2]);
   for (const s of [-1, 1]) {
-    const sur = L => L.map(([z, y, x]) => [s * x, y, z]);
+    const sur = (L, e) => L.map(([z, y]) => [s * (OREILLE.ecart(z) + e), y, z]);
     TRAITS.push(
-      { mat: s < 0 ? 'peauA' : 'peauB', P: sur(OREILLE.P), T: [...eventail(9), [0, 8, 1]] },
-      { mat: s < 0 ? 'pli' : 'coteB2', P: sur(OREILLE.creux), T: eventail(5) },
+      { mat: s < 0 ? 'peauA' : 'peauB', P: sur(OREILLE.contour, 0), T: [...eventail(10), [0, 9, 1]] },
+      { mat: s < 0 ? 'pli' : 'coteB2', P: sur(OREILLE.creux, 0.8), T: eventail(6) },
     );
   }
   /* du rose aux joues, et des taches de rousseur : posés sur la peau, un pan franc de chaque côté */

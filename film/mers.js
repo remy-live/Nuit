@@ -1,14 +1,17 @@
 /* ═════════════ SIX MERS ═════════════ pour le premier tableau : même ciel, mêmes bateaux, même phare ; seule l'eau change.
-   Toutes répondent au même appel : (oe) d'où l'on regarde, (h) l'heure, (t) le temps, et o : choses, posées sur l'eau à leur rang ; chemins, les lueurs qui s'y reflètent. */
+   Toutes répondent au même appel : (oe) d'où l'on regarde, (h) l'heure, (t) le temps, et o : choses, posées sur l'eau à leur rang ; chemins, les lueurs qui s’y reflètent ; phare, où il est et vers où il éclaire. */
 import { TRAINS, mer } from './ciel.js';
-import { T, TAU, borne, eclat, entre, hasard, melange, poly } from './dessin.js';
+import { T, TAU, borne, dans, eclat, entre, hasard, melange, poly } from './dessin.js';
 
-/* poser les bateaux et le phare entre deux rangs, du plus loin au plus près */
+/* poser les bateaux et le phare entre deux rangs, du plus loin au plus près. Ce qui est sous l'eau ne se voit pas. */
 const enOrdre = (o, oe) => {
   const L = [...(o.choses || [])].sort((a, b) => b.z - a.z);
   let i = 0;
   return z => {
-    while (i < L.length && L[i].z > z) L[i++].dessin(oe);
+    for (; i < L.length && L[i].z > z; i++) {
+      const y = oe.Y(-0.3, L[i].z);
+      dans([-20, -20, T.W + 20, -20, T.W + 20, y, -20, y], () => L[i].dessin(oe));
+    }
   };
 };
 /* la couleur du ciel à cette hauteur : 0 au ras de l'horizon, 1 tout en haut */
@@ -275,7 +278,20 @@ function lames(oe, h, t, o) {
   pose(-1e9);
 }
 
-/* ── LES ÉCLATS ── l'eau est noire et lisse ; on ne voit d'elle que ce qui brille */
+/* ce que le phare éclaire de l'eau, à cet endroit : son faisceau passe, les éclats s'allument sous lui, et s'éteignent derrière.
+   p : { x, z, a } : où est le phare, et vers où regarde son faisceau ; un autre lui tourne le dos. */
+const SILLAGE = 0.5; // combien de temps les éclats lui survivent, en part de tour
+const balayage = (p, x, z) => {
+  const dx = x - p.x,
+    dz = z - p.z,
+    d = Math.hypot(dx, dz),
+    /* de combien il lui reste à tourner pour arriver ici : devant lui, plus que 0 ; derrière, moins */
+    e = ((((Math.atan2(dz, dx) - p.a + Math.PI / 2) % Math.PI) + Math.PI) % Math.PI) - Math.PI / 2,
+    net = Math.exp(-((e / (0.05 + 5 / (d + 12))) ** 2));
+  return (e > 0 ? net : Math.max(net, 0.8 * Math.exp(e / SILLAGE))) * borne(1.15 - d / 640, 0, 1);
+};
+
+/* ── LES ÉCLATS ── l'eau est noire et lisse ; on ne voit d'elle que ce qui brille : un peu de ciel partout, et la lumière du phare là où elle passe */
 function eclats(oe, h, t, o) {
   const { W } = T,
     { hz } = oe,
@@ -307,18 +323,16 @@ function eclats(oe, h, t, o) {
           (((((i + hasard(i, j)) * l * 2.1 + Math.sin(t * 0.4 + j) * l * 0.5 - oe.x * 10 * k) % (W + 60)) + W + 60) % (W + 60)) -
           30,
         s = Math.sin(t * (0.7 + 0.9 * hasard(j, i)) + i * 2.7 + j),
-        [q, c] = lueur(o, x, 1.3 + 4.5 * k),
-        a = borne(s * 0.8 + q * 1.1 - 0.12, 0, 1);
+        q = balayage(o.phare, oe.x + ((x - W / 2) * (z - oe.z)) / oe.f, z),
+        a = Math.max(0.6 * borne(s * 0.9 - 0.2, 0, 1), q * (0.72 + 0.28 * s));
       if (a < 0.04) continue;
       eclat(
-        q > 0.2
-          ? melange(auCiel(h, 0.06), c || h.eclat, borne(q * 1.6, 0, 1))
-          : auCiel(h, 0.12 + 0.55 * k + 0.2 * hasard(i, j + 5)),
+        melange(auCiel(h, 0.06 + 0.3 * k + 0.2 * hasard(i, j + 5)), '#ffe2a6', borne(q * 1.5, 0, 1)),
         x,
         y + Math.sin(t * 0.8 + i + j) * k * 1.6,
         l * (0.5 + 0.7 * a),
         0.18 + 1.7 * k ** 1.4,
-        a * (0.55 + 0.45 * q),
+        a,
       );
     }
   }
@@ -326,12 +340,12 @@ function eclats(oe, h, t, o) {
 }
 
 export const MERS = [
-  { nom: 'Aujourd’hui', mer },
+  { nom: 'Les éclats', mer: eclats },
+  { nom: 'La première', mer },
   { nom: 'À facettes', mer: facettes },
   { nom: 'Gros temps', mer: (oe, h, t, o) => facettes(oe, h, t * 1.25, o, { force: 2.5, ecume: 1, fonce: 0.12 }) },
   { nom: 'Le miroir', mer: miroir },
   { nom: 'Les lames', mer: lames },
-  { nom: 'Les éclats', mer: eclats },
 ];
 /* celle qu'on voit au départ */
 export const MER = { choix: 0 };

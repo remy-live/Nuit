@@ -3,7 +3,7 @@ import { Oeil, ciel, etoiles, houle, nuages } from '../ciel.js';
 import { T, doux, entre, halo, lumiere } from '../dessin.js';
 import { TABLEAUX, heureDuFilm, noir } from '../film.js';
 import { MER, MERS } from '../mers.js';
-import { DANS_LA_MER, lueurDuPhare, phare, voilier } from '../phare.js';
+import { DANS_LA_MER, azimut, lueurDuPhare, phare, voilier } from '../phare.js';
 TABLEAUX.push({
   cle: 'approche',
   nom: 'La mer',
@@ -38,6 +38,7 @@ TABLEAUX.push({
     ];
     MERS[this.mer ?? MER.choix].mer(oe, h, t, {
       force: 1,
+      phare: { x: Xp, z: Z, a: azimut(t) },
       chemins: [
         [sx, 1 - doux(t, 12, 30) * 0.6],
         [oe.X(Xp, Z), 0.25 + doux(t, 8, 26) * 0.7, '#ffd790', 3],

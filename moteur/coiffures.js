@@ -46,14 +46,15 @@ const Coiffures = ({ relief, fond }) => {
   ]);
   /* tirés vers la nuque : de la tempe, ils passent sur le haut de l'oreille, puis derrière elle, et la natte part de là */
   const NOUES = [
-    ...ANNEAUX.filter(a => a[0] > 10),
+    ...ANNEAUX.filter(a => a[0] > 15),
     ...calotte([
-      [9, 55.5, 40, 41, 31, -67],
-      [2, 56, 45, 46, 18, -66],
-      [-4, 56, 49.5, 49.5, 0, -65],
-      [-9, 55, 51.5, 51.5, -22, -63],
-      [-20, 52, 47, 47, -30, -60],
-      [-30, 45, 39, 39, -30, -57],
+      [13, 54.8, 38.5, 39.5, 34, -67],
+      [8, 55.6, 43, 44, 22, -67],
+      [4, 56, 47.5, 47.5, 9, -66],
+      [1, 56, 51, 51, -4, -65],
+      [-4, 55.7, 54.4, 54.4, -22, -64],
+      [-18, 53, 51.2, 51.2, -30, -60],
+      [-30, 45, 41, 41, -30, -57],
       [-39, 35, 28, 28, -30, -55],
       [-47, 25, 17, 17, -30, -54],
       [-54, 14, 3, 3, -30, -54],
@@ -303,7 +304,13 @@ const Coiffures = ({ relief, fond }) => {
 
   /* ═══ LES COIFFURES ═══ vole : à partir de quel anneau la calotte elle-même est de l'étoffe */
   const COIFFURES = {
-    natte: { nom: 'Natte', base: NOUES, vole: 99, tasse, meches: (i, j) => j === 2 || (j === 4 && i < 11) || (j === 6 && i > 3) },
+    natte: {
+      nom: 'Natte',
+      base: NOUES,
+      vole: 99,
+      tasse,
+      meches: (i, j) => (j === 2 && i < 7) || (j === 4 && i < 11) || (j === 6 && i > 3),
+    },
     libres: { nom: 'Détachés', base: AMPLES, vole: 7, tasse: tasseAmples, meches: () => 0 },
   };
 

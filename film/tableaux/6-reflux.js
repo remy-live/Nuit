@@ -198,7 +198,8 @@ TABLEAUX.push({
     ];
     mer(oe, h, t, {
       niveau,
-      force: 1 - 0.55 * k,
+      force: 0.4,
+      lisse: 1,
       relief,
       rangs: 60,
       pres: 4,

@@ -9,7 +9,7 @@ import { ETAPES } from './etapes.js';
 const W = 340,
   LARGE = 408,
   HAUT = 240;
-const CLE = 'nuit.mer';
+const CLE = 'nuit.mer.2';
 /* la mer choisie, d'une visite à l'autre */
 try {
   MER.choix = Math.min(MERS.length - 1, Math.max(0, Number(localStorage.getItem(CLE)) || 0));

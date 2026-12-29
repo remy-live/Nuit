@@ -132,7 +132,7 @@ export const houle = (x, z, t, pas) => {
   return h;
 };
 /* la mer, et ce qu'elle cache. o :
-   niveau  : à quelle hauteur est l'eau      · force : la houle, de 0 à 1
+   niveau  : à quelle hauteur est l'eau      · force : la houle, de 0 à 1      · lisse : pas de crêtes, on ne voit d'elle que ce qui brille
    relief  : (x, z) → la hauteur du fond ; rien : la mer couvre tout
    choses  : [{ z, dessin }] ce qui est posé dessus, dessiné à son rang
    chemins : [[x, k, couleur]…] des chemins de lumière vers ces points de l'horizon */
@@ -181,7 +181,7 @@ export function mer(oe, h, t, o = {}) {
     const bas = 260;
     poly(c, [...eau, W + 6, bas, -6, bas]);
     /* un rang sur deux porte la lueur du ciel sur le dos de la vague */
-    if (j % 2 && j < N - 3) {
+    if (j % 2 && j < N - 3 && !o.lisse) {
       const l = [];
       for (let i = 0; i <= n; i++) l.push(eau[i * 2], eau[i * 2 + 1] + Math.max(0.12, s * 0.13));
       const r = [];
