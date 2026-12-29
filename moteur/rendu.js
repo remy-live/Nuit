@@ -1057,9 +1057,7 @@ function Rendu(cv) {
   function moellon(b) {
     const w = b.w / 2,
       h = b.h / 2,
-      i = (b.x0 ?? b.x) * 0.37 + (b.y0 ?? b.y) * 0.11,
-      q = 0.35 + (b.usure || 0) * 0.9,
-      z = k => q + HZ(i, k) * 0.7;
+      i = (b.x0 ?? b.x) * 0.37 + (b.y0 ?? b.y) * 0.11;
     if (b.mat === 'bois') {
       if (b.w < b.h) {
         poly(T0.bois3, [-w, -h, w, -h, w, h, -w, h]);
@@ -1072,21 +1070,24 @@ function Rendu(cv) {
       disc(T0.fer, 0, -h * 0.4, 0.7, 0.7, 5);
     } else {
       if (b.mur) rect('#1a2638', -w - 0.1, -h - 0.1, b.w + 0.2, b.h + 0.2);
-      const c = Math.min(w, h),
-        P0 = [
-          [-w + z(1), -h + z(2) + c * 0.22],
-          [-w + z(1) + c * 0.3, -h + z(3)],
-          [w - z(4) - c * 0.25, -h + z(5)],
-          [w - z(6), -h + z(7) + c * 0.3],
-          [w - z(8), h - z(9) - c * 0.2],
-          [w - z(9) - c * 0.3, h - z(2)],
-          [-w + z(5) + c * 0.2, h - z(4)],
-          [-w + z(3), h - z(6) - c * 0.25],
-        ],
-        t = HZ(i, 11);
-      poly(t > 0.66 ? '#48586e' : t > 0.33 ? '#41516a' : '#3c4b61', P0.flat());
-      poly(t > 0.5 ? '#61738c' : '#586a84', [...P0[0], ...P0[1], ...P0[2], ...P0[3], w * 0.35, -h * 0.35, -w * 0.45, -h * 0.25]);
-      poly('#2f3c50', [...P0[4], ...P0[5], ...P0[6], -w * 0.2, h * 0.45, w * 0.5, h * 0.4]);
+      /* ses pans : la couleur du dessus, du côté, du dessous. C'est le ciel qui en décide : quand elle roule, ils changent. */
+      const P0 = b.mur ? b.taille : b.contour,
+        t = HZ(i, 11),
+        [clair, moyen, sombre] =
+          t > 0.66
+            ? ['#64768f', '#48586e', '#333f54']
+            : t > 0.33
+              ? ['#5c6e87', '#41516a', '#2f3c50']
+              : ['#586a84', '#3c4b61', '#2c384b'],
+        dedans = P0.map(([x, y], k) => [x * (0.42 + 0.2 * HZ(i, k + 30)), y * (0.42 + 0.2 * HZ(i, k + 40))]);
+      poly(moyen, P0.flat());
+      P0.forEach(([x, y], k) => {
+        const n = (k + 1) % P0.length,
+          [u, v] = P0[n],
+          haut = -((u - x) * b.c - (v - y) * b.s) / Math.hypot(u - x, v - y); // -1 : tourné vers le ciel
+        if (Math.abs(haut) < 0.45) return;
+        poly(haut < 0 ? clair : sombre, [x, y, u, v, ...dedans[n], ...dedans[k]]);
+      });
     }
     /* l'eau entre les pierres : elle luit dans le joint, et coule sur la face sèche */
     if (b.mur && b.mat === 'pierre' && Math.abs(b.eau || 0) > 3) {
@@ -2268,11 +2269,13 @@ function Rendu(cv) {
     /* ce qui est fait d'eau passe, comme elle, derrière la roche et les choses */
     for (const e of m.ennemis || []) e.dessine();
     for (const t of m.torches) if (VU(t.x)) t.dessin ? t.dessin(g, t) : torche(t);
+    /* une mèche passe derrière ce qu'elle traverse */
+    for (const c of m.cordes) if (c.meche) corde(c);
     for (const b of m.corps) if (!b.lampe && !b.bete && b !== P.porte) objet(b);
     if (decor) decor.roches?.(g, r, m, P);
     else roches();
     reserves();
-    for (const c of m.cordes) decor?.corde && !c.brule ? decor.corde(g, c) : corde(c);
+    for (const c of m.cordes) if (!c.meche) decor?.corde && !c.brule ? decor.corde(g, c) : corde(c);
     incendies();
     if (m.crabe && !m.crabe.sac) dessineCrabe(m.crabe, clair(m.crabe.x, m.crabe.y) > 0.06, m.t);
     for (const t of m.treuils) if (!t.bob && VU(t.x, 40)) manivelle(t);

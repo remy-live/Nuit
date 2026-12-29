@@ -370,7 +370,7 @@ MOUVEMENTS.libre = D => {
     if (P.porte) vm = Math.min(vm, { lourd: 34, moyen: 66 }[P.classe] || 88);
     if (s.b && (s.b.sub || s.b.bascule)) vm = Math.min(vm, 62);
     if (P.mal > 0) vm = Math.min(vm, 44);
-    if (!libre || c.etroit) vm = 0;
+    if (!libre || c.etroit || P.hale?.t > 0.24) vm = 0;
     else if (P.loin < 19) vm = Math.min(vm, cl((P.loin - 8.2) * 8, -14, 99));
     if (P.recul > 0) P.recul -= dt;
     if (P.am) vm *= 1 - Math.min(1, P.am.k * 1.15) * D.fleche(P.am);
@@ -401,7 +401,7 @@ MOUVEMENTS.libre = D => {
     const casse = P.nxa != null && Math.abs(s.nx - P.nxa) > 0.12;
     const garde = casse && P.vit * vt0 > 0 && P.vit * dd > 0 && Math.abs(P.vit) > Math.abs(vt0);
     const vt = garde ? P.vit * 0.97 : vt0;
-    const amax = prise * GRAV * tx * (dd ? 1.25 : P.porte || bas ? 1.9 : 0.62) * dt;
+    const amax = prise * GRAV * tx * (dd ? 1.25 : P.porte || bas || P.hale ? 1.9 : 0.62) * dt;
     const dv = cl(dd * vm - vt, -amax, amax);
     let nvt = vt + dv;
     const glissant = prise < 0.5;

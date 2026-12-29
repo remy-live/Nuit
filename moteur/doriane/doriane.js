@@ -204,6 +204,7 @@ function Oriane(m, x, y) {
     const geste = P.geste;
     D.avancerGeste(c.dt);
     D.avancerLancer(c);
+    D.avancerHaler(c);
     /* libre de ses gestes : rien ne l'occupe */
     c.libre = !geste && P.mode !== 'releve' && !P.arme && !P.lance;
     if (c.libre && c.I.ap) D.agir(c.I);

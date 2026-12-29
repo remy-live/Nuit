@@ -142,6 +142,8 @@ function Monde(sc) {
     b.d ??= DENS[b.mat];
     b.rond = b.r > 0;
     if (b.rond) b.w = b.h = b.r * 2;
+    /* contour : une forme taillée, convexe, autour de son centre */
+    if (b.contour) [b.w, b.h] = [0, 1].map(i => Math.max(...b.contour.map(q => q[i])) - Math.min(...b.contour.map(q => q[i])));
     b.R = b.rond ? b.r : Math.hypot(b.w, b.h) / 2;
     b.anneaux ??= b.rond
       ? [[0, 0]]
@@ -158,7 +160,12 @@ function Monde(sc) {
       linearDamping: 0.02,
       bullet: !!b.lampe,
     });
-    b.F = b.B.createFixture(b.rond ? new planck.Circle(b.r * S) : new planck.Box((b.w / 2) * S, (b.h / 2) * S), {
+    const forme = b.rond
+      ? new planck.Circle(b.r * S)
+      : b.contour
+        ? new planck.Polygon(b.contour.map(([x, y]) => V2(x * S, y * S)))
+        : new planck.Box((b.w / 2) * S, (b.h / 2) * S);
+    b.F = b.B.createFixture(forme, {
       density: b.d,
       friction: b.mat === 'fer' ? 0.5 : 0.62,
       restitution: 0,
@@ -166,7 +173,7 @@ function Monde(sc) {
       filterMaskBits: b.fantome ? 0 : (b.menu = b.petit && Math.max(b.w, b.h) <= 12.5 ? 1 : 0) ? 0xffff & ~4 : 0xffff,
     }); /* un caillou, une bouée : elle passe à côté, elle ne monte pas dessus */
     b.B.setUserData(b);
-    b.contour = b.rond
+    b.contour ??= b.rond
       ? Array.from({ length: 10 }, (_, i) => [Math.cos((i / 10) * 6.2832) * b.r, Math.sin((i / 10) * 6.2832) * b.r])
       : [
           [-b.w / 2, -b.h / 2],
@@ -301,6 +308,7 @@ function Monde(sc) {
   }
   /* ── cordes ──
      att[k] : à quoi tient le nœud k — {fixe:[x,y]}, {b,u,v} un objet, {tr} un treuil. Toute la corde est résolue d'un coup.
+     Un nœud peut lâcher : { …, tient } dit combien de secousses il supporte. Tirée régulièrement, une corde tient toujours ; secouée, elle glisse un peu à chaque à-coup.
      MN : ce que pèse un nœud, vingt centimètres de corde. Cent mètres de corde pèsent moins qu'une caisse : c'est la caisse qui commande. */
   const MN = 0.01,
     BETA = 0.18;
@@ -693,6 +701,47 @@ function Monde(sc) {
       if (m.poulies.some(([x, y, R]) => Math.hypot(c.x[i] - x, c.y[i] - y) < R + 2)) return true;
     return false;
   };
+  /* tout ce qui va nœud par nœud */
+  const suites = c => ['x', 'y', 'vx', 'vy', 'att', 'charge', ...(c.brule ? ['brule', 'eau', 'toit'] : [])];
+  /* prendre la corde par l'autre bout : le premier nœud devient le dernier */
+  m.retourner = c => {
+    if (c.att[0]?.tr) return false;
+    for (const k of suites(c)) c[k].reverse();
+    c.l0 = c.l;
+    c.nx = c.ny = c.px = c.py = null;
+    if (c.pend != null) c.pend = c.x.length - 1 - c.pend;
+    return true;
+  };
+  /* la ramener à soi, du côté du premier nœud, ou en rendre. Rend ce qui est vraiment venu. */
+  m.haler = (c, dl) => {
+    c.dort = 0;
+    return devider(c, dl) ? dl : 0;
+  };
+  /* ── ce qui est noué lâche à force de secousses ── le nœud qu'on balance frotte et glisse ; un à-coup, quand la tension dépasse de loin ce qu'elle est d'habitude, l'use bien plus. Le poids seul n'y fait rien. */
+  function user(c, dt) {
+    for (const k of [0, c.x.length - 1]) {
+      const a = c.att[k];
+      if (!a?.tient || !c.T.length) continue;
+      const F = (c.T[k ? c.T.length - 1 : 0] * S * 16) / dt / dt;
+      a.calme = a.calme == null ? F : a.calme + (F - a.calme) * dt * 0.6;
+      const coup = 2 * Math.max(0, F / Math.max(1, a.calme) - 1.35) + Math.max(0, Math.hypot(c.vx[k], c.vy[k]) - 24) / 40;
+      /* tant que personne ne s'y tient, le vent peut bien la balancer */
+      if (coup <= 0 || (c.pend == null && !c.att.some(q => q?.main))) continue;
+      a.use = (a.use || 0) + Math.min(3, coup) * dt;
+      a.bruit = (a.bruit || 0) - dt;
+      if (a.bruit <= 0) {
+        a.bruit = 0.45;
+        m.sons.push(['tissu', 0.5 + (0.5 * a.use) / a.tient]);
+      }
+      if (a.use < a.tient) continue;
+      const [x, y] = m.ancre(a, c, k);
+      c.att[k] = null;
+      a.b?.B.setAwake(true);
+      c.dort = 0;
+      m.eclats.push({ x, y, t: 0, c: '#c9a76c' });
+      m.sons.push('casse');
+    }
+  }
   /* enrouler, dérouler : la corde sort du treuil ou y rentre maillon par maillon */
   function devider(c, dl) {
     if (dl < 0 && enButee(c)) {
@@ -705,7 +754,7 @@ function Monde(sc) {
       const a = c.att[0],
         p = m.ancre(a, c, 0),
         t = c.l / c.l0;
-      for (const k of ['x', 'y', 'vx', 'vy', 'att', 'charge'])
+      for (const k of suites(c))
         c[k].splice(
           1,
           0,
@@ -726,7 +775,7 @@ function Monde(sc) {
         c.plein = 1;
         return false;
       }
-      for (const k of ['x', 'y', 'vx', 'vy', 'att', 'charge']) c[k].splice(1, 1);
+      for (const k of suites(c)) c[k].splice(1, 1);
       c.l0 += c.l;
       if (c.pend != null) c.pend--;
     }
@@ -879,7 +928,7 @@ function Monde(sc) {
       ? null
       : Array.isArray(a)
         ? { fixe: a }
-        : { b: m.corps[a.o], u: a.u || 0, v: a.v ?? (a.u ? 0 : -m.corps[a.o].h / 2) };
+        : { b: m.corps[a.o], u: a.u || 0, v: a.v ?? (a.u ? 0 : -m.corps[a.o].h / 2), tient: a.tient };
   for (const c of sc.cordes || [])
     m.corde({ ...c, de: attache(c.de), a: attache(c.a), lies: (c.lies || []).map(([u, a]) => [u, attache(a)]) });
   for (const o of sc.bobines || []) {
@@ -964,6 +1013,7 @@ function Monde(sc) {
     m.flamber(dt);
     m.aplomb = null;
     for (const c of [...m.cordes]) if (c.casse) m.coupe(c, c.casse);
+    for (const c of m.cordes) if (!c.dort) user(c, dt);
     for (const c of m.cordes) sommeil(c);
     if (l.feu) {
       let clos = 0;

@@ -3,12 +3,65 @@
    Chaque bloc reçoit une force : la poussée de l'eau, ce qui le heurte, ce qui pèse dessus. Son joint en supporte tant, selon ce qu'il touche encore.
    En dessous, rien ne bouge. Quand on approche de sa limite, il s'use : il se fend, il suinte, et plus il est usé, moins il porte. Un vrai choc l'arrache d'un coup.
    Ses voisins ont alors un appui de moins ; et ce qui ne tient plus à rien tombe. Une digue qui cède d'un coup, c'est cela, et rien d'autre.
-   sc.murs : { x0, y0, x1, y1, rangs, cols, mat, joint, scelle } — joint en newtons par mètre de contact ; scelle : les mains n'y peuvent rien, il faut plus fort. */
+   sc.murs : { x0, y0, x1, y1, rangs, cols, mat, joint, scelle } — joint en newtons par mètre de contact ; scelle : les mains n'y peuvent rien, il faut plus fort ; perce : une corde passe au travers. */
 const JOINT = { pierre: 80, bois: 75 },
   AMORTI = 0.06, // un choc se répartit sur ce temps
   FATIGUE = 0.55, // la part de sa limite à partir de laquelle un joint s'use
   USURE = 0.8, // à quelle allure
-  RUPTURE = 1.7; // au-delà, il part d'un coup
+  RUPTURE = 1.7, // au-delà, il part d'un coup
+  FRACAS = 150, // la vitesse que perd une pierre, d'un coup, quand elle se casse
+  GRAVIER = 9; // plus petit que cela, un morceau ne se casse plus
+/* un nombre au hasard, toujours le même pour une même pierre */
+const grain = (i, k) => {
+  const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453;
+  return v - Math.floor(v);
+};
+/* une pierre taillée : huit coins, aucun pareil. C'est sa forme dans le mur, et celle qui roule quand elle en est sortie. */
+function pierreTaillee(w, h, i) {
+  const [a, b, c] = [w / 2, h / 2, Math.min(w, h) / 2],
+    z = k => 0.3 + 0.7 * grain(i, k),
+    r = k => c * (0.16 + 0.34 * grain(i, k));
+  return [
+    [-a + z(1), -b + z(2) + r(20)],
+    [-a + z(1) + r(21), -b + z(3)],
+    [a - z(4) - r(22), -b + z(5)],
+    [a - z(6), -b + z(7) + r(23)],
+    [a - z(8), b - z(9) - r(24)],
+    [a - z(8) - r(25), b - z(2)],
+    [-a + z(5) + r(26), b - z(4)],
+    [-a + z(3), b - z(6) - r(27)],
+  ];
+}
+/* ce qu'il en reste d'un côté d'une droite (elle passe par p, tournée vers n) */
+function couperEnDeux(P, p, n) {
+  const cote = q => (q[0] - p[0]) * n[0] + (q[1] - p[1]) * n[1],
+    A = [],
+    B = [];
+  P.forEach((q, i) => {
+    const s = P[(i + 1) % P.length],
+      [u, v] = [cote(q), cote(s)];
+    (u >= 0 ? A : B).push(q);
+    if (u * v < 0) {
+      const t = u / (u - v),
+        c = [lp(q[0], s[0], t), lp(q[1], s[1], t)];
+      A.push(c);
+      B.push(c);
+    }
+  });
+  return [A, B];
+}
+/* l'aire d'une forme, et son milieu */
+function milieuDe(P) {
+  let [a, x, y] = [0, 0, 0];
+  P.forEach(([u, v], i) => {
+    const [w, z] = P[(i + 1) % P.length],
+      k = u * z - w * v;
+    a += k / 2;
+    x += ((u + w) * k) / 6;
+    y += ((v + z) * k) / 6;
+  });
+  return [Math.abs(a), x / a, y / a];
+}
 function Maconnerie(m, sc) {
   const murs = (m.murs = []),
     libres = [];
@@ -40,6 +93,8 @@ function Maconnerie(m, sc) {
           fixe: 1,
           anneaux: [],
           mur,
+          taille: mat === 'pierre' ? pierreTaillee(d - g, h, g * 0.37 + (o.y0 + r * h) * 0.11) : null,
+          sansCorde: o.perce,
           rang: r,
           usure: 0,
           fx: 0,
@@ -125,13 +180,18 @@ function Maconnerie(m, sc) {
     b.menu = Math.max(b.w, b.h) <= 14 ? 1 : 0; /* un moellon : elle l'enjambe */
     b.B.setType('dynamic');
     b.masse = b.B.getMass();
-    /* un jeu, pour qu'il ne reste pas coincé entre ses voisins */
+    /* elle garde la forme qu'elle avait dans le mur ; un peu de jeu, pour qu'elle ne reste pas coincée entre ses voisines */
+    if (b.taille) b.contour = b.taille.map(([x, y]) => [x * 0.96, y * 0.96]);
     const f = b.F;
     b.B.destroyFixture(f);
-    b.F = b.B.createFixture(new planck.Box((b.w / 2 - 0.5) * S, (b.h / 2 - 0.5) * S), {
+    const forme = b.taille
+      ? new planck.Polygon(b.contour.map(([x, y]) => V2(x * S, y * S)))
+      : new planck.Box((b.w / 2 - 0.5) * S, (b.h / 2 - 0.5) * S);
+    if (b.taille) b.B.setAngularDamping(0.12);
+    b.F = b.B.createFixture(forme, {
       density: b.d,
-      friction: 0.62,
-      restitution: 0,
+      friction: b.taille ? 0.72 : 0.62,
+      restitution: b.taille ? 0.07 : 0,
       filterCategoryBits: 2,
       filterMaskBits: b.menu ? 0xffff & ~4 : 0xffff,
     });
@@ -146,6 +206,46 @@ function Maconnerie(m, sc) {
     m.eclats.push({ x: b.x, y: b.y, t: 0, c: b.mat === 'bois' ? '#a98d6c' : '#8b9bb0' });
     m.sons.push(b.mat === 'bois' ? 'casse' : ['choc', 0.8, 'pierre']);
     mur.change = 1;
+  };
+  /* une pierre se casse en deux, en travers de sa longueur ; ses morceaux s'écartent. Rend les morceaux. */
+  m.briser = (b, elan = 20) => {
+    if (!b.contour || b.mat !== 'pierre' || b.mur || Math.max(b.w, b.h) < GRAVIER) return [b];
+    const i = b.x * 0.31 + b.y * 0.17,
+      long = b.w > b.h ? 0 : Math.PI / 2,
+      a = long + (grain(i, 1) - 0.5) * 1.3,
+      n = [Math.cos(a), Math.sin(a)],
+      v = b.B.getLinearVelocity(),
+      w = b.B.getAngularVelocity(),
+      L = couperEnDeux(b.contour, [(grain(i, 2) - 0.5) * b.w * 0.3, (grain(i, 3) - 0.5) * b.h * 0.3], n)
+        .map(P => [P, ...milieuDe(P)])
+        .filter(([P, aire]) => P.length > 2 && aire > 9);
+    if (L.length < 2) return [b];
+    m.retire(b);
+    libres.splice(libres.indexOf(b), 1);
+    m.eclats.push({ x: b.x, y: b.y, t: 0, c: '#8b9bb0' });
+    m.sons.push(['choc', 0.7, 'pierre']);
+    return L.map(([P, , x, y], k) => {
+      const [X, Y] = m.monter(b, x, y),
+        s = k ? -1 : 1,
+        q = m.ajoute({
+          k: 'moellon',
+          x: X,
+          y: Y,
+          a: b.a,
+          mat: 'pierre',
+          contour: P.map(([u, z]) => [u - x, z - y]),
+          petit: 1,
+          anneaux: [],
+          venuDe: b.venuDe,
+        });
+      q.F.setFriction(0.72);
+      q.F.setRestitution(0.07);
+      q.B.setAngularDamping(0.12);
+      q.B.setLinearVelocity(V2(v.x + s * (n[0] * b.c - n[1] * b.s) * elan * S, v.y + s * (n[0] * b.s + n[1] * b.c) * elan * S));
+      q.B.setAngularVelocity(w + s * (1 + 3 * grain(i, 5)));
+      libres.push(q);
+      return q;
+    });
   };
   /* ce qui n'est plus relié à la roche, de bloc en bloc, tombe avec le reste */
   function tenirEnsemble(mur) {
@@ -179,6 +279,11 @@ function Maconnerie(m, sc) {
   /* ce qui le touche le pousse */
   if (murs.length)
     m.monde.on('post-solve', (c, imp) => {
+      /* une pierre libre qui s'arrête d'un coup : elle se cassera */
+      for (const f of [c.getFixtureA(), c.getFixtureB()]) {
+        const b = f.getBody().getUserData();
+        if (b?.k === 'moellon' && !b.mur && Math.max(...imp.normalImpulses) > FRACAS * S * b.masse) b.casse = 1;
+      }
       const a = c.getFixtureA().getBody().getUserData(),
         z = c.getFixtureB().getBody().getUserData(),
         b = a?.mur ? a : z?.mur ? z : null;
@@ -201,7 +306,12 @@ function Maconnerie(m, sc) {
     b.B.applyLinearImpulse(V2(cl(p, -70, 70) * b.h * GRAV * S * S * S * dt, 0), b.B.getPosition(), true);
   }
   m.maconner = dt => {
-    for (const b of libres) if (!b.fixe && !b.fantome) emporter(b, dt);
+    for (const b of [...libres]) {
+      if (b.casse) {
+        b.casse = 0;
+        m.briser(b);
+      } else if (!b.fixe && !b.fantome) emporter(b, dt);
+    }
     for (const mur of murs) {
       if (!mur.blocs.length) continue;
       /* la poussée de l'eau, rang par rang : la différence entre les deux côtés, partagée entre les blocs du rang */

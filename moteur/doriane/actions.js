@@ -69,7 +69,7 @@ function Actions(D) {
 
   const lacher = () => P.prise && { nom: 'lâcher', x: P.prise.b.x, y: P.prise.b.y, fais: D.lacherPrise };
 
-  /* un bout de corde dans la main : le nouer à un anneau, ou le laisser */
+  /* un bout de corde dans la main : le nouer à un anneau ; sinon tirer dessus, tant qu'on garde la touche, ou le laisser, d'un coup bref */
   const nouer = c => {
     if (!P.bout) return;
     let best = null;
@@ -92,7 +92,15 @@ function Actions(D) {
         best = { fixe: [x, y], x, y };
       }
     }
-    if (!best) return { nom: 'lâcher la corde', x: c.mx, y: c.my, fais: D.lacherCorde };
+    if (!best || P.hale)
+      return {
+        nom: 'garder pour tirer, un coup pour lâcher',
+        x: c.mx,
+        y: c.my,
+        fais() {
+          P.hale ||= { t: 0, u: 0 };
+        },
+      };
     return {
       nom: best.o ? 'nouer la corde' : 'attacher la corde à l’anneau',
       x: best.x,
@@ -297,8 +305,10 @@ function Actions(D) {
       fais() {
         geste('ramasse', 0.5, 0.5, [corde.x[i], corde.y[i]], () => {
           const a = { main: () => [P.x + P.f * 9, P.y - 15], corps: D.b };
-          P.bout = { c: corde, k, a };
-          corde.att[k === 'fin' ? corde.att.length - 1 : 0] = a;
+          /* elle la tient toujours par le premier nœud, pour pouvoir la ramener */
+          const cote = k === 'fin' && m.retourner(corde) ? 'debut' : k;
+          P.bout = { c: corde, k: cote, a, ramene: 0 };
+          corde.att[cote === 'fin' ? corde.att.length - 1 : 0] = a;
         });
       },
     };

@@ -744,7 +744,9 @@ function Eau(m, sc, lire) {
       [u < 0 ? -b.c : b.c, u < 0 ? -b.s : b.s, ex],
       [v < 0 ? b.s : -b.s, v < 0 ? -b.c : b.c, ey],
     ];
-    const [nx, ny, e] = faces.sort((p, r) => p[2] + r[1] * 3 - (r[2] + p[1] * 3))[0];
+    /* une face serrée contre la roche ne laisse rien passer */
+    const cout = ([nx, ny, e]) => e + ny * 3 + (dist(q.x + nx * (e + 1.4), q.y + ny * (e + 1.4)) < 1 ? 99 : 0);
+    const [nx, ny, e] = faces.sort((p, r) => cout(p) - cout(r))[0];
     q.x += nx * (e + 0.3);
     q.y += ny * (e + 0.3);
     if (ny < -0.6) {

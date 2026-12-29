@@ -103,9 +103,9 @@ export const ENIGMES = [
     nom: 'Le puits de vent',
     mot: 'Son ciré est une voile.',
     depart: [40, 150],
-    but: [352, 31],
-    rocs: [terre(0, 150, 214, 150, 215, 190, 258, 190, 259, 60, 380, 60)],
-    ventilateurs: [{ x: 236.5, y: 187, dir: [0, -1], r: 21, V: 30, P: 200 }],
+    but: [352, -15],
+    rocs: [terre(0, 150, 214, 150, 215, 190, 258, 190, 259, 14, 380, 14)],
+    ventilateurs: [{ x: 236.5, y: 187, dir: [0, -1], r: 21, V: 34, P: 300 }],
     objets: [{ k: 'caisse', x: 233, y: 141, w: 51, h: 17, d: 0.8 }],
   }),
   salle({
@@ -129,13 +129,24 @@ export const ENIGMES = [
   }),
   salle({
     nom: 'La bascule',
-    mot: 'Ce qui tombe d’un côté monte de l’autre.',
-    depart: [30, 100],
-    but: [352, 41],
-    rocs: [terre(0, 100, 130, 100, 131, 160, 284, 160, 285, 70, 380, 70)],
-    objets: [{ k: 'caisse', x: 92, y: 88, w: 24, h: 24 }],
+    mot: 'Ce qui tombe d’un côté monte de l’autre. Il faudrait tirer la caisse de loin.',
+    depart: [30, 50],
+    but: [352, 27],
+    rocs: [terre(0, 50, 130, 50, 131, 160, 284, 160, 285, 56, 380, 56)],
+    objets: [{ k: 'caisse', x: 110, y: 37, w: 26, h: 26, d: 0.6 }],
     bascules: [[206, 136, 132]],
     poteaux: [[206, 160, 206, 137]],
+    /* une corde, posée en plis : nouée à la caisse, elle va jusqu'à l'autre bout de la planche */
+    cordes: [
+      {
+        pts: [
+          [90, 48.8],
+          [8, 48.8],
+          [90, 48.8],
+          [58, 48.8],
+        ],
+      },
+    ],
   }),
 ];
 
@@ -193,9 +204,9 @@ export const FEU = [
     depart: [40, 150],
     but: [470, 121],
     rocs: [
-      /* l'eau s'en va par une fente ; le toit s'arrête avant la falaise */
-      [-60, 150, 146, 150, 146, 340, -60, 340],
-      [152, 150, 560, 150, 560, 340, 152, 340],
+      /* le sol penche, l'eau s'en va par une fente ; le toit s'arrête avant la falaise */
+      [-60, 150, 141, 150, 141, 340, -60, 340],
+      [151, 155, 272, 150, 560, 150, 560, 340, 151, 340],
       [128, 92, 254, 92, 254, 100, 128, 100],
       [281, -160, 560, -160, 560, 100, 281, 100],
       [-60, 88, 60, 88, 60, 96, -60, 96],
@@ -208,7 +219,7 @@ export const FEU = [
     cordes: [
       {
         pts: [
-          [172, 148.5],
+          [204, 150],
           [324, 148.5],
           [336, 140],
         ],
@@ -217,8 +228,8 @@ export const FEU = [
       },
     ],
     murs: [
+      { x0: 283, y0: 100, x1: 307, y1: 150, rangs: 3, cols: 2, scelle: 1, joint: 900, perce: 1 },
       { x0: 402, y0: 100, x1: 424, y1: 150, rangs: 3, cols: 2, scelle: 1, joint: 200 },
-      { x0: 283, y0: 100, x1: 307, y1: 142, rangs: 2, cols: 2, scelle: 1, joint: 900 },
     ],
   }),
 ];

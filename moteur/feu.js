@@ -124,7 +124,10 @@ function Feu(m, sc) {
     for (const mur of m.murs)
       for (const b of [...mur.blocs]) {
         const [vx, vy, k] = souffle(b.x, b.y, 300);
-        if (k > 0.12) m.desceller(b, vx, vy);
+        if (k <= 0.12) continue;
+        m.desceller(b, vx, vy);
+        /* de près, les pierres ne partent pas entières */
+        if (k > 0.3) for (const q of m.briser(b, 60)) if (k > 0.55) m.briser(q, 60);
       }
     for (const b of [...m.corps]) {
       if (b.fixe || b.fantome || b.B.getType() !== 'dynamic') continue;

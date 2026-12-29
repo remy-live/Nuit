@@ -146,18 +146,56 @@ function Objets(D) {
       P.partis.splice(P.partis.indexOf(o), 1);
     }
   };
+  const BREF = 0.24; // un coup bref sur la touche, ou une touche qu'on garde
   /* le bout de corde qu'elle a dans la main. Si on coupe la corde, c'est le morceau qu'elle tient qu'elle garde. */
   D.tenirBout = () => {
     if (!P.bout) return;
     const { a } = P.bout;
     const c = m.cordes.find(q => q.att.includes(a));
-    P.bout = c ? { c, a, k: c.att[0] === a ? 'debut' : 'fin' } : null;
+    P.bout = c ? { ...P.bout, c, k: c.att[0] === a ? 'debut' : 'fin' } : null;
   };
   D.lacherCorde = () => {
     if (!P.bout) return;
-    const { c, a } = P.bout;
+    const { c, a, ramene } = P.bout;
+    /* ce qu'elle avait ramené retombe à ses pieds, et repart avec la corde */
+    for (let l = ramene || 0; l > 0; l -= 3) m.haler(c, Math.min(3, l));
+    c.dl = 0;
     c.att[c.att.indexOf(a)] = null;
     P.bout = null;
+  };
+
+  /* ── tirer sur la corde ── tant qu'on garde la touche : campée sur ses jambes, une main puis l'autre. Trop lourd au bout, elle s'arc-boute et rien ne vient. En l'air, elle lâche. ── */
+  const BRASSEE = 15; // ce qu'elle ramène, en pixels par seconde, si rien ne résiste
+  const TRACTION = 420; // en newtons
+  D.avancerHaler = ({ I, dt }) => {
+    const h = P.hale;
+    if (!h) return;
+    const { bout } = P;
+    if (!bout || P.mode !== 'libre' || bout.k !== 'debut') {
+      P.hale = null;
+      return;
+    }
+    if (!P.sol && P.airT > 0.1) {
+      P.hale = null;
+      D.lacherCorde();
+      return;
+    }
+    h.t += dt;
+    if (!I.a) {
+      P.hale = null;
+      bout.c.dl = 0;
+      if (h.t < BREF) D.lacherCorde();
+      return;
+    }
+    if (h.t < BREF) return;
+    const { c } = bout;
+    D.tourner(Math.sign(c.x[Math.min(6, c.x.length - 1)] - P.x) || P.f);
+    h.F = lp(h.F || 0, (c.T[0] * S * 16) / dt / dt, 0.2);
+    const avant = Math.floor(h.u);
+    h.u += dt * 1.9;
+    if (Math.floor(h.u) !== avant) m.sons.push('tissu');
+    const force = cl(1.25 - h.F / TRACTION, 0, 1);
+    bout.ramene -= m.haler(c, -BRASSEE * 1.6 * Math.sin((h.u % 1) * Math.PI) ** 0.7 * force * dt);
   };
   D.libererMains = () => {
     D.lacherPrise();
@@ -166,7 +204,6 @@ function Objets(D) {
   };
 
   /* ── lancer ou verser ── elle arme tant qu'on tient action, et relâche avec la touche. Un coup bref : elle pose. ── */
-  const BREF = 0.24;
   const deposer = d => D.geste('depose', d, 0.62, null, () => D.lacherObjet(0, 0));
 
   D.avancerLancer = ({ I, d, dt }) => {
@@ -234,6 +271,7 @@ function Objets(D) {
       P.porte ||
       P.arme ||
       P.lance ||
+      P.hale?.t > BREF ||
       P.prise ||
       (P.pousse > 0 && P.dur > 0) ||
       (P.geste && /souleve|depose/.test(P.geste.nom)) ||

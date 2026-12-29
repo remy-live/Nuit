@@ -592,6 +592,26 @@ function Postures(D) {
     }
   }
 
+  /* elle tire : le corps en arrière, un pied loin devant ; une main va chercher la corde, l'autre la ramène à sa hanche */
+  function haler(z) {
+    const { t, u } = P.hale;
+    const k = ease(Math.min(1, (t - 0.24) / 0.3));
+    const v = cycle(u / 2);
+    const main = q => {
+      const w = cycle(q);
+      const x = w < 0.5 ? lp(1, 0, ease(w * 2)) : lp(0, 1, ease(w * 2 - 1));
+      return [lp(5, 17.5, x), lp(-23, -27, x) - (w < 0.5 ? 0 : Math.sin((w - 0.5) * TAU) * 3)];
+    };
+    const effort = Math.sin(cycle(u) * Math.PI);
+    z.m1 = mele(z.m1 || [5, -23], main(v), k);
+    z.m2 = mele(z.m2 || [5, -23], main(v + 0.5), k);
+    z.ln = lp(z.ln, -0.26 - 0.08 * effort, k);
+    z.hx = lp(z.hx, -3.4 - effort, k);
+    z.hy = lp(z.hy, -23.4 + effort * 0.8, k);
+    z.A = [lp(z.A[0], 8.4, k), -4, lp(z.A[2], -0.18, k)];
+    z.Q = [lp(z.Q[0], -5.6, k), -4, 0];
+    z.na = lp(z.na, 0.16, k);
+  }
   /* la main cède devant la pente ou le mur, et tient le bout d'une corde */
   function tenir(z) {
     if (P.lampe && (P.lev > 0.2 || Math.abs(P.lx || 0) > 0.2) && P.ceint < 0.5 && P.mode === 'libre' && !P.geste) {
@@ -599,6 +619,7 @@ function Postures(D) {
       z.m1 = [b0[0] - (P.lx || 0) / EO, b0[1] - P.lev / EO];
     }
     if (!P.bout) return;
+    if (P.hale?.t > 0.24) return haler(z);
     const ici = L(P.x + P.f * 9, P.y - 15);
     if (!z.m1 && !P.lampe) z.m1 = ici;
     else if (!z.m2) z.m2 = ici;

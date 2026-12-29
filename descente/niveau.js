@@ -42,7 +42,8 @@ export function Descente({ phare = null, feu = 1, ici: depart = null } = {}) {
           [610, 512],
         ],
         de: [602, 392],
-        a: { o: 0, u: 0, v: -30 },
+        /* le canot n'est plus tenu que par un vieux nœud : secoué, il tombe */
+        a: { o: 0, u: 0, v: -30, tient: 1.6 },
       },
       {
         pts: [
