@@ -339,6 +339,12 @@ function Eau(m, sc, lire) {
     VO[B[e]].push(A[e]);
   }
   const voisines = k => VO[k];
+  /* les cases prises par la glace, et le dessus de cette glace. À son bord, une lumière ne dresse pas l'eau plus haut qu'elle : elle passerait par-dessus. */
+  const GLACES = new Map();
+  const bornerAuxGlaces = CIB => {
+    for (const [g, haut] of GLACES)
+      for (const k of VO[g]) if (!GLACES.has(k)) CIB[k] = Math.min(CIB[k], Math.max(0, BASE[k] - haut));
+  };
   const BASE = new Float64Array(N).fill(NaN),
     PRES = new Uint8Array(N),
     CIB = new Float64Array(N),
@@ -445,6 +451,7 @@ function Eau(m, sc, lire) {
       else if (YL[k] > plaf[k] + 4) COUV[k] = 0;
       CIB[k] = PRES[k] ? VOIR[k] + RAI[k] : 0;
     }
+    bornerAuxGlaces(CIB);
     /* sous un plafond, l'eau n'a pas de surface à soulever, mais elle transmet : d'un bout à l'autre du passage plein, l'attraction varie peu à peu. Un puits étroit monte ainsi par le fond, et un tunnel qui se vide ne garde pas un mur d'eau. */
     const plein = k => COUV[k] && PRES[k];
     for (let k = 0; k < N; k++) {
@@ -506,6 +513,7 @@ function Eau(m, sc, lire) {
         CIB[k] = v / w;
       }
     }
+    bornerAuxGlaces(CIB);
     /* l'eau se laisse gagner sans hâte, et se laisse aller de même */
     for (let k = 0; k < N; k++) {
       const d = CIB[k] - PHI[k];
@@ -1216,9 +1224,12 @@ function Eau(m, sc, lire) {
     }
     if (V.some(v => v > 0)) mouille = true;
   }
-  /* la glace prise est un plafond : dessous, l'eau reste en charge. bas : jusqu'où elle descend ; sans rien, la case retrouve son plafond */
-  o.couvrir = (cases, bas) => {
+  /* la glace prise est un plafond : dessous, l'eau reste en charge. bas : jusqu'où elle descend, haut : son dessus ; sans rien, la case retrouve son plafond */
+  o.gelee = k => GLACES.has(k);
+  o.couvrir = (cases, bas, haut) => {
     for (const k of cases) {
+      if (bas == null) GLACES.delete(k);
+      else GLACES.set(k, haut);
       plaf[k] = bas == null ? PLAF0[k] : Math.min(bas, sol[k] - 0.5);
       BASE[k] = NaN;
     }
@@ -1320,6 +1331,11 @@ function Eau(m, sc, lire) {
     V[k] -= t;
     return t;
   };
+  o.remettre = (k, q) => {
+    V[k] += q;
+  };
+  /* la part de la profondeur du bassin qu'occupe un objet */
+  o.PLACE = PLACE;
   o.puiser = (x, y, q) => {
     const k = caseEn(x, y);
     if (k < 0) return 0;
@@ -1411,7 +1427,9 @@ function Eau(m, sc, lire) {
       }
       const n = R.length,
         /* couvert : l'eau touche le plafond, à un filet d'air près */ cv = R.map(k => plaf[k] > -1e3 && Y[k] < plaf[k] + 3);
-      /* une bulle prise entre deux parties pleines, plus courte qu'un pas, ne se voit pas */ const /* un linteau : d'un côté l'eau monte contre le mur, de l'autre elle passe dessous. La surface s'y coupe net. */ linteau =
+      /* une bulle prise entre deux parties pleines, plus courte qu'un pas et tout contre le plafond, ne se voit pas. Un trou dans la glace, lui, s'ouvre sur le ciel. */
+      const bulle = k => plaf[k] > -1e3 && Y[k] < plaf[k] + 10;
+      const /* un linteau : d'un côté l'eau monte contre le mur, de l'autre elle passe dessous. La surface s'y coupe net. */ linteau =
           i =>
             i > 0 &&
             i < n &&
@@ -1420,7 +1438,7 @@ function Eau(m, sc, lire) {
       for (let i = 0, p = -9; i < n; i++) {
         const t = linteau(i);
         if (!cv[i] && !t) continue;
-        if (i - p < 9) for (let q = p + 1; q < i; q++) if (plaf[R[q]] > -1e3) cv[q] = true;
+        if (i - p < 9) for (let q = p + 1; q < i; q++) if (bulle(R[q])) cv[q] = true;
         p = cv[i] ? i : i - 1;
       }
       const y = R.map((k, i) => (cv[i] ? plaf[k] - 2 : Y[k])),
@@ -1436,6 +1454,9 @@ function Eau(m, sc, lire) {
         p = q;
         y[i] = Math.max(a - 0.6, Math.min(b + 0.6, q));
       }
+      /* au bout de la nappe non plus */
+      if (n > 2 && !seul(0)) y[0] = Math.max(y[0], y[1] - 6);
+      if (n > 2 && !seul(n - 1)) y[n - 1] = Math.max(y[n - 1], y[n - 2] - 6);
       /* deux passes de lissage : la grille ne se voit pas */ for (let t = 0; t < 2; t++) {
         let p = y[0];
         for (let i = 1; i < n - 1; i++) {

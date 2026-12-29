@@ -41,6 +41,7 @@ function Etats(m, sc) {
     b.glacon = 1;
     b.eau0 ??= b.w * b.h * GLACE;
     b.reste = b.eau0;
+    b.givre = 0;
     b.taille = 1;
     b.forme = b.contour;
     b.fondu = 0;
@@ -48,40 +49,67 @@ function Etats(m, sc) {
     b.F.setFriction(0.1);
     b.petit = !b.fixe && portable(b) ? 1 : 0;
   }
-  function tailler(f, xa, xb) {
-    const C = eau.nappes(xa, xb, f.y - 6).filter(q => q.haut < f.y + f.R * 1.1 && m.dist(q.x, q.haut + 2) > 0.6);
-    if (C.length < 2) return null;
-    /* il se soude à son voisin déjà pris : même arête, même hauteur */
-    const voisin = (x, s) => f.pris.find(b => Math.abs(b.x + b.contour[s > 0 ? 1 : 0][0] - x) < 3);
-    const [vg, vd] = [voisin(xa, 1), voisin(xb, -1)];
-    /* contre un quai, il n'en dépasse pas : on y monte de plain-pied */
-    const quai = (x, y) => {
-      for (let q = y; q < y + 9; q += 0.5) if (m.dist(x, q) < 0.4 && m.dist(x, q - 1.5) > 0.4) return Math.max(y, q);
-      return y;
-    };
-    const [g, d] = [
-      vg ? vg.x + vg.contour[1][0] : Math.max(xa, C[0].x - 2.2),
-      vd ? vd.x + vd.contour[0][0] : Math.min(xb, C.at(-1).x + 2.2),
-    ];
-    if (d - g < f.pas * 0.45) return null;
-    const yg = vg ? vg.y + vg.contour[1][1] : quai(g - 2.5, (C[0].calme + C[1].calme) / 2);
-    const yd = vd ? vd.y + vd.contour[0][1] : quai(d + 2.5, (C.at(-1).calme + C.at(-2).calme) / 2);
+  /* l'eau libre sous la lampe, nappe par nappe : ni prise, ni occupée par quelqu'un ou quelque chose */
+  function nappesLibres(f) {
+    const gene = [...m.corps.filter(b => !b.lampe && !b.menu && !b.fantome && !f.pris.includes(b)), ...(m.presences || [])];
+    const occupee = q =>
+      gene.some(b => Math.abs(b.x - q.x) < b.w / 2 + 1 && Math.abs(b.y - q.haut - f.ep / 2) < (b.h * 0.9 + f.ep * 0.9) / 2);
+    const L = [];
+    for (const q of eau.nappes(f.x - f.R, f.x + f.R, f.y - 6)) {
+      if (
+        q.haut > f.y + f.R * 1.1 ||
+        m.dist(q.x, Math.min(q.haut + 2, (q.haut + q.fond) / 2)) <= 0 ||
+        eau.gelee(q.k) ||
+        occupee(q)
+      )
+        continue;
+      const p = L.at(-1)?.at(-1);
+      if (p && q.x - p.x < 4 && Math.abs(q.calme - p.calme) < 6) L.at(-1).push(q);
+      else L.push([q]);
+    }
+    return L;
+  }
+  /* où finit cette nappe du côté s : à l'arête du glaçon voisin, au rocher, ou là où elle est prise par autre chose → [x, y, voisin] */
+  function rive(f, C, s) {
+    const q = s > 0 ? C.at(-1) : C[0];
+    const i = s > 0 ? 0 : 1;
+    const bout = q.x + s * 1.5;
+    for (const b of f.pris) {
+      const [x, y] = m.monter(b, ...b.contour[i]);
+      if (Math.abs(x - bout) < 3 && Math.abs(y - q.haut) < f.ep * 1.5) return [x, y, b];
+    }
+    for (let u = 0; u < 4; u += 0.25)
+      if (m.dist(q.x + s * u, q.calme + 2) <= 0) return [q.x + s * u, quai(q.x + s * (u + 1), q.calme)];
+    return [bout, q.calme];
+  }
+  /* contre un quai, la glace n'en dépasse pas : on y monte de plain-pied */
+  function quai(x, y) {
+    for (let q = y; q < y + 9; q += 0.5) if (m.dist(x, q) < 0.4 && m.dist(x, q - 1.5) > 0.4) return Math.max(y, q);
+    return y;
+  }
+  /* la glace remplace l'eau de ces colonnes, sur l'épaisseur e */
+  const prendre = (C, S) => C.reduce((v, q) => v + eau.oter(q.k, (S * GLACE) / C.length), 0);
+  /* l'eau qui déborde sur la glace gèle avec elle : ce givre retourne au bassin quand la lampe s'éteint */
+  function givrer(C, [, yg, bg], [, yd, bd]) {
+    if (!bg && !bd) return;
+    const bord = Math.max(bg ? yg : -1e9, bd ? yd : -1e9);
+    const film = C.every(q => q.fond - q.haut < 5);
+    for (const q of C) {
+      const trop = film ? 1e9 : (bord - q.haut) * 1.5;
+      if (trop > 0.4) (bg || bd).givre += eau.oter(q.k, trop);
+    }
+    return film;
+  }
+  /* un glaçon, d'une arête à l'autre */
+  function tailler(f, C, [g, yg], [d, yd]) {
     const haut = Math.min(yg, yd);
     const creux = Math.max(yg, yd);
     const bas = Math.min(creux + f.ep, ...C.map(q => q.fond - 0.4));
-    if (bas - creux < 3) return null;
+    if (bas - creux < 3) return;
     const [cx, cy] = [(g + d) / 2, (haut + bas) / 2];
-    const pris = (x, y, w, h) => Math.abs(x - cx) < (w + d - g) / 2 && Math.abs(y - cy) < (h + bas - haut) / 2;
-    if (m.corps.some(b => !b.lampe && !b.menu && !b.fantome && pris(b.x, b.y, b.w * 0.9, b.h * 0.9))) return null;
-    if ((m.presences || []).some(p => pris(p.x, p.y, p.w, p.h))) return null;
-    /* l'eau qu'il était quitte la nappe, colonne par colonne */
-    const S = (d - g) * (bas - (yg + yd) / 2) * GLACE;
-    let eau0 = 0;
-    for (const q of C) eau0 += eau.oter(q.k, S / C.length);
-    eau.couvrir(
-      C.map(q => q.k),
-      bas,
-    );
+    const cases = C.map(q => q.k);
+    const eau0 = prendre(C, (d - g) * (bas - (yg + yd) / 2));
+    eau.couvrir(cases, bas, creux);
     const b = m.ajoute({
       k: 'glacon',
       mat: 'glace',
@@ -91,7 +119,7 @@ function Etats(m, sc) {
       fixe: 1,
       anneaux: [],
       eau0,
-      cases: C.map(q => q.k),
+      cases,
       contour: [
         [g - cx, yg - cy],
         [d - cx, yd - cy],
@@ -100,36 +128,117 @@ function Etats(m, sc) {
       ],
     });
     habiller(b);
-    return b;
+    f.pris.push(b);
+    m.sons.push(['choc', 0.16, 'pierre']);
+  }
+  /* une fente trop mince pour un glaçon : le voisin s'étire jusqu'à l'autre bord */
+  function etirer(b, C, s, [x, y]) {
+    const [i, k] = s > 0 ? [1, 2] : [0, 3];
+    const l = x - b.x - b.contour[i][0];
+    const contour = b.contour.map(p => [...p]);
+    contour[i] = [contour[i][0] + l, y - b.y];
+    contour[k] = [contour[k][0] + l, contour[k][1]];
+    const q = prendre(C, Math.abs(l) * (contour[k][1] - contour[i][1]));
+    b.eau0 += q;
+    b.reste += q;
+    b.cases.push(...C.map(q => q.k));
+    eau.couvrir(b.cases, b.y + contour[k][1], b.y + Math.max(contour[0][1], contour[1][1]));
+    m.pose(b, b.x + l / 2, b.y, 1);
+    m.reforme(
+      b,
+      contour.map(([u, v]) => [u - l / 2, v]),
+    );
+    b.forme = b.contour;
+    b.fendu = 0;
+  }
+  /* pris, un glaçon tient toute la profondeur du bassin ; libre, l'eau passe aussi derrière lui. Cette eau-là gèle avec lui, et retourne au bassin quand il se détache. */
+  function epaissir(b, C) {
+    const q = prendre(C, (b.reste / eau.PLACE - b.reste) / GLACE);
+    b.eau0 *= 1 + q / b.reste;
+    b.reste += q;
+  }
+  function amincir(b) {
+    const q = b.reste * (1 - eau.PLACE);
+    for (const k of b.cases) eau.remettre(k, (q + b.givre) / b.cases.length);
+    b.givre = 0;
+    b.eau0 *= eau.PLACE;
+    b.reste -= q;
+  }
+  /* la glace se fend entre les glaçons : sans ce jeu, taillés bord à bord, ils resteraient coincés entre les murs */
+  const JEU = 0.7;
+  function detacher(b) {
+    eau.couvrir(b.cases);
+    amincir(b);
+    b.fixe = 0;
+    b.B.setType('dynamic');
+    if (!b.fendu && b.w > 3) {
+      const k = 1 - JEU / b.w;
+      m.reforme(
+        b,
+        b.contour.map(([x, y]) => [x * k, y]),
+      );
+      b.forme = b.forme.map(([x, y]) => [x * k, y]);
+    }
+    b.fendu = 1;
+    b.B.setAwake(true);
+    b.masse = b.B.getMass();
+    b.petit = portable(b) ? 1 : 0;
+  }
+  /* les glaçons qui flottent sous la lampe sont repris comme ils sont, un peu penchés s'ils l'étaient, et tous ensemble : l'un après l'autre, les premiers chasseraient l'eau sous les derniers. Renversé, un glaçon reste libre. */
+  function reprendre(f) {
+    for (const b of m.corps) {
+      if (!b.glacon || b.fixe || b.fantome || !(b.sub?.part > 0.3) || b.c < 0.88 || Math.hypot(...m.vitesse(b)) > 20) continue;
+      if (Math.abs(b.x - f.x) > f.R || b.y > f.y + f.R * 1.2 || !m.corps.includes(b)) continue;
+      const C = eau.nappes(b.x - b.w / 2, b.x + b.w / 2, f.y - 6).filter(q => !eau.gelee(q.k));
+      if (C.length * 3 < b.w * 0.5) continue;
+      b.fixe = 1;
+      b.petit = 0;
+      b.cases = C.map(q => q.k);
+      epaissir(b, C);
+      m.pose(b, b.x, b.y, 1, Math.asin(b.s));
+      eau.couvrir(b.cases, b.y + b.h / 2, b.y + Math.max(b.contour[0][1], b.contour[1][1]));
+      f.pris.push(b);
+    }
   }
   function geler(f, dt) {
     f.k = vers(f.k, f.but, dt / 1.2);
-    f.pris = f.pris.filter(b => m.corps.includes(b));
+    f.pris = f.pris.filter(b => m.corps.includes(b) || eau.couvrir(b.cases));
     if (f.k <= 0) {
       if (f.pris.length) m.sons.push(['choc', 0.4, 'pierre']);
-      for (const b of f.pris) {
-        eau.couvrir(b.cases);
-        b.fixe = 0;
-        b.B.setType('dynamic');
-        b.B.setAwake(true);
-        b.masse = b.B.getMass();
-        b.petit = portable(b) ? 1 : 0;
-      }
+      f.pris.forEach(detacher);
       f.pris = [];
       return;
     }
     if (!f.but || (f.att = (f.att || 0) - dt) > 0) return;
     f.att = 0.1;
-    /* le givre gagne de proche en proche */
-    const n = Math.ceil(f.R / f.pas);
-    for (let i = -n; i < n; i++) {
-      const x = f.x + (i + 0.5) * f.pas;
-      if (Math.abs(x - f.x) > f.R * f.k || f.pris.some(b => Math.abs(b.x - x) < f.pas * 0.6)) continue;
-      const b = tailler(f, x - f.pas / 2, x + f.pas / 2);
-      if (b) {
-        f.pris.push(b);
-        m.sons.push(['choc', 0.16, 'pierre']);
+    reprendre(f);
+    /* chaque nappe libre se partage en glaçons égaux, bord à bord ; le givre gagne de proche en proche */
+    for (const C of nappesLibres(f)) {
+      const [G, D] = [rive(f, C, -1), rive(f, C, 1)];
+      const l = D[0] - G[0];
+      const n = Math.max(1, Math.ceil(l / f.pas - 0.2));
+      if (givrer(C, G, D)) continue;
+      const droit = b => b && Math.abs(b.s) < 0.02;
+      if (l < f.pas * 0.45 && (droit(G[2]) || droit(D[2]))) {
+        droit(G[2]) ? etirer(G[2], C, 1, D) : etirer(D[2], C, -1, G);
+        continue;
       }
+      if (l < 2) continue;
+      const arete = i => {
+        if (!i || i === n) return i ? D : G;
+        const x = lp(G[0], D[0], i / n);
+        const p = C.filter(q => Math.abs(q.x - x) < 3.1);
+        return [x, p.reduce((v, q) => v + q.calme, 0) / p.length];
+      };
+      const A = Array.from({ length: n + 1 }, (_, i) => arete(i));
+      for (let i = 0; i < n; i++)
+        if (Math.abs((A[i][0] + A[i + 1][0]) / 2 - f.x) < f.R * f.k)
+          tailler(
+            f,
+            C.filter(q => (!i || q.x >= A[i][0]) && (i === n - 1 || q.x < A[i + 1][0])),
+            A[i],
+            A[i + 1],
+          );
     }
   }
   const auFroid = (x, y) => froids.some(f => f.k > 0.3 && Math.hypot(x - f.x, y - f.y) < f.R * 1.2);
@@ -150,7 +259,7 @@ function Etats(m, sc) {
     b.reste -= q;
     b.fondu += q;
     const fini = b.reste / b.eau0 < 0.09;
-    if (fini) b.fondu += b.reste;
+    if (fini) b.fondu += b.reste + b.givre;
     if (b.fondu > 3 || fini) {
       if (b.sub) eau.verserA(b.x, b.y, b.fondu, 0);
       else m.verse(b.x + (Math.random() - 0.5) * b.w * 0.8, b.y + b.h / 2 + 1, 0, 8, b.fondu);
@@ -399,7 +508,7 @@ function Etats(m, sc) {
         .map(g => ((g.vu = g.lueur), (g.lueur = { x: g.x, y: g.y, R: 96, F: 1500 * g.k, r0: 16, lampe: 1, grande: 1, src: g }))),
     /* toute l'eau qui n'est pas dans une nappe */
     volume: () =>
-      m.corps.reduce((v, b) => v + (b.glacon ? b.reste + b.fondu : 0), 0) +
+      m.corps.reduce((v, b) => v + (b.glacon ? b.reste + b.fondu + b.givre : 0), 0) +
       vapeurs.reduce((v, q) => v + q.a, 0) +
       chauds.reduce((v, c) => v + c.reste, 0) +
       grandes.reduce((v, g) => v + g.V, 0),

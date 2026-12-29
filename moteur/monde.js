@@ -212,7 +212,10 @@ function Monde(sc) {
       filterCategoryBits: bits,
       filterMaskBits: masque,
     });
-    b.masse = b.B.getMass();
+    /* la masse vient de la forme : tenu dans les bras, le corps lui-même n'en a plus */
+    const poids = { mass: 0, center: V2(0, 0), I: 0 };
+    b.F.getMassData(poids);
+    b.masse = poids.mass;
     b.B.setAwake(true);
   };
   m.pose = (b, x, y, fixe, a = 0) => {

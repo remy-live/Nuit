@@ -84,7 +84,7 @@ export const ETATS = [
       [100, 156, 146, 214],
       [160, 156, 204, 214],
     ],
-    froids: [{ x: 182, y: 44, R: 102, pas: 9, ep: 11, tige: 38 }],
+    froids: [{ x: 182, y: 44, R: 112, pas: 9, ep: 11, tige: 38 }],
     leviers: [{ x: 74, y: 150, agit: [['froids', 0]], cable: [74, 147, 92, 147, 92, 0, 182, 0] }],
   }),
 ];
