@@ -515,6 +515,25 @@ function Rendu(cv) {
       bord: [60, 0.9],
       teinte: '176,220,240',
     },
+    grande: {
+      D: 130,
+      air: [170, '150,214,236', 0.8],
+      roche: [120, '160,206,226', 0.5],
+      eau: [
+        [120, '74,206,214', 0.95],
+        [50, '214,250,246', 0.6],
+      ],
+      bord: [120, 1],
+      teinte: '196,232,244',
+    },
+    froid: {
+      D: 60,
+      air: [64, '96,150,226', 0.6],
+      roche: [54, '130,176,232', 0.45],
+      eau: [[56, '110,186,236', 0.6]],
+      bord: [54, 0.8],
+      teinte: '150,196,240',
+    },
     reflet: {
       D: 56,
       air: [46, '222,196,120', 0.5],
@@ -534,6 +553,8 @@ function Rendu(cv) {
     };
     f('lampe', l, l.lum, { sauf: l.sur });
     for (const q of m.fanaux) f('lampe', q, q.lum);
+    for (const q of m.grandes) f('grande', q, q.k);
+    for (const q of m.froids) f('froid', q, q.k);
     for (const t of m.torches) if (t.feu) f('torche', t, 1);
     for (const q of m.flammes) if (q.tete) f('torche', q, 0.75);
     for (const e of m.eclats) if (e.boum && e.t < 0.5) f('lampe', e, 1 - e.t * 2);
@@ -2275,6 +2296,7 @@ function Rendu(cv) {
     if (decor) decor.roches?.(g, r, m, P);
     else roches();
     reserves();
+    m.etats.dessiner();
     for (const c of m.cordes) if (!c.meche) decor?.corde && !c.brule ? decor.corde(g, c) : corde(c);
     incendies();
     if (m.crabe && !m.crabe.sac) dessineCrabe(m.crabe, clair(m.crabe.x, m.crabe.y) > 0.06, m.t);
@@ -2288,6 +2310,7 @@ function Rendu(cv) {
       : P.im > 0.03 && L.length
         ? mouiller(L, P.x, P.y - 10, l.lum > 0.2 && Math.hypot(l.x - P.x, l.y - P.y) < 50 ? T0.vive : T0.eau, () => elle(sienne))
         : elle(sienne);
+    m.etats.voiler();
     for (const e of m.ennemis || []) e.dessus?.();
     if (m.mouette) dessineMouette(m.mouette, clair(m.mouette.x, m.mouette.y) > 0.03, m.t);
     for (const e of m.eclats)

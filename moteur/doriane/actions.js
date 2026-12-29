@@ -48,9 +48,10 @@ function Actions(D) {
       const demi = o.manche ? Math.abs(Math.cos(o.a) * o.w) / 2 - 1 : 0;
       return cl(c.mx, o.x - demi, o.x + demi);
     };
-    const loin = o => Math.hypot(prise(o) - c.mx, o.y - (P.y - 6));
+    /* une grosse chose s'attrape par le haut */
+    const loin = o => Math.hypot(prise(o) - c.mx, o.y - Math.max(0, o.h / 2 - 4) - (P.y - 6));
     const [o] = m.corps
-      .filter(q => q.petit && !q.fantome && devantElle(prise(q)) && loin(q) < 17)
+      .filter(q => q.petit && !q.fantome && devantElle(prise(q)) && loin(q) < 19)
       .sort((a, b) => loin(a) - loin(b));
     if (o) {
       const x = prise(o);

@@ -5,7 +5,7 @@ import { lieu } from '../monde/niveau.js';
 import { barque, greer } from './barque.js';
 
 const terre = (...p) => [-60, p[1], ...p, p.at(-2) + 60, p.at(-1), p.at(-2) + 60, 320, -60, 320];
-const salle = q => ({
+export const salle = q => ({
   nom: q.nom,
   mot: q.mot,
   monter() {

@@ -191,6 +191,11 @@ function Eau(m, sc, lire) {
       if (!b.fixe && Math.abs(m.vitesse(b)[1]) > 14) continue;
       const [l, h] = b.w > b.h || Math.abs(b.s) < 0.5 ? [b.w / 2, b.h / 2] : [b.h / 2, b.w / 2],
         [haut, bas] = [b.y - h, b.y + h];
+      /* entourée d'assez d'eau pour flotter, elle ne retient plus rien : l'eau passe dessous et la soulève */
+      if (!b.fixe) {
+        const cotes = [b.x - l - DX, b.x + l + DX].map(x => caseEn(x, bas - 1)).filter(k => k >= 0);
+        if (cotes.length && cotes.every(k => bas - Y[k] > b.d * h * 2 * 1.1)) continue;
+      }
       for (let c = colonne(b.x - l), z = colonne(b.x + l); c <= z; c++) {
         const x = X0 + (c + 1) * DX;
         if (x < b.x - l || x > b.x + l) continue;
@@ -1196,6 +1201,29 @@ function Eau(m, sc, lire) {
   const SOL0 = Float64Array.from(sol),
     PLAF0 = Float64Array.from(plaf),
     MUR = []; // le mur maçonné qui porte cette case, s'il y en a un
+  /* des cases dont le sol ou le plafond a changé : leurs passages aussi */
+  function rouvrir(touches) {
+    for (let e = 0; e < NE; e++) {
+      const a = A[e],
+        b = B[e];
+      if (!touches.has(a) && !touches.has(b)) continue;
+      SEUIL[e] = Math.min(sol[a], sol[b]);
+      OUV[e] = Math.max(1e-6, SEUIL[e] - Math.max(plaf[a], plaf[b]));
+      BOUCHE[e] = plaf[a] > -1e3 !== plaf[b] > -1e3 || Math.abs(plaf[a] - plaf[b]) > 12 ? 0.75 / (2 * DX) : 0;
+      const q = cle2(a, b);
+      if (OUV[e] < 2) FERMES.add(q);
+      else FERMES.delete(q);
+    }
+    if (V.some(v => v > 0)) mouille = true;
+  }
+  /* la glace prise est un plafond : dessous, l'eau reste en charge. bas : jusqu'où elle descend ; sans rien, la case retrouve son plafond */
+  o.couvrir = (cases, bas) => {
+    for (const k of cases) {
+      plaf[k] = bas == null ? PLAF0[k] : Math.min(bas, sol[k] - 0.5);
+      BASE[k] = NaN;
+    }
+    rouvrir(new Set(cases));
+  };
   o.barrer = (mur, vides, debut) => {
     const { x0, y0, x1, y1 } = mur,
       mi = (y0 + y1) / 2,
@@ -1221,18 +1249,7 @@ function Eau(m, sc, lire) {
         BASE[k] = NaN;
       }
     }
-    for (let e = 0; e < NE; e++) {
-      const a = A[e],
-        b = B[e];
-      if (!touches.has(a) && !touches.has(b)) continue;
-      SEUIL[e] = Math.min(sol[a], sol[b]);
-      OUV[e] = Math.max(1e-6, SEUIL[e] - Math.max(plaf[a], plaf[b]));
-      BOUCHE[e] = plaf[a] > -1e3 !== plaf[b] > -1e3 || Math.abs(plaf[a] - plaf[b]) > 12 ? 0.75 / (2 * DX) : 0;
-      const q = cle2(a, b);
-      if (OUV[e] < 2) FERMES.add(q);
-      else FERMES.delete(q);
-    }
-    if (V.some(v => v > 0)) mouille = true;
+    rouvrir(touches);
   };
   /* la hauteur d'eau au-dessus d'un point : c'est elle qui pousse */
   o.pression = (x, y) => {
@@ -1282,6 +1299,26 @@ function Eau(m, sc, lire) {
   o.charge = (x, y, ys) => {
     const k = caseEn(x, y);
     return k < 0 || profond(k) < 0.12 ? 0 : Math.max(0, ys - Y[k]);
+  };
+  /* la nappe sous un point : la première case où il y a de l'eau, en descendant ; et ce qu'on lui ôte */
+  o.nappe = (x, y) => {
+    const c = colonne(x);
+    for (let k = PREM[c]; k < PREM[c + 1]; k++)
+      if (V[k] > 0.2 && sol[k] > y) return { k, x: xc(c), haut: Y[k], calme: YL[k], fond: sol[k] };
+    return null;
+  };
+  o.nappes = (xa, xb, y) => {
+    const L = [];
+    for (let c = colonne(xa - DX); c <= colonne(xb + DX); c++) {
+      const q = xc(c) >= xa && xc(c) < xb && o.nappe(xc(c), y);
+      if (q) L.push(q);
+    }
+    return L;
+  };
+  o.oter = (k, q) => {
+    const t = Math.min(V[k], q);
+    V[k] -= t;
+    return t;
   };
   o.puiser = (x, y, q) => {
     const k = caseEn(x, y);

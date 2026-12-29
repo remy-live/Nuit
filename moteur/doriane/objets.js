@@ -147,7 +147,9 @@ function Objets(D) {
   /* ce qui est parti redevient solide pour elle dès qu'il s'est éloigné */
   D.separer = () => {
     for (const o of [...P.partis]) {
-      const colle = Math.abs(o.x - P.x) < o.R + 4 && Math.abs(o.y - P.y + 15) < o.R + 15;
+      /* passée par-dessus, elle peut y poser le pied */
+      const dessus = P.y < o.y - (o.ly ?? o.h / 2) + 1.5;
+      const colle = !dessus && Math.abs(o.x - P.x) < o.R + 4 && Math.abs(o.y - P.y + 15) < o.R + 15;
       if (m.corps.includes(o) && (P.t <= o.libreA || colle)) continue;
       if (!o.fantome && !o.menu) filtre(o, TOUT);
       P.partis.splice(P.partis.indexOf(o), 1);

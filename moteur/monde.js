@@ -197,6 +197,24 @@ function Monde(sc) {
     monde.destroyBody(b.B);
     m.corps.splice(m.corps.indexOf(b), 1);
   };
+  /* il change de forme, et reste ce qu'il est */
+  m.reforme = (b, contour) => {
+    const [bits, masque] = [b.F.getFilterCategoryBits(), b.F.getFilterMaskBits()];
+    const friction = b.F.getFriction();
+    b.contour = contour;
+    [b.w, b.h] = [0, 1].map(i => Math.max(...contour.map(q => q[i])) - Math.min(...contour.map(q => q[i])));
+    b.R = Math.hypot(b.w, b.h) / 2;
+    b.B.destroyFixture(b.F);
+    b.F = b.B.createFixture(new planck.Polygon(contour.map(([x, y]) => V2(x * S, y * S))), {
+      density: b.d,
+      friction,
+      restitution: 0,
+      filterCategoryBits: bits,
+      filterMaskBits: masque,
+    });
+    b.masse = b.B.getMass();
+    b.B.setAwake(true);
+  };
   m.pose = (b, x, y, fixe, a = 0) => {
     b.B.setType(fixe ? 'static' : 'dynamic');
     b.B.setTransform(V2(x * S, y * S), a);
@@ -243,6 +261,7 @@ function Monde(sc) {
   const eau = (m.eau = Eau(m, sc));
   m.poids = [];
   Reserves(m, sc);
+  Etats(m, sc);
   /* ce qui casse, ce qui souffle, ce qui tourne */
   Maconnerie(m, sc);
   Vent(m, sc);
@@ -994,10 +1013,12 @@ function Monde(sc) {
       ...m.torches.filter(t => t.feu).map(t => ({ x: t.x, y: t.y, R: 46, F: t.F || 700, r0: 7, torche: 1 })),
       ...m.fanaux.filter(t => t.feu),
       ...m.flammes.filter(f => f.tete).map(f => ({ x: f.x, y: f.y, R: 30, F: 300, r0: 5, torche: 1 })),
+      ...m.etats.lumieres(),
       ...m.taches,
     ];
     nouer();
     m.reserves(dt);
+    m.etats.pas(dt);
     m.ventiler(dt);
     m.tourner(dt);
     eau.avant(dt);

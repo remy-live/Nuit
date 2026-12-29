@@ -1,4 +1,4 @@
 #!/bin/bash
 # Le moteur vient du banc, tel quel. À relancer quand le banc change ; ne rien retoucher dans moteur/.
 B=/home/claude/w/banc2; cd /home/claude/w/jeu; rm -rf moteur; mkdir moteur
-cp $B/{planck.min,monde,eau,reserves,maconnerie,vent,feu,rouages,lumiere,gestes,corps,betes,ennemis-eau,rendu,aplat,coiffures,tete,portrait,mains}.js moteur/; cp -r $B/doriane moteur/
+cp $B/{planck.min,monde,eau,reserves,etats,maconnerie,vent,feu,rouages,lumiere,gestes,corps,betes,ennemis-eau,rendu,aplat,coiffures,tete,portrait,mains}.js moteur/; cp -r $B/doriane moteur/

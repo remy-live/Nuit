@@ -2,6 +2,7 @@
 <script src="moteur/monde.js"></script>
 <script src="moteur/eau.js"></script>
 <script src="moteur/reserves.js"></script>
+<script src="moteur/etats.js"></script>
 <script src="moteur/maconnerie.js"></script>
 <script src="moteur/vent.js"></script>
 <script src="moteur/feu.js"></script>
