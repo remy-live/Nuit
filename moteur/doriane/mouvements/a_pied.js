@@ -126,11 +126,11 @@ MOUVEMENTS.libre = D => {
       vx = lp(vx, cl(vx, -40, 40), k);
       vy = lp(vy, Math.min(vy, 40), k);
     }
-    /* haut tenu dans une longue chute, ou dans un vent qui monte : le ciré fait voile. Il tombe à 58 dans l'air calme ; si l'air monte plus vite que ça, il monte avec lui. */
-    P.plane = I.u && !P.tends && ((vy > 30 && P.airT > 0.3) || (P.vent[1] < -5 && P.airT > 0.06));
+    /* haut tenu dans une longue chute : le ciré fait voile. Il tombe à 58 dans l'air calme ; si l'air monte plus vite que ça, il monte avec lui. Un vent qui monte l'ouvre tout seul ; bas le referme. */
+    P.plane = !P.tends && ((I.u && vy > 30 && P.airT > 0.3) || (!I.d && P.vent[1] < -5 && P.airT > 0.06));
     if (P.plane) {
       vy = lp(vy, 58 + P.vent[1] * AIR, 0.1);
-      vx += P.vent[0] * 34 * dt + d * 50 * dt;
+      vx += P.vent[0] * 34 * dt + d * 110 * dt;
       P.vmax = Math.min(P.vmax, vy + 20);
     }
     D.aller(vx, vy);
@@ -158,7 +158,8 @@ MOUVEMENTS.libre = D => {
     else D.hisser(r);
     return true;
   }
-  const aPorteeDeSaut = r => P.ysol == null || r.y > P.ysol - PORTEE;
+  /* pas plus haut qu'un saut, sauf si c'est le vent qui l'y a portée */
+  const aPorteeDeSaut = r => P.plane || P.ysol == null || r.y > P.ysol - PORTEE;
 
   /* elle a sauté pour ce bord-là : elle s'y porte pendant qu'elle monte, et l'attrape au sommet */
   function viserUnBord(dt) {

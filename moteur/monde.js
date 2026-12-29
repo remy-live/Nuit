@@ -300,8 +300,9 @@ function Monde(sc) {
     }
   }
   /* ── cordes ──
-     att[k] : à quoi tient le nœud k — {fixe:[x,y]}, {b,u,v} un objet, {tr} un treuil. Toute la corde est résolue d'un coup. */
-  const MN = 0.06,
+     att[k] : à quoi tient le nœud k — {fixe:[x,y]}, {b,u,v} un objet, {tr} un treuil. Toute la corde est résolue d'un coup.
+     MN : ce que pèse un nœud, vingt centimètres de corde. Cent mètres de corde pèsent moins qu'une caisse : c'est la caisse qui commande. */
+  const MN = 0.01,
     BETA = 0.18;
   m.corde = o => {
     const c = {

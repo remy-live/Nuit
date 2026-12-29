@@ -11,8 +11,8 @@ const EPAIS = { roche: 60, granit: 14, pierre: 9, bois: 5, fer: 5, galerie: 12 }
 const RAD = Math.PI / 180,
   ANCIENNE = enY(-MER); // elle repart de là où elle était
 /* les rafales : l'air se retient, puis pousse. De 0 à 1. */
-const PERIODE = 4.6;
-export const rafale = t => doux(t % PERIODE, 0.3, 1.1) * (1 - doux(t % PERIODE, 2.7, 3.5));
+export const PERIODE = 5.4;
+export const rafale = t => doux(t % PERIODE, 0.3, 1.1) * (1 - doux(t % PERIODE, 3.6, 4.4));
 
 /* un pas, et le même un tour plus haut : si elle tombe, c'est sur lui qu'elle tombe */
 const solide = ([a, b, y0, y1, quoi], tour) => {
@@ -75,7 +75,7 @@ export function Tour({ feu = 1 } = {}) {
     const a = (cap(x) - AU_VENT) * RAD,
       v = 3 + 13 * e.vent,
       face = Math.max(0, Math.cos(a));
-    return [v * Math.sin(a), -15 * e.vent * face ** 4];
+    return [v * Math.sin(a), -18 * e.vent * face ** 4];
   };
   let haut = PARVIS.y;
   N.occupe = () => e.fin > 0;

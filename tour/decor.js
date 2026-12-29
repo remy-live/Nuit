@@ -523,6 +523,7 @@ export function devant(g, e, r, m) {
       [vx, vy] = m.ventEn(V.x),
       expose = borne(0.25 - Math.cos((V.d - AU_VENT) * RAD) * -0.75, 0.12, 1);
     if (l.lum > 0.02) lumiere(() => halo('#ffb454', l.x, l.y, 44, 0.24 * l.lum, 5));
+    ascendance(e, t);
     const n = Math.round(80 * expose),
       px = vx * 1.1,
       py = 17 + vy * 1.6,
@@ -536,6 +537,24 @@ export function devant(g, e, r, m) {
       trait('#a9c4d8', x, y, 0.16 * q, x + px * s, y + py * s, 0.28 * q, 0.2 + 0.25 * hasard(i, 25));
     }
   });
+}
+/* l'air qui monte le long du mur, là où il fait face au vent : des filets clairs. Quand ils sont là, on peut sauter dedans. */
+function ascendance(e, t) {
+  if (e.vent < 0.05) return;
+  for (let i = 0; i < 34; i++) {
+    const d = AU_VENT + 360 * Math.round((V.d - AU_VENT) / 360) + (hasard(i, 41) - 0.5) * 84,
+      k = Math.max(0, Math.cos((d - AU_VENT) * RAD)) ** 4 * e.vent * Math.min(1, Math.max(0, face(d) * 2));
+    if (k < 0.05) continue;
+    const long = 16 + 26 * hasard(i, 42),
+      haut = 230,
+      y = V.y + haut / 2 - ((hasard(i, 43) * haut + t * (120 + 70 * hasard(i, 44))) % haut),
+      r = rayon(d) + 4 * hasard(i, 45),
+      a = pt(d, r, y),
+      b = pt(d + 1.2 * Math.sin(t * 2 + i), r, y - long);
+    /* il naît et s'éteint sans à-coup */
+    const bord = borne((haut / 2 - Math.abs(y - V.y)) / 30, 0, 1);
+    trait('#dfeaf2', ...a, 0.15, ...b, 0.5, 0.42 * k * bord);
+  }
 }
 /* une corde, posée autour de la tour comme le reste */
 export function corde(g, c) {
