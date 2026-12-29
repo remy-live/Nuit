@@ -1,7 +1,7 @@
 /* 2. LE CIMETIÈRE DES BATEAUX. Tous ceux qui n'avaient plus de lumière pour rentrer. On passe dans les côtes de l'un, à l'ombre du ventre d'un autre. */
 import { hasard } from '../film/dessin.js';
 import { PLAN, relief } from '../monde/plan.js';
-import { BOIS, ancre, coque, corde, espar, feu, filet, flaque, rides } from './choses.js';
+import { BOIS, ancre, coque, corde, espar, feu, filet, flaque } from './choses.js';
 import { algue, chemin, etoile } from './plat.js';
 import { promenade } from './promenade.js';
 import { objet } from './volume.js';
@@ -132,8 +132,6 @@ export const epaves = promenade({
   large: 34,
   vh: [250],
   choses: [
-    rides(118.4, 142, 0.6),
-    rides(111.8, 118, 0.46),
     grand,
     chalutier,
     cotes(PLAN + 1.9, 1),

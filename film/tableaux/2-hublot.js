@@ -1,7 +1,7 @@
 /* 2. CONTRE LA PIERRE. Le même phare, de tout près : la mer lui vient au milieu du hublot, et il y a une lumière dedans. On avance jusqu'à toucher le verre. */
-import { MER, PHARE, demiPhare } from '../../monde/plan.js';
+import { PHARE, demiPhare } from '../../monde/plan.js';
 import { ciel, nuages } from '../ciel.js';
-import { T, TAU, borne, dans, doux, eclat, entre, halo, hasard, lumiere, melange, placer, poly, rect, rond } from '../dessin.js';
+import { T, TAU, dans, doux, eclat, entre, halo, hasard, lumiere, melange, placer, poly, rect, rond } from '../dessin.js';
 import { TABLEAUX, heureDuFilm } from '../film.js';
 import { anneau, cire, echelle, poele } from '../objets.js';
 import { azimut, phare } from '../phare.js';

@@ -14,7 +14,6 @@ import {
   hasard,
   lumiere,
   melange,
-  placer,
   poly,
   rect,
   rond,

@@ -2,7 +2,8 @@
    Le sol sous un pied, un plafond, un rebord, une échelle, une corde : elle regarde, elle ne change rien. */
 function Appuis(D) {
   const { m, P } = D;
-  const plein = q => !q.fantome && !q.lampe;
+  /* ce qui l'arrête. Une petite pierre, la lanterne : elle passe à côté, elles ne ferment pas un passage */
+  const plein = q => !q.fantome && !q.lampe && !q.menu;
   const CORPS = 12; // l'épaisseur qu'elle prend, pendue contre une paroi
 
   /* le dessus de ce qui est là, cherché de haut en bas. Un départ dans l'épaisseur d'un mur ne compte pas :

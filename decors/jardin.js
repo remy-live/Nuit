@@ -1,5 +1,5 @@
 /* 4. LE JARDIN. Un récif resté debout : des parasols plus hauts qu'elle, des ramures, des boules. La nuit garde ses couleurs ; la lanterne les rend, une à une. */
-import { flaque, rides } from './choses.js';
+import { flaque } from './choses.js';
 import { BRAISE, MIEL, PRUNE, ROSE, boule, eventail, lointain, parasol, ramure, recif } from './corail.js';
 import { benitier, etoile } from './plat.js';
 import { promenade } from './promenade.js';
@@ -12,7 +12,6 @@ export const jardin = promenade({
   large: 30,
   vh: [236],
   choses: [
-    rides(111.8, 119, 0.5),
     /* au loin, le récif continue : une seule ligne, de la même nuit */
     recif(
       X + 6,

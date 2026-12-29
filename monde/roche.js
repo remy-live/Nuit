@@ -1,6 +1,6 @@
 /* ═════════════ LA ROCHE, DE PRÈS ═════════════
    De loin, la montagne est faite des grands pans du film, et de ses contreforts. De près, on voit toute la pierre (falaise.js) : ses dalles, ses éclats, ses couches. Les couleurs viennent des pans du film : de près et de loin, c'est la même montagne. */
-import { T, TAU, borne, dans, entre, hasard, melange, poly, rvb } from '../film/dessin.js';
+import { T, TAU, borne, dans, entre, hasard, melange, poly } from '../film/dessin.js';
 import { CONTOUR, PANS, algues, roche, tonDeLaRoche } from '../film/tableaux/6-reflux.js';
 import { rocheDuPhare } from '../film/phare.js';
 import { LUNE_HAUTE, blanchir, eclaire, facetteEclairee, lueur } from './clarte.js';

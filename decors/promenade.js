@@ -4,7 +4,6 @@
    sol(x) : la hauteur du sol sous ses pieds, sans quoi c'est le sable ; coupes : là où il s'arrête net ; echelles : [x, haut, bas] ;
    plaine : le sable ne commence qu'à cette distance, derrière la ville ; mur : elle marche devant un mur, qui reçoit la lumière ;
    fond : la rue de derrière { z, sol, de, a, passages, marches } (monde/plans.js) ; choses est alors une fonction de ces deux plans ;
-   sable : comment est le sol de la plaine (monde/paysage.js, bande) ;
    assise : de combien elle est sous le milieu de l'image ; vh : la hauteur du cadre, devant et derrière */
 import { T, borne, entre, halo, lumiere } from '../film/dessin.js';
 import { teinte } from '../descente/decor.js';
@@ -30,7 +29,6 @@ export const promenade = ({
   depart = 3,
   plaine = 0,
   mur = 0,
-  sable = {},
   assise = 0.2,
 }) => ({
   nom,
@@ -99,8 +97,8 @@ export const promenade = ({
       derriere(g, r) {
         T.g = g;
         T.nuit = 0;
-        horizon(r, m.t, [...loin, ...(plans ? [plans.figure(r)] : [])].map(peinte(r)), plaine, sable);
-        if (!plaine) solDevant(r, m.t, sable);
+        horizon(r, m.t, [...loin, ...(plans ? [plans.figure(r)] : [])].map(peinte(r)), plaine, { lampe: m.lampe });
+        if (!plaine) solDevant(r, m.t, { lampe: m.lampe });
         /* derrière, sa lanterne éclaire ce qui est près d'elle : c'est sa figure qui s'en charge */
         if (plans?.derriere) return;
         mur ? rayonner(m.lampe, m.t, 0.8) : clarteAuSol(r);

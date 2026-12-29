@@ -1,6 +1,5 @@
 /* ═════════════ BÂTIR ═════════════ de quoi faire un port et des rues : des maisons, des murs, un pavé, des arches. Tout a passé des siècles sous l'eau : il en reste une ligne verte sur les murs. */
-import { T, TAU, borne, entre, halo, hasard, lumiere, melange } from '../film/dessin.js';
-import { PLAN } from '../monde/plan.js';
+import { TAU, entre, halo, hasard, lumiere, melange } from '../film/dessin.js';
 import { ALGUES, chemin } from './plat.js';
 import { objet } from './volume.js';
 

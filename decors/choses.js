@@ -1,7 +1,7 @@
 /* ═════════════ LES CHOSES DE LA MER ═════════════ ce qu'on retrouve d'un décor à l'autre. Tout est en mètres, posé dans l'espace (volume.js). */
-import { T, TAU, borne, eclat, entre, halo, hasard, lumiere, melange } from '../film/dessin.js';
-import { NUIT } from '../monde/paysage.js';
+import { TAU, borne, entre, halo, hasard, lumiere, melange } from '../film/dessin.js';
 import { AXE, K, PLAN, X0, Y0, relief } from '../monde/plan.js';
+import { aPlat, lame } from '../monde/sable.js';
 import { ALGUES, chemin } from './plat.js';
 import { objet } from './volume.js';
 
@@ -13,88 +13,12 @@ export const pres = (l, x, y, z, r = 5) => {
   const [a, b, c] = lampeEn(l);
   return l.lum * borne(1 - Math.hypot(a - x, (b - y) * 0.5, c - z) / r, 0, 1);
 };
-/* une flaque : la mer a oublié un peu d'elle-même ; la lune s'y regarde. L'eau est à plat : là où le sable monte ou descend trop vite, elle est plus courte qu'on ne l'a demandée */
-export const flaque = (x, z, long, rz, cle = 1, y = relief(x, z) + 0.04) => {
-  const penche = r =>
-    Math.max(Math.abs(relief(x - r, z) - y), Math.abs(relief(x + r, z) - y)) > 0.18 + 0.005 * Math.max(0, z - PLAN);
-  let rx = 0.6;
-  while (rx < long && !penche(rx)) rx += 0.2;
-  return eauDormante(x, z, Math.min(rx, long), rz, cle, y);
+/* une flaque : la même eau que celle des creux (monde/sable.js), mais là où on la veut. Elle reste à plat : si le sable monte ou descend, elle est plus courte qu'on ne l'a demandée. */
+export const flaque = (x, z, long, l, cle = 1) => {
+  const q = { ...aPlat(x, z, long), z, l, cle };
+  /* couchée sur le sable, elle ne passe qu'après tout celui qu'elle touche */
+  return { z: z - l * 1.2, dessin: (oe, lampe, t) => lame(q, oe, lampe, t) };
 };
-const eauDormante = (x, z, rx, rz, cle, y) => ({
-  /* elle est couchée sur le sable : elle ne passe qu'après tout celui qu'elle touche */
-  z: z - rz * 1.15,
-  dessin(oe, l, t) {
-    const n = 18,
-      P = chemin(n - 1, u => {
-        const a = u * TAU * (1 - 1 / n),
-          r = 0.82 + 0.3 * hasard(Math.round(u * n), cle);
-        return [x + Math.cos(a) * rx * r, y, z + Math.sin(a) * rz * r];
-      });
-    const bord = (k, dy) => P.map(p => [x + (p[0] - x) * k, y + dy, z + (p[2] - z) * k]);
-    const V = objet(0, v => {
-      v.face(melange(NUIT.relief, NUIT.creux, 0.55), bord(1.05, -0.01), { nu: 1, avant: -0.3 });
-      v.face('#1d3c58', P, { nu: 1 });
-      v.face(
-        '#2c5672',
-        bord(0.8, 0).map(([a, b, c]) => [a, b, c + rz * 0.12]),
-        { nu: 1, avant: 0.1 },
-      );
-      v.face(
-        '#4a7a92',
-        bord(0.5, 0).map(([a, b, c]) => [a, b, c + rz * 0.3]),
-        { nu: 1, avant: 0.2 },
-      );
-    });
-    V.dessin(oe, l, t);
-    /* la lune, puis la lanterne */
-    const s = oe.S(z),
-      lx = T.W * 0.2 - oe.x * 0.05;
-    for (let i = 0; i < 6; i++) {
-      const w = z + rz * 0.6 * (hasard(i, cle + 9) * 2 - 1),
-        X = oe.X(x + rx * 0.7 * (hasard(i, cle) * 2 - 1), w),
-        q = Math.max(0, Math.sin(t * (0.6 + 0.4 * hasard(i, 3)) + i * 2)),
-        c = Math.exp(-(((X - lx) / 60) ** 2));
-      eclat(NUIT.eclat, X, oe.Y(y, w), s * 0.5, borne(s * 0.03, 0.1, 0.5), (0.18 + 0.6 * c) * q);
-    }
-    const [a, b] = lampeEn(l),
-      e = pres(l, x, b, z, rx + 5);
-    if (e > 0.05 && Math.abs(a - x) < rx * 0.9)
-      for (let i = 0; i < 4; i++)
-        eclat('#ffc878', oe.X(a, z) + Math.sin(t * 2 + i) * 0.8, oe.Y(y, z + rz * (0.5 - i * 0.3)), s * 0.22, 0.4, 0.7 * e);
-  },
-});
-/* les rides du sable, comme la mer les a laissées : des rangs de petites crêtes, qui s'interrompent et reprennent. Le côté du large est clair, l'autre dans l'ombre. */
-const calme = (u, v) => 0.5 + 0.5 * Math.sin(u * 0.31 + 1.7 * Math.sin(v * 0.43)) * Math.cos(v * 0.27 + Math.sin(u * 0.17));
-export const rides = (z0, z1, pas = 0.5) => {
-  const R = [];
-  for (let j = 0, z = z0; z < z1; j++, z += pas * (1 + Math.max(0, z - PLAN) * 0.12)) R.push(ride(z, j, pas));
-  return R;
-};
-const ride = (z, j, pas) =>
-  objet(z - pas * 0.7, v => {
-    const { oe } = v,
-      d = z - oe.z;
-    if (d < 1.2) return;
-    const m = ((T.W / 2) * d) / oe.f + 3,
-      L = 1.5 + Math.max(0, z - PLAN) * 0.1;
-    for (let i = Math.floor((oe.x - m) / L); i < (oe.x + m) / L; i++) {
-      const k = calme(i * L, z) - 0.34 + 0.3 * (hasard(i, j + 400) - 0.5);
-      if (k < 0) continue;
-      const e = pas * (0.12 + 0.3 * Math.min(1, k * 2)),
-        x = (i + 0.5 * (j % 2) + 0.3 * hasard(i, j)) * L,
-        U = [0, 0.32, 0.68, 1],
-        rang = q =>
-          U.map(u => {
-            const a = x + u * L * 1.12,
-              c = z + 0.18 * Math.sin(a * 0.9 + j) + 0.1 * Math.sin(a * 2.3 + j * 2) + e * q * Math.sin(u * Math.PI);
-            return [a, relief(a, c) + 0.03, c];
-          }),
-        [h, c, b] = [rang(1), rang(0), rang(-1.2)];
-      v.face(NUIT.creux, [...c, ...b.reverse()], { nu: 1, a: 0.3 });
-      v.face(NUIT.rive, [...h, ...c.reverse()], { nu: 1, a: 0.2 });
-    }
-  });
 /* un pieu dans le sable, son manteau de moules et d'algues, et parfois un bout de corde */
 export const pieu = (x, z, h, o = {}) =>
   objet(z, (v, t) => {

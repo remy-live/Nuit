@@ -1,7 +1,7 @@
 /* 5. LE PORT À SEC. Le quai est devenu une falaise, les bateaux se sont couchés sur la vase, et les échelles ne mènent plus à l'eau. */
 import { entre, hasard } from '../film/dessin.js';
 import { PLAN, relief } from '../monde/plan.js';
-import { BOIS, coque, corde, espar, feu, filet, flaque, pieu, rides } from './choses.js';
+import { BOIS, coque, corde, espar, feu, filet, flaque, pieu } from './choses.js';
 import { algue, chemin } from './plat.js';
 import { promenade } from './promenade.js';
 import { JOINT, casier, lueurDe, maison, mur, pendre, tonneau } from './ville.js';
@@ -290,8 +290,6 @@ export const port = promenade({
     tonneau(X + 13.8, HAUT, QUAI + 1.4, 0.3),
     casier(X + 3, HAUT, QUAI + 1, 1),
     casier(X + 3.2, HAUT + 0.5, QUAI + 1, 0.9),
-    rides(118.4, 126.6, 0.55),
-    rides(111.8, 118, 0.46),
     bateau(X + 3.4, 123.6, 8, ['#e0c4a0', '#c0513f', '#a8443a', '#6a3a4a', '#4a2f48'], '#3d7488', { cap: -0.12 }),
     bateau(X + 17.4, 122.8, 7, ['#e6d2b4', '#3d7488', '#356478', '#c0513f', '#8f3c3c'], '#b0503f', { cap: 0.16 }),
     flaque(X + 10.4, 122.6, 3, 1.2, 3),

@@ -1,9 +1,9 @@
-/* 1. LES BANCS DE SABLE. La mer s'est retirée d'un coup : elle a laissé ses rides, ses flaques, et des pieux qui marquaient le chenal. Ils mènent au clocher. */
+/* 1. LES BANCS DE SABLE. La mer s'est retirée d'un coup : elle a laissé ses ses flaques, et des pieux qui marquaient le chenal. Ils mènent au clocher. */
 import { NUIT } from '../monde/paysage.js';
 import { relief } from '../monde/plan.js';
 import { clocher } from '../film/tableaux/6-reflux.js';
 import { hasard } from '../film/dessin.js';
-import { coque, corde, feu, flaque, pieu, rides } from './choses.js';
+import { coque, corde, feu, flaque, pieu } from './choses.js';
 import { etoile } from './plat.js';
 import { promenade } from './promenade.js';
 import { objet } from './volume.js';
@@ -26,8 +26,6 @@ export const bancs = promenade({
   large: 30,
   choses: [
     { z: 470, dessin: oe => clocher(oe, NUIT, 1, 128, 470) },
-    rides(118.4, 150),
-    rides(111.6, 118, 0.42),
     flaque(X + 7, 126, 5, 2.4, 1),
     flaque(X + 22, 121.4, 4.2, 1.5, 2),
     flaque(X + 30, 138, 9, 4, 3),

@@ -1194,7 +1194,8 @@ function Eau(m, sc, lire) {
   };
   /* ── un terrain qui change ── un mur maçonné relève le fond des colonnes qu'il occupe. Là où il s'ouvre, elles retrouvent un sol et un plafond : les siens. */
   const SOL0 = Float64Array.from(sol),
-    PLAF0 = Float64Array.from(plaf);
+    PLAF0 = Float64Array.from(plaf),
+    MUR = []; // le mur maçonné qui porte cette case, s'il y en a un
   o.barrer = (mur, vides, debut) => {
     const { x0, y0, x1, y1 } = mur,
       mi = (y0 + y1) / 2,
@@ -1205,6 +1206,7 @@ function Eau(m, sc, lire) {
       for (let k = PREM[c]; k < PREM[c + 1]; k++) {
         if (SOL0[k] < mi || PLAF0[k] > mi) continue;
         touches.add(k);
+        MUR[k] = mur;
         /* le trou le plus bas, et d'abord celui qu'il y a dessous s'il ne descend pas jusqu'au sol ; à défaut, le dessus du mur */
         const L = [...vides(x), [y1, SOL0[k]]]
           .map(([a, b]) => [Math.max(a, PLAF0[k]), Math.min(b, SOL0[k])])
@@ -1322,6 +1324,26 @@ function Eau(m, sc, lire) {
         }
     return Math.max(1.5, e);
   };
+  /* où s'arrête vraiment ce qui porte cette case, du côté s : le bord d'un mur, l'arête d'un rocher. Une colonne, elle, peut dépasser. */
+  const arete = (k, s) => {
+    if (MUR[k]) return s > 0 ? MUR[k].x1 : MUR[k].x0;
+    const x = xc(col[k]);
+    let u = 0;
+    while (u < DX && dist(x + s * u, sol[k] + 1.5) <= 0) u += 0.25;
+    return x + s * u;
+  };
+  /* au bord d'une chute, le bout de la nappe, de la surface au dessous. Un filet s'arrête à l'arête et s'y arrondit ; une eau épaisse qui court passe le bord et commence à plonger. */
+  const levre = (k, e, s, h) => {
+    const q = cl((h - 0.9) / 1.8, 0, 1) * cl(Math.abs(e < 0 ? 0 : U[e]) / 30, 0, 1),
+      x = arete(k, s),
+      y = sol[k];
+    return [
+      [lp(-0.9, 2.5, q), y - h * lp(0.94, 0.9, q)],
+      [lp(-0.1, 5.6, q), y - h * lp(0.6, 0.6, q)],
+      [lp(0.4, 6.5, q), y + lp(0.3, 1, q)],
+      [lp(-0.2, 5, q), y + 3],
+    ].map(([u, v]) => [x + s * u, v]);
+  };
   /* le bout de la langue glisse avec l'eau qui entre dans la colonne suivante : il ne saute pas d'une colonne à l'autre */
   const nez = j => 0.5 + DX * cl(profond(j) * 2, 0, 1);
   m.contours = (xa, xb) => {
@@ -1438,10 +1460,8 @@ function Eau(m, sc, lire) {
         },
         /* la hauteur dessinée de la surface : la houle s'y ajoute là où l'eau est calme et profonde */
         dessus = i => y[i] - (cv[i] ? 0 : calme(R[i]) * m.houle(xc(col[R[i]])));
-      /* au bord d'une chute, la nappe s'arrondit et épouse l'arête : c'est de là que part l'eau qui tombe */ const verse = (
-          k,
-          s,
-        ) => VO[k].some(j => col[j] === col[k] + s && sol[j] > sol[k] + 5 && !(V[j] > 0 && Y[j] < sol[k] + 5) && !separe(k, j)),
+      const verse = (k, s) =>
+          VO[k].some(j => col[j] === col[k] + s && sol[j] > sol[k] + 5 && !(V[j] > 0 && Y[j] < sol[k] + 5) && !separe(k, j)),
         va = verse(a, -1),
         vz = verse(z, 1),
         ha = sol[a] - y[0],
@@ -1456,15 +1476,8 @@ function Eau(m, sc, lire) {
           p = q;
         }
       }
-      if (va) {
-        const q = cl((ha - 1.5) / 2, 0, 1);
-        l.push(
-          [xg - 3 - q * 2, sol[a] + 3],
-          [xg - 3 - q * 3.5, sol[a] + 3 - q * 2],
-          [xg - 2.6 - q * 3, sol[a] - ha * lp(0.35, 0.6, q)],
-          [xg - 1 - q * 1.5, sol[a] - ha * lp(0.82, 0.9, q)],
-        );
-      } else {
+      if (va) l.push(...levre(a, GA[a], -1, ha).reverse());
+      else {
         /* contre une paroi, elle passe derrière la roche ; contre ce qui la retient, derrière lui */ const j =
             GA[a] < 0 ? -1 : A[GA[a]],
           tenue = j >= 0 && DESSUS[GA[a]] < Y[a],
@@ -1489,15 +1502,8 @@ function Eau(m, sc, lire) {
           l.push([x, h, cv[i], fd[i]]);
         } else l.push([x, h, cv[i] && cv[i - 1], fd[i]]);
       }
-      const gros = h => cl((h - 1.5) / 2, 0, 1);
-      /* un débordement épais passe le bord et commence à plonger ; un filet, lui, colle à l'arête */ if (vz) {
-        const q = gros(hz);
-        l.push(
-          [xd + 1 + q * 1.5, sol[z] - hz * lp(0.82, 0.9, q)],
-          [xd + 2.6 + q * 3, sol[z] - hz * lp(0.35, 0.6, q)],
-          [xd + 3 + q * 3.5, sol[z] + 3 - q * 2],
-          [xd + 3 + q * 2, sol[z] + 3],
-        );
+      if (vz) {
+        l.push(...levre(z, DR[z], 1, hz));
         l.haut = l.length;
       } else {
         const j = DR[z] < 0 ? -1 : B[DR[z]],

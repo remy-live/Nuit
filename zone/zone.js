@@ -4,7 +4,7 @@
 import { T } from '../film/dessin.js';
 import { Film, TABLEAUX } from '../film/film.js';
 import { MER, MERS } from '../film/mers.js';
-import { FOND, PORT, SABLES, VILLES } from '../decors/decors.js';
+import { FOND, PORT, VILLES } from '../decors/decors.js';
 import { ATTIRANCE, ENIGMES, ENNEMIS, FEU } from './enigmes.js';
 import { AU_PHARE, AUTOUR, DEHORS } from './etapes.js';
 
@@ -38,7 +38,6 @@ const ranger = () => [
       ['Le fond de la mer', FOND],
       ['Le port', PORT],
       ['Les vieilles rues', VILLES],
-      ['Le sable, au choix', SABLES],
     ],
   },
   {

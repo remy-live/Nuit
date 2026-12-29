@@ -1,7 +1,7 @@
 /* 3. LA FORÊT D'ALGUES. Elles flottaient, elles sont tombées. Mais elles sont pleines d'eau, et l'eau aime la lumière : quand la lanterne passe, elles se relèvent. */
 import { hasard } from '../film/dessin.js';
 import { PLAN } from '../monde/plan.js';
-import { flaque, rides } from './choses.js';
+import { flaque } from './choses.js';
 import { algue, etoile, pierre } from './plat.js';
 import { promenade } from './promenade.js';
 
@@ -26,8 +26,6 @@ export const algues = promenade({
   large: 30,
   vh: [250],
   choses: [
-    rides(119, 126, 0.55),
-    rides(111.8, 118, 0.46),
     ...foret,
     pierre(X + 9, 125, 2.4, 1.5, 3),
     pierre(X + 20.5, 126.4, 3.2, 2.3, 5),

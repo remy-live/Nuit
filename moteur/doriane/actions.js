@@ -44,10 +44,13 @@ function Actions(D) {
       },
     };
 
-  /* ce qui est par terre devant elle */
+  /* ce qui est par terre devant elle : le plus près de sa main. Dans son dos, il faut d'abord qu'elle se retourne. */
   const ramasser = c => {
-    for (const o of m.corps) {
-      if (!o.petit || o.fantome || Math.hypot(o.x - c.mx, o.y - (P.y - 6)) >= 17) continue;
+    const loin = o => Math.hypot(o.x - c.mx, o.y - (P.y - 6));
+    const [o] = m.corps
+      .filter(q => q.petit && !q.fantome && (q.x - P.x) * P.f > -5 && loin(q) < 17)
+      .sort((a, b) => loin(a) - loin(b));
+    if (o) {
       if (!P.bas && o.y > P.y - 16 && !o.sub)
         return { nom: 'baisse-toi (bas), puis action pour ramasser', x: o.x, y: o.y, bas: 1, fais: rien };
       return {
@@ -63,8 +66,8 @@ function Actions(D) {
       };
     }
   };
-  /* accroupie, c'est à ça qu'elle pense d'abord : ce qui est à ses pieds, la lanterne, un bout de corde. Le crabe vient après. */
-  const aSesPieds = c => P.bas && !P.prise && !P.bout && (ramasser(c) || reprendre(c));
+  /* accroupie, c'est à ça qu'elle pense d'abord : la lanterne, ce qui est à ses pieds, un bout de corde. Le crabe vient après. */
+  const aSesPieds = c => P.bas && !P.prise && !P.bout && (reprendre(c) || ramasser(c));
   const cordeASesPieds = c => P.bas && !P.prise && !P.bout && prendreCorde(c);
 
   const lacher = () => P.prise && { nom: 'lâcher', x: P.prise.b.x, y: P.prise.b.y, fais: D.lacherPrise };
@@ -413,9 +416,9 @@ function Actions(D) {
     prendreCorde,
     miroir,
     vanne,
+    reprendre,
     ramasser,
     creverBallon,
-    reprendre,
     desceller,
     tirer,
     accrocherCorde,

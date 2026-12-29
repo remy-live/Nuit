@@ -1,29 +1,13 @@
 /* ═════════════ LA DESCENTE, CE QU'ON VOIT ═════════════
    Le paysage, la montagne et le phare viennent de la carte (monde/). Ici, ce que les hommes ont laissé sur la roche : l'échelle d'amarrage, le canot, le filet, le mât, l'épave ; et la lumière de la lanterne sur tout ça. */
-import {
-  T,
-  TAU,
-  borne,
-  dans,
-  doux,
-  entre,
-  halo,
-  hasard,
-  lumiere,
-  melange,
-  placer,
-  poly,
-  rect,
-  rond,
-  trait,
-} from '../film/dessin.js';
-import { NUIT, camera, carteDeLaLanterne, dansLImage, devantElle, epave, horizon } from '../monde/paysage.js';
-import { BORD, EPAVE, GLISSIERE, K, PARVIS, X0, Y0, demiPhare, duPhare, surLEpave } from '../monde/plan.js';
+import { T, TAU, borne, dans, entre, halo, hasard, lumiere, melange, placer, poly, rect, rond, trait } from '../film/dessin.js';
+import { camera, carteDeLaLanterne, dansLImage, devantElle, epave, horizon } from '../monde/paysage.js';
+import { BORD, GLISSIERE, K, PARVIS, X0, Y0, demiPhare, duPhare, surLEpave } from '../monde/plan.js';
 import { dehors } from '../phare/decor.js';
 import { eclaire, lueur, rayonner } from '../monde/clarte.js';
 import { creux, montagneDePres } from '../monde/roche.js';
 import { viser } from '../monde/vue.js';
-import { COQUE, ECHELLES, MAT, ROUF, VOILE } from './choses.js';
+import { ECHELLES, MAT, VOILE } from './choses.js';
 
 /* ── LE CADRE ── où l'on est décide de quelle distance on regarde : [x0, y0, x1, y1, hauteur du cadre] */
 const CADRES = [
@@ -358,7 +342,7 @@ export function derriere(e, r, m) {
   const t = m.t,
     l = m.lampe;
   T.nuit = 0;
-  horizon(r, t);
+  horizon(r, t, [], 0, { lampe: l });
   creux(r, l);
 }
 /* ── la roche, devant l'eau qu'elle retient, et tout ce qui tient à elle ── */
@@ -381,7 +365,7 @@ export function roches(e, r, m) {
   if (vu(peche.x - 20, peche.y0, peche.x + 20, peche.y1)) filet(peche, l, t);
   if (vu(poupe.x - 20, poupe.y0, poupe.x + 20, poupe.y1)) echelleDeFer(poupe, l, t, 1);
   if (vu(MAT.x0 - 40, MAT.y - 40, MAT.x1 + 40, MAT.y + 20)) mat(l);
-  devantElle(r, t);
+  devantElle(r, t, { lampe: m.lampe });
   if (r.vh > 700) carteDeLaLanterne(r, l);
 }
 export function devant(e, r, m) {
