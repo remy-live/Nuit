@@ -51,7 +51,7 @@ window.J = (k, s, vu) => {
   for (const q of 'lruda') { const v = k.includes(q) ? 1 : 0; if (v && !I[q]) { if (q === 'u') I.up = 1; if (q === 'a') I.ap = 1; } I[q] = v; }
   for (let i = 0; i < Math.round(s * 60); i++) { N.pas(I); vu?.(); }
 };
-window.E = () => { const { P, m, but } = N; return { x: +P.x.toFixed(1), y: +P.y.toFixed(1), mode: P.mode, vy: +P.vy.toFixed(0), im: +P.im.toFixed(2), lampe: P.lampe, feu: m.lampe.feu, l: [m.lampe.x | 0, m.lampe.y | 0], but: but?.nom, mort: P.mort }; };
+window.E = () => { const { P, m, but } = N; return { x: +P.x.toFixed(1), y: +P.y.toFixed(1), mode: P.mode, vy: +P.vy.toFixed(0), im: +P.im.toFixed(2), lampe: P.lampe, feu: m.lampe.feu, l: [m.lampe.x | 0, m.lampe.y | 0], but: but?.nom, sauf: P.sauf.map(Math.round) }; };
 PAL[0] = '#130a26';
 import { DECORS } from './decors/decors.js';
 import { T } from './film/dessin.js';

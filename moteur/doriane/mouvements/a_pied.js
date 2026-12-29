@@ -37,6 +37,7 @@ MOUVEMENTS.libre = D => {
     P.airT = 0.001;
     m.sons.push('saut');
   };
+  D.bondir = bondir;
   const detente = () => SAUT[P.porte ? P.classe : 'rien'];
 
   /* ce que la main levée peut prendre : une échelle, une barre, une corde */
@@ -200,10 +201,10 @@ MOUVEMENTS.libre = D => {
           break;
         }
     if (P.vise) P.tends = P.visee;
-    /* le bord où pend une échelle : si elle marche dans le vide sans avoir sauté, elle la prend */
-    if (I.d || (!P.saute && P.vy < 110)) {
+    /* une échelle à portée de main : « bas » ou « haut » la prend. Sinon, elle tombe. */
+    if (I.d) {
       const e = D.echelleIci(1);
-      if (e && P.y > e.y0 + (I.d ? 8 : 3) && P.y < e.y1 - 8) {
+      if (e && P.y < e.y1 - 8) {
         D.monterEchelle(e);
         return true;
       }
@@ -247,7 +248,8 @@ MOUVEMENTS.libre = D => {
     if (P.im >= 0.3) return false;
     /* tomber de haut : elle est sonnée, ou pire */
     if (v > CHUTE.assomme) {
-      D.assommer(v > CHUTE.tue ? 1 : 0);
+      m.sons.push('corps');
+      v > CHUTE.tue ? D.revenir() : D.assommer();
       return true;
     }
     if (v > 60) {
@@ -542,11 +544,27 @@ MOUVEMENTS.libre = D => {
     else P.esc = null;
   }
 
-  /* le dernier endroit sûr, pour y revenir si elle tombe */
+  /* le dernier endroit sûr, pour y revenir si elle tombe : du roc où elle tient, assez large pour s'y relever, et au milieu, loin des bords */
+  const LARGE = 30;
+  const solJusque = sens => {
+    let y = P.y;
+    for (let u = 5; u <= LARGE; u += 5) {
+      const q = m.sonde(P.x + sens * u, y - 9, P.x + sens * u, y + 7);
+      if (!q || q.b) return u - 5;
+      y = q.y;
+    }
+    return LARGE;
+  };
   function seSouvenir({ s, M }) {
-    if (Math.hypot(P.vx, P.vy) >= 120 || P.im >= 0.4 || s.b || M.mu <= 0.5 || P.t <= P.tsauf) return;
-    P.sauf = [P.x - P.f * 4, P.y];
-    P.tsauf = P.t + 1.5;
+    if (P.t <= P.tsauf) return;
+    P.tsauf = P.t + 0.4;
+    if (Math.hypot(P.vx, P.vy) >= 120 || P.im >= 0.4 || s.b || M.mu <= 0.5 || Math.abs(s.nx) > 0.5) return;
+    const g = solJusque(-1);
+    const d = solJusque(1);
+    if (g + d < LARGE) return;
+    const x = P.x + (d - g) / 2;
+    const q = m.sonde(x, P.y - 16, x, P.y + 14);
+    if (q) P.sauf = [x, q.y];
   }
 
   /* ── les ordres ── */
@@ -631,7 +649,7 @@ MOUVEMENTS.libre = D => {
       if (q.fixe || q.fantome || q.lampe || q.masse <= 1.2 || q === s.b || (q.vy0 || 0) <= 105) continue;
       if (Math.abs(q.x - P.x) >= q.w / 2 + 4 || q.y + q.h / 2 <= P.y - 40 || q.y >= P.y - 24) continue;
       /* elle l'envoie sur le côté : personne ne reste dessous */
-      D.assommer(0, Math.sign(P.x - q.x) || -P.f);
+      D.assommer(Math.sign(P.x - q.x) || -P.f);
       return;
     }
   }

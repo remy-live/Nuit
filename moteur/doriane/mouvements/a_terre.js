@@ -20,8 +20,8 @@ MOUVEMENTS.sonnee = D => {
     return z;
   };
 
-  /* mort : elle se réveille au dernier endroit sûr · pousse : de quel côté le choc l'envoie */
-  D.assommer = P.assommer = (mort, pousse = 0) => {
+  /* pousse : de quel côté le choc l'envoie */
+  D.assommer = P.assommer = (pousse = 0) => {
     P.arme = P.lance = null;
     if (P.porte) D.lacherObjet(P.vx * 0.5, -30);
     if (P.mode === 'sonnee') return;
@@ -33,7 +33,6 @@ MOUVEMENTS.sonnee = D => {
     }
     D.lacherCorde();
     P.geste = null;
-    P.mort = mort;
     /* accroupie pour le moteur : rien ne bute sur un buste qui n'est plus debout */
     D.solide(1, 1);
     D.changer('sonnee', { sol: 0 });
@@ -49,12 +48,9 @@ MOUVEMENTS.sonnee = D => {
         q.sol += dt;
         D.aller(P.vx * 0.86, D.vitesseY());
       }
-      if (P.mt <= (P.mort ? 2.3 : 1.9) || (!q.sol && P.mt < 4)) return;
+      if (P.mt <= 1.9 || (!q.sol && P.mt < 4)) return;
       D.solide(1);
-      if (P.mort) D.poser(...P.sauf);
-      D.changer(P.mort ? 'libre' : 'releve');
-      if (P.mort && !P.lampe) D.prendreLampe();
-      P.mort = 0;
+      D.changer('releve');
     },
     pose(z) {
       const { sol } = P.etat;

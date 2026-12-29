@@ -85,8 +85,10 @@ function Oriane(m, x, y) {
 
   /* ── ce que le joueur veut ── */
   function ecouter(I, dt) {
+    /* elle se réveille : la touche qui l'a fait tomber ne compte plus, tant qu'on ne l'a pas lâchée */
+    P.sourde &&= I.l || I.r || I.u || I.d || I.a;
     /* engourdie : ses bras ne répondent plus */
-    if (P.gourd > 0) I = { l: 0, r: 0, u: 0, d: 0, a: 0, up: 0, ap: 0 };
+    if (P.gourd > 0 || P.sourde) I = { l: 0, r: 0, u: 0, d: 0, a: 0, up: 0, ap: 0 };
     /* « haut » pressé juste avant de toucher terre, ou juste après avoir quitté le bord, compte quand même */
     if (I.up) P.tampon = 0.14;
     else {
@@ -132,15 +134,31 @@ function Oriane(m, x, y) {
     P.tourne = P.sol ? r * 0.7 : r + P.tv * dt;
   }
 
+  /* tombée de trop haut, ou hors du monde : on ne la voit pas s'écraser. Elle se réveille au dernier endroit sûr, et se relève. reveil le dit au lieu, qui fond une image dans l'autre. */
+  D.revenir = P.revenir = () => {
+    P.geste = P.arme = P.lance = null;
+    if (P.porte) D.lacherObjet(0, 0);
+    D.lacherPrise();
+    D.lacherCorde();
+    D.quitter();
+    D.solide(1);
+    Object.assign(P, { vit: 0, elan: 0, vmax: 0, airT: 0, saute: 0, tourne: 0, tv: 0, perdue: 0, sourde: 1, reveil: 1 });
+    D.poser(...P.sauf, 0, 0);
+    D.changer('releve');
+  };
+  /* rien ne la rattrapera plus : ni sol à temps, ni eau dessous. Inutile de la regarder tomber jusqu'en bas. */
+  function tomberSansFin(dt) {
+    const sonnee = P.mode === 'sonnee';
+    P.perdue = (sonnee || P.mode === 'libre') && !P.sol && P.vy > CHUTE.tue ? (P.perdue || 0) + dt : 0;
+    if (P.perdue < (sonnee ? 0.01 : 0.45)) return;
+    const fond = m.sonde(P.x, P.y, P.x, P.y + 900)?.y ?? P.y + 900;
+    for (let y = P.y; y < fond; y += 12) if (m.dedans(P.x, y)) return;
+    D.revenir();
+  }
+
   /* elle ne sort pas du monde, et n'est jamais dans la roche */
   function garder() {
-    if (P.y > m.LH + 40) {
-      D.quitter();
-      P.airT = 0;
-      P.vmax = 0;
-      D.poser(...P.sauf);
-      D.changer('libre');
-    }
+    if (P.y > m.LH + 40) D.revenir();
     if (P.x < 5 || P.x > m.LW - 5) D.poser(cl(P.x, 5, m.LW - 5), P.y, 0, P.vy);
     const e = m.dist(P.x, P.y - 13);
     /* accrochée à quelque chose qui l'entraîne dans la roche : elle lâche */
@@ -151,7 +169,7 @@ function Oriane(m, x, y) {
     }
     if (P.mode !== 'libre' && P.mode !== 'nage') return;
     /* une caisse l'y a poussée : elle en sort par le plus court */
-    if (e < -14) D.poser(...P.sauf);
+    if (e < -14) D.revenir();
     else if (e < -1.5) {
       const [a, b] = m.pente(P.x, P.y - 13);
       D.poser(P.x + a * (2 - e), P.y + b * (2 - e), 0, 0);
@@ -195,6 +213,7 @@ function Oriane(m, x, y) {
     D.separer();
     D.tenirPrise();
     D.tenirBout();
+    tomberSansFin(c.dt);
     garder();
     P.vent = m.ventSur(P.x, P.y);
     P.brise = cl(P.vent[0], -12, 12);

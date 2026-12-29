@@ -182,7 +182,7 @@ function Appuis(D) {
   /* un fil où marcher est tendu au-dessus du vide ; couché sur le rocher, ce n'est qu'une corde par terre */
   const filSous = (dx = 0) =>
     m.pres(P.x + dx, P.y, 8, (c, k) => tendue(c, k) && !(P.bout && P.bout.c === c) && m.dist(c.x[k], c.y[k] + 5) > 2);
-  /* la corde qu'elle vient de lâcher ne la reprend pas tout de suite */
+  /* la corde ou l'échelle qu'elle vient de lâcher ne la reprend pas tout de suite */
   const vientDeLacher = c => c === P.lc && P.t < P.lcT;
   const oublierCorde = (c, s) => {
     P.lc = c;
@@ -190,11 +190,14 @@ function Appuis(D) {
   };
 
   /* ── les échelles : droites, ou couchées au-dessus du vide ── */
-  const echelleIci = haut => {
-    for (const e of m.sc.echelles || [])
-      if (Math.abs(P.x - e.x) < 13 && (haut ? P.y > e.y0 + 3 && P.y < e.y1 + 7 : Math.abs(P.y - e.y0) < 4)) return e;
-    return null;
-  };
+  /* haut : elle la prend dans ses mains, donc il faut un barreau à leur hauteur. Sinon, celle qui part à ses pieds : sous elle, ou au bord tout proche. */
+  const echelleIci = haut =>
+    (m.sc.echelles || []).find(e => {
+      const dx = Math.abs(P.x - e.x);
+      if (vientDeLacher(e)) return false;
+      if (haut) return dx < 13 && P.y > Math.min(e.y0 + AU_BORD - 4, e.y1 - 3) && P.y < e.y1 + 7;
+      return e.face ? dx < 13 && Math.abs(P.y - e.y0) < 4 : dx < 22 && Math.abs(P.y - e.y0) < 11;
+    }) ?? null;
   /* celle que ses mains levées touchent, même si ses pieds sont encore dessous */
   const echelleEnMain = () =>
     (m.sc.echelles || []).find(e => Math.abs(P.x - e.x) < 13 && P.y - 31 > e.y0 && P.y - 31 < e.y1 + 10) ?? null;

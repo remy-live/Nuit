@@ -151,20 +151,20 @@ TABLEAUX.push({
         poly('#e0643f', [X + 40, y + 7, X + 170, y + 23, X + 170, 330, X + 74, 330]);
       }),
     );
-    /* la nuit ; et là où passe la lune, le rond de la vitre avec sa croix. Ce n'est pas un voile : la lumière rend aux choses leur couleur. */
-    const cx = X + entre(36, -4, k),
-      cy = entre(64, 82, k),
+    /* la nuit ; et là où passe la lune, le rond de la vitre avec sa croix. Ce n'est pas un voile : la lumière rend aux choses leur couleur. La croix passe sur son front et ses cheveux : rien ne barre son regard. */
+    const cx = X + entre(46, 34, k),
+      cy = entre(36, 46, k),
       a = doux(t, 0, 3.5),
       { g } = T,
       quart = (u, v) => {
         const o = 5,
-          a0 = Math.asin(o / 84),
-          a1 = Math.PI / 2 - Math.asin(o / 78),
+          a0 = Math.asin(o / 108),
+          a1 = Math.PI / 2 - Math.asin(o / 103),
           p = [];
         for (let e = 0; e <= 16; e++) {
           const an = entre(a0, a1, e / 16),
-            y = v * Math.sin(an) * 84;
-          p.push(cx + u * Math.cos(an) * 80 + y * 0.12, cy + y);
+            y = v * Math.sin(an) * 108;
+          p.push(cx + u * Math.cos(an) * 103 + y * 0.12, cy + y);
         }
         p.push(cx + u * o + v * o * 0.12, cy + v * o);
         return p;

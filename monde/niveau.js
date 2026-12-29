@@ -30,14 +30,14 @@ export function lieu(sc, x, y) {
       if (N.cine) return tourner();
       for (const c of m.cordes) c.charge.fill(0);
       m.poids.length = 0;
-      const J = N.occupe() ? { ...RIEN } : I,
-        morte = P.mort;
+      const J = N.occupe() ? { ...RIEN } : I;
       N.but = P.contexte(J);
       P.pas(J);
       m.pas();
       P.apres();
-      if (morte && !P.mort) N.reveil = 1;
       N.vivre(1 / 60);
+      if (P.reveil) N.reveil = 1;
+      P.reveil = 0;
       I.up = I.ap = 0;
       N.bruits.push(...m.sons.map(b => [b].flat()));
       m.sons.length = 0;

@@ -35,6 +35,8 @@ MOUVEMENTS.hisse = D => {
       q.pose = pose;
       q.x0 = (pose ? -6.2 : -4.2) * e.d;
       q.y0 = pose ? r.vide : SOUS_LE_BORD;
+      /* du bout du pied au bord : le petit pas qui l'y amène */
+      q.ecart = [P.x - (e.x + e.d * 2.5), P.y - e.y];
     }
     D.accrocher();
     D.changer('hisse', q);
@@ -59,7 +61,9 @@ MOUVEMENTS.hisse = D => {
       q.k = z * q.cles.at(-1).t;
       const kx = ease((z - 0.52) / 0.46);
       const ky = ease((z - 0.1) / 0.72);
-      D.poser(X + lp(q.x0, q.d * 2.5, kx), Y + lp(q.y0, 0, ky));
+      const reste = q.ecart ? 1 - ease(q.t / 0.24) : 0;
+      const [ex, ey] = q.ecart || [0, 0];
+      D.poser(X + lp(q.x0, q.d * 2.5, kx) + ex * reste, Y + lp(q.y0, 0, ky) + ey * reste);
       /* son poids arrive peu à peu sur ce qu'elle escalade */
       if (o?.mou) D.peserSur(o, 0.3 + 0.7 * ky, dt);
       else if (o && !o.fixe) o.B.applyForce(V2(0, D.b.masse * GRAV * S), V2(X * S, Y * S), true);

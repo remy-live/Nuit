@@ -30,11 +30,26 @@ MOUVEMENTS.echelle = D => {
     P.etat.x0 = devant(e, s) - r.x;
   };
 
+  /* rien ne la gêne de ce côté : elle peut s'y pencher, et y sauter */
+  const degage = d => m.dist(P.x + d * 16, P.y - 22) > 7;
+  const lacher = () => {
+    D.oublierCorde(P.etat.e, 0.45);
+    D.detacher(0, 0);
+  };
+  /* elle pousse sur le barreau, et part de côté */
+  const sauter = d => {
+    D.oublierCorde(P.etat.e, 0.45);
+    D.quitter();
+    D.changer('libre');
+    D.tourner(d);
+    D.bondir(d * 98, -SAUT.rien * 0.9);
+  };
+
   return {
     ceinture: 1,
     accroche: 1,
     prises: 1,
-    action: () => ({ nom: 'lâcher l’échelle', x: P.x, y: P.y - 30, fais: () => D.detacher(0, 0) }),
+    action: () => ({ nom: 'lâcher l’échelle', x: P.x, y: P.y - 30, fais: lacher }),
     pas({ I, d, dt }) {
       const q = P.etat;
       const { e } = q;
@@ -44,7 +59,10 @@ MOUVEMENTS.echelle = D => {
       const dy = v > 0 ? -44 : v < 0 ? lp(62, 26, k) : 0;
       q.u += (Math.abs(dy) * dt) / (RG * 2);
       /* elle tient bon : sa hauteur est la sienne, son poids ne la fait pas glisser */
-      const Y = (q.y = (q.y ?? P.y) + dy * dt);
+      let Y = (q.y ?? P.y) + dy * dt;
+      /* attrapée tout en haut : elle glisse jusqu'à ce que ses mains tiennent le dernier barreau */
+      if (v <= 0 && Y < e.y0 + AU_BORD) Y = Math.min(e.y0 + AU_BORD, Y + 110 * dt);
+      q.y = Y;
       /* jusqu'où elle peut descendre : le sol, s'il est à portée de ses pieds ; sinon, le bout de ses bras */
       const sol = m.sonde(P.x, e.y1 - 14, P.x, e.y1 + PENDUE + 2);
       const bas = sol ? sol.y : e.y1 + PENDUE;
@@ -68,24 +86,22 @@ MOUVEMENTS.echelle = D => {
         /* le vide : elle attrape une corde qui pend là, ou s'arrête au dernier barreau. Lâcher, c'est redemander à descendre. */
         if (D.prendreCordeVolante()) return;
         if (P.dn) {
-          D.detacher(0, 0);
+          lacher();
           return;
         }
       }
-      if (d && I.up) {
-        D.solide(1);
-        D.changer('libre');
-        D.poser(P.x, P.y, d * 70, -105);
-        P.f = d;
-        P.saute = 1;
-        P.ysol = null;
-        P.air = 0.2;
-        m.sons.push('saut');
+      /* une direction et « haut », dans cet ordre ou presque ensemble : elle saute */
+      q.haut = I.up ? 0 : (q.haut ?? 9) + dt;
+      const veut = d && (I.up || (q.haut < 0.15 && d !== q.d));
+      q.d = d;
+      if (veut && degage(d)) {
+        sauter(d);
         return;
       }
-      /* une direction tenue un moment : elle descend de côté */
+      /* une direction seule : s'il y a un sol de ce côté, elle y descend ; sinon elle se penche vers le vide, prête à sauter */
       q.l = d && !v ? q.l + dt : 0;
-      if (q.l > 0.28) {
+      q.pen = lp(q.pen || 0, q.l && degage(d) ? d : 0, 0.16);
+      if (q.l > 0.28 && degage(d) && m.sonde(P.x + d * 13, P.y - 12, P.x + d * 13, P.y + 9)) {
         D.solide(1);
         D.changer('libre');
         D.poser(P.x + d * 2, P.y, d * 30, 0);
@@ -115,6 +131,16 @@ MOUVEMENTS.echelle = D => {
       const { e, k = 0, bal = 0 } = P.etat;
       const barreau = (e.y1 - 2 - P.y) / EO; // le dernier, vu de ses pieds
       for (const M of [z.m1, z.m2]) M[1] = Math.min(M[1], barreau);
+      /* penchée du côté où elle veut sauter : une main et un pied tiennent, le reste est déjà dehors */
+      const c = (P.etat.pen || 0) * P.f;
+      const o = Math.abs(c);
+      if (o > 0.02) {
+        z.hx += c * 6.5;
+        z.hy += o * 1.5;
+        z.ln += c * 0.34;
+        z.m2 = mele(z.m2, [c * 19, -45], o);
+        z.Q = mele(z.Q, [c * 10, -11, c < 0 ? 0.5 : -0.1], o);
+      }
       if (!k) return;
       const s = ease(k);
       const j = bal * 26 * s;

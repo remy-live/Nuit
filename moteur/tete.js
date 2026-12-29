@@ -132,6 +132,20 @@ const FIGURE = {
   rose: 0,
   rousseur: 0,
 };
+/* ═════════════ SON REGARD ═════════════ Rémy a choisi les grands yeux. haut, bas : la hauteur des deux paupières au-dessus et au-dessous de la ligne des coins, du nez à la tempe ; trait : l'épaisseur du trait ; file : de combien il file vers la tempe ;
+   iris, y : sa taille et sa place ; pupille, eclat : leur part de l'iris ; ombre : celle de la paupière sur l'œil ; pli : à quelle hauteur */
+const REGARD = {
+  haut: [0, 4.6, 7.8, 8, 5.4, 0],
+  bas: [0, 2, 3.4, 3.8, 2.8, 0],
+  trait: [0.1, 0.8, 1.3, 1.6, 1.6, 0.2],
+  file: [1.8, 0.8],
+  iris: 6.2,
+  y: 5.2,
+  pupille: 0.46,
+  eclat: 0.28,
+  ombre: 1.6,
+  pli: 1.8,
+};
 const TETE_DE = F => {
   /* Les couleurs de l'intro : un pan, une couleur, toujours la même. A : le côté clair, B : le côté sombre.
      Le troisième ton est celui de l'ombre portée : sous le menton, sous le bord du chapeau. */
@@ -173,8 +187,12 @@ const TETE_DE = F => {
     vide: pan('#000000'),
     sousMachoire: pan('#a0624f'),
     cil: pan('#110022'),
-    blanc: pan('#ffddbb'),
-    voile: pan('#88bbcc'),
+    blancA: pan('#fff0dc'),
+    blancB: pan('#dcc3b4'),
+    sousPaupiere: pan('#1a2c4e'),
+    eclat: pan('#ffffff'),
+    pliA: pan('#b98468'),
+    pliB: pan('#8a5646'),
     iris: pan('#225588'),
     irisClair: pan('#4488aa'),
     cheveux: ['#110022', '#110022', '#110022'],
@@ -249,14 +267,11 @@ const TETE_DE = F => {
     { mat: DEUX.includes(m) ? m + 'A' : m, T: triangles(D[m], reflet) },
     { mat: DEUX.includes(m) ? m + 'B' : m, T: triangles(D[m]) },
   ]);
-  /* de combien descend chaque point du bord de la paupière quand elle se ferme */
-  const FERME = [1, 2].flatMap(i => {
-    const d = D.P[D.bas[i]][1] - D.P[D.haut[i]][1] + 0.6;
-    return [
-      [D.haut[i], d],
-      [reflet[D.haut[i]], d],
-    ];
-  });
+  /* la peau est toujours tendue sur l'œil, comme une paupière close : l'œil est peint dessus. [un point du bord d'en haut, celui d'en bas où il se pose] */
+  const FERME = [1, 2].flatMap(i => [
+    [D.haut[i], D.bas[i]],
+    [reflet[D.haut[i]], reflet[D.bas[i]]],
+  ]);
 
   /* la lumière de chaque facette, comparée à celle de son pan. Relevée une fois sur la tête droite : quand elle tourne, rien ne change de couleur.
      k : à quel point elle est taillée. Peu : seules les plus tournées se détachent ; beaucoup : toutes. */
@@ -380,7 +395,7 @@ const TETE_DE = F => {
       ),
     ),
   });
-  /* ce que l'intro dessine par-dessus la peau : l'ombre de la lèvre, le trait de la bouche, le pli et le cerne du côté clair */
+  /* ce que l'intro dessine par-dessus la peau : l'ombre de la lèvre, le trait de la bouche */
   const TRAITS = [
     pose(
       'pli',
@@ -408,30 +423,6 @@ const TETE_DE = F => {
         [-9, -35.4],
         [0, -35],
         [10, -35.4],
-      ],
-    ),
-    pose(
-      'marque',
-      [
-        [-28, 10],
-        [-21, 12.7],
-        [-12, 11.5],
-      ],
-      [
-        [-28, 10],
-        [-21, 13.7],
-        [-12, 11.5],
-      ],
-    ),
-    pose(
-      'marque',
-      [
-        [-22, -3.8],
-        [-15, -4.5],
-      ],
-      [
-        [-23, -2.8],
-        [-14, -3.6],
       ],
     ),
   ];
@@ -516,87 +507,139 @@ const TETE_DE = F => {
     const f = k => SOURCIL.map(q => [s * q[0], q[k] + leve * (1.3 - q[0] * 0.04), relief(s * q[0], q[k]) + 1.3]);
     return bande(f(1), f(2));
   };
-  /* le trait de la paupière, sur son bord : il descend avec elle. Et l'ombre qu'elle fait sur l'œil. */
-  const DESSUS = [
-      [-0.5, -0.4],
-      [0, 1.1],
-      [0, 1.4],
-      [2, 0.3],
-    ],
-    DESSOUS = [
-      [-0.5, -0.4],
-      [0, -0.5],
-      [0, -0.7],
-      [-0.5, -0.6],
-    ];
-  const bord = (s, P) => D.haut.map(i => P[s < 0 ? reflet[i] : i]);
-  const cils = (s, P) =>
-    bande(...[DESSOUS, DESSUS].map(E => bord(s, P).map(([x, y, z], i) => [x + s * E[i][0], y + E[i][1], z + 1])));
-  const voile = (s, P) => {
-    const L = bord(s, P).slice(1, 3);
-    return bande(
-      [facon([s * 9.4, 2.2]), ...L.map(([x, y]) => [x, y - 2.6]), facon([s * 27.6, 4.4])].map(p => surOeil(s, p, 0.1)),
-      [facon([s * 9.4, 2.3]), ...L.map(([x, y]) => [x, y]), facon([s * 27.6, 4.5])].map(p => surOeil(s, p, 0.1)),
-    );
-  };
-
-  /* ── l'œil : une boule dans son orbite. L'iris est peint dessus et tourne avec elle. ── */
-  const RO = 12 * (1 + 0.36 * F.yeux),
-    OEIL = [18 + 2.6 * F.ecart, 4, 47 + SAILLIE * 0.92 - RO],
-    IR = (1 + 0.36 * F.yeux) * (1 + 0.28 * F.iris); /* l'iris grandit avec l'œil */
-  const surOeil = (s, [x, y], e) => [
-    x,
-    y,
-    OEIL[2] + Math.sqrt(Math.max(0, RO * RO - (x - s * OEIL[0]) ** 2 - (y - OEIL[1]) ** 2)) + e,
+  /* ── l'œil ── peint sur la peau, comme tout le reste du visage. On dessine d'abord l'ouverture, entre deux courbes qui se touchent aux coins ; ce qui est dedans (le blanc, l'iris, la pupille, l'éclat) y est découpé.
+     Rien ne peut donc dépasser de la paupière, qu'elle soit ouverte, à demi ou fermée. Repère : x du nez vers la tempe, y vers le haut. */
+  const PAS_OEIL = [0, 0.13, 0.32, 0.56, 0.8, 1];
+  const COINS = [
+    [9, 2.2],
+    [28, 4.6],
   ];
-  const boule = (() => {
+  const aire = ([a, b, c]) => ((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])) / 2;
+  /* la peau autour de l'œil, paupière close */
+  const PEAU_OEIL = (() => {
+    const P = P0.map(p => [...p]);
+    for (const [h, b] of FERME) P[h] = P[b];
+    const L = [];
+    for (const { T } of PLANS)
+      for (const t of T) {
+        const q = t.map(i => P[i]);
+        if (q.some(([x, y]) => x > 5 && x < 36 && y > -9 && y < 23) && q.every(([x]) => x > 0))
+          L.push(aire(q) > 0 ? q : [q[0], q[2], q[1]]);
+      }
+    return L;
+  })();
+  /* ce qui reste du polygone A dans le polygone B, convexe */
+  const dedans = (A, B) => {
+    for (let i = 0; i < B.length && A.length; i++) {
+      const [ax, ay] = B[i],
+        [bx, by] = B[(i + 1) % B.length],
+        cote = ([x, y]) => (bx - ax) * (y - ay) - (by - ay) * (x - ax);
+      A = A.flatMap((p, k) => {
+        const q = A[(k + 1) % A.length],
+          u = cote(p),
+          v = cote(q),
+          L = u >= 0 ? [p] : [];
+        if (u >= 0 !== v >= 0) L.push([0, 1].map(n => p[n] + ((q[n] - p[n]) * u) / (u - v)));
+        return L;
+      });
+    }
+    return A;
+  };
+  /* L : des polygones convexes à plat ; ils se posent sur la peau, e au-dessus */
+  const surLaPeau = (mat, s, L, e) => {
     const P = [],
       T = [];
-    for (let i = 0; i <= 8; i++)
-      for (let j = 0; j < 14; j++) {
-        const a = (i / 8) * Math.PI,
-          b = (j / 14) * TAU;
-        P.push([Math.sin(a) * Math.cos(b) * RO, Math.cos(a) * RO, Math.sin(a) * Math.sin(b) * RO]);
-        if (i < 8) {
-          const q = i * 14 + j,
-            r = i * 14 + ((j + 1) % 14);
-          T.push([q, r, r + 14], [q, r + 14, q + 14]);
+    for (const A of L)
+      for (const t of PEAU_OEIL) {
+        const q = dedans(A, t);
+        if (q.length < 3) continue;
+        const [a, b, c] = t,
+          d = aire(t) * 2,
+          n = P.length;
+        for (const [x, y] of q) {
+          const v = ((b[0] - x) * (c[1] - y) - (b[1] - y) * (c[0] - x)) / d,
+            w = ((c[0] - x) * (a[1] - y) - (c[1] - y) * (a[0] - x)) / d;
+          P.push([s * x, y, v * a[2] + w * b[2] + (1 - v - w) * c[2] + e]);
         }
+        for (let i = 1; i < q.length - 1; i++) T.push(s > 0 ? [n, n + i, n + i + 1] : [n, n + i + 1, n + i]);
       }
-    return { P, T };
-  })();
-  /* un disque sur la boule : (h,v) où il est, en unités du portrait ; r son rayon ; n ses côtés ; e son avance */
-  const disque = (h, v, r, n, e, ry = r) => {
-    const sur = (x, y) => [x, y, Math.sqrt(Math.max(0, RO * RO - x * x - y * y)) + e],
-      P = [sur(h, v)],
-      T = [];
-    for (let i = 0; i < n; i++) {
-      const a = (i / n) * TAU + 0.3;
-      P.push(sur(h + Math.cos(a) * r, v + Math.sin(a) * ry));
-      T.push([0, 1 + i, 1 + ((i + 1) % n)]);
-    }
-    return { P, T };
+    return { mat, id: 1, dur: 1, sansOmbre: 1, P, T };
   };
-  const IRIS = [
-    ['iris', disque(0.5, 0.7, 4.9 * IR, 12, 0.22)],
-    ['irisClair', disque(0.5, 0.7 - 1.5 * IR, 3 * IR, 9, 0.34, 2.6 * IR)],
-    ['cil', disque(0.5, 0.9, 2.1 * IR, 8, 0.46)],
-    [
-      'blanc',
-      {
-        P: [
-          [-1.8, 1.8],
-          [-0.3, 1.8],
-          [-0.3, 3.3],
-          [-1.8, 3.3],
-        ].map(([x, y]) => [x, y, Math.sqrt(RO * RO - x * x - y * y) + 0.6]),
-        T: [
-          [0, 1, 2],
-          [0, 2, 3],
-        ],
-      },
-    ],
-  ];
+  /* entre deux courbes, point par point */
+  const ruban = (bas, haut) => bas.slice(1).map((_, i) => [bas[i], bas[i + 1], haut[i + 1], haut[i]]);
+  const rondDe = (x, y, r, n, ry = r) =>
+    Array.from({ length: n }, (_, i) => [x + Math.cos((i / n) * TAU + 0.26) * r, y + Math.sin((i / n) * TAU + 0.26) * ry]);
+  /* E : ouvert de combien ; reg : vers où elle regarde */
+  const oeil = (s, E, reg) => {
+    const R = REGARD,
+      f = 1 + 0.36 * F.yeux,
+      [I, O] = COINS.map(([x, y], i) => [18.5 + (x - 18.5) * f + 2.6 * F.ecart, y + (i ? 2.4 * F.coin : -2.4 * F.coin)]),
+      ligne = k => PAS_OEIL.map((t, i) => [lp(I[0], O[0], t), lp(I[1], O[1], t) + k(i)]),
+      bas = ligne(i => -R.bas[i] * f),
+      haut = ligne(i => lp(-R.bas[i], R.haut[i], E) * f),
+      cote = s < 0 ? 'A' : 'B',
+      S = [];
+    const pose = (mat, L, e) => S.push(surLaPeau(mat, s, L, e));
+    if (E > 0.06) {
+      const ouvert = ruban(bas, haut),
+        decoupe = q => ouvert.map(o => dedans(q, o)).filter(q => q.length > 2),
+        r = R.iris * f * (1 + 0.28 * F.iris),
+        x = 18.6 + 2.6 * F.ecart + s * reg,
+        y = R.y + (f - 1) * 3;
+      pose('blanc' + cote, ouvert, 0.5);
+      pose('iris', decoupe(rondDe(x, y, r, 12)), 0.6);
+      pose('irisClair', decoupe(rondDe(x, y - r * 0.34, r * 0.62, 9, r * 0.5)), 0.7);
+      pose('cil', decoupe(rondDe(x, y, r * R.pupille, 10)), 0.8);
+      /* l'ombre de la paupière sur l'œil */
+
+      pose(
+        'sousPaupiere',
+        ruban(
+          haut.map(([a, b], i) => [a, Math.max(bas[i][1], b - R.ombre * Math.min(1, R.haut[i] / 4))]),
+          haut,
+        ),
+        0.9,
+      );
+      pose('eclat', decoupe(rondDe(x - r * 0.34, y + r * 0.36, r * R.eclat, 4)), 1);
+    }
+    /* le bord d'en bas : à peine un trait */
+    pose(
+      'pli' + cote,
+      ruban(
+        bas.map(([a, b], i) => [a, b - [0, 0.35, 0.6, 0.65, 0.5, 0][i]]),
+        bas,
+      ),
+      0.55,
+    );
+    /* le trait de la paupière : fin du côté du nez, plein au-dessus de l'iris, et il file vers la tempe */
+    const trait = haut.map(([a, b], i) => [
+      a + (i === 5 ? R.file[0] : 0),
+      b + R.trait[i] + (i === 5 ? R.file[1] * lp(-0.7, 1, E) : 0),
+    ]);
+    pose(
+      'cil',
+      ruban(
+        haut.map(([a, b], i) => [a, b - (i && i < 5 ? 0.25 : 0)]),
+        trait,
+      ),
+      1.05,
+    );
+    /* le pli, au-dessus : il s'efface quand elle ferme les yeux */
+    if (E > 0.3) {
+      const pli = haut
+        .slice(1)
+        .map(([a, b], i) => [a + (i === 4 ? 1.6 : 0), b + R.pli + R.trait[i + 1] * 0.6 + (i === 4 ? -0.6 : 0)]);
+      pose(
+        'pli' + cote,
+        ruban(
+          pli,
+          pli.map(([a, b], i) => [a, b + [0.15, 0.6, 0.8, 0.6, 0.1][i]]),
+        ),
+        0.55,
+      );
+    }
+    return S;
+  };
 
   /* les cheveux : coiffures.js */
   /* l'arrière du crâne : à quelle profondeur il va. Plus long, elle aurait la tête d'une autre. */
@@ -793,6 +836,22 @@ const TETE_DE = F => {
     };
   };
 
+  const cadre = S => {
+    const B = [1e3, -1e3, 1e3, -1e3];
+    for (const { mat, P } of S)
+      if (mat !== 'vide')
+        for (const [x, y] of P) {
+          B[0] = Math.min(B[0], x);
+          B[1] = Math.max(B[1], x);
+          B[2] = Math.min(B[2], y);
+          B[3] = Math.max(B[3], y);
+        }
+    const PAS = 20;
+    return B.map((v, i) =>
+      cl(i % 2 ? Math.ceil((v + 3) / PAS) * PAS : Math.floor((v - 3) / PAS) * PAS, ...(i < 2 ? [-140, 140] : [-140, 100])),
+    );
+  };
+
   /* o : les mêmes réglages que PORTRAIT ; coiffure : voir coiffures.js · vent : de gauche à droite · t, etat : le temps, et la mémoire des mèches */
   function tete(g, o) {
     const E = (o.yeux ?? 1) * (1 + 0.22 * F.ouverts),
@@ -846,26 +905,14 @@ const TETE_DE = F => {
     const S = [];
     {
       const P = P0.map(p => [...p]);
-      for (const [i, d] of FERME) P[i][1] += d * (1 - E);
+      for (const [h, b] of FERME) P[h] = P[b];
       const V = TAILLE > 0.04 ? gonfle(P, TAILLE) : { P, plans: PLANS },
         Q = V.P.map(cou);
       for (const { mat, T } of V.plans) S.push({ mat, id: 1, P: Q, T, mats: facettes(mat, T, -TAILLE) });
-      for (const s of [-1, 1])
-        for (const q of [sourcil(s, sc), cils(s, P)]) S.push({ mat: 'cil', id: 1, dur: 1, P: q.P.map(H), T: q.T });
       for (const s of [-1, 1]) {
-        /* de profil, l'œil qu'on voit s'ouvre un peu vers nous : sinon, son iris se perd sur la tranche */
-        const regard = tourne(
-            Math.asin(cl((o.reg || 0) / RO, -0.6, 0.6)) + s * 0.55 * doux(0.75, 1.5, Math.abs(a)),
-            0,
-            [0, 0, 0],
-          ),
-          pose = ([x, y, z]) => H([s * OEIL[0] + x, OEIL[1] + y, OEIL[2] + z]);
-        /* paupière baissée : on ne voit plus la boule, seulement la peau tendue dessus */
-        S.push({ mat: E > 0.12 ? 'blanc' : s < 0 ? 'peauA' : 'peauB', id: 1, P: boule.P.map(pose), T: boule.T });
-        if (E <= 0.12) continue;
-        for (const [mat, d] of IRIS) S.push({ mat, id: 1, P: d.P.map(p => pose(regard(p))), T: d.T });
-        const v = voile(s, P);
-        S.push({ mat: 'voile', id: 1, P: v.P.map(H), T: v.T });
+        const q = sourcil(s, sc);
+        S.push({ mat: 'cil', id: 1, dur: 1, P: q.P.map(H), T: q.T });
+        for (const p of oeil(s, cl(E, 0, 1.3), o.reg || 0)) S.push({ ...p, P: p.P.map(H) });
       }
       /* les cheveux, tels que le vent et ses mouvements les ont laissés */
       S.push(
@@ -908,14 +955,16 @@ const TETE_DE = F => {
         S.push({ ...bord, P: Q, mats: bord.T.map(t => (dessus(t) ? 'ciré' : 'dessous')) });
       }
     }
-    const w = 264,
-      h = 230,
+    /* on ne calcule que la place qu'elle prend, par pas, pour garder la même image d'un instant à l'autre : de près, elle reste nette */
+    const [x0, x1, y0, y1] = cadre(S),
+      w = x1 - x0,
+      h = y1 - y0,
       M = g.getTransform(),
-      e = Math.min(4, Math.hypot(M.a, M.b)),
+      e = Math.min(8, Math.hypot(M.a, M.b), Math.sqrt(1.5e6 / (w * h))),
       teintes = o.teinte ? Object.fromEntries(Object.entries(TONS).map(([k, v]) => [k, v.map(o.teinte)])) : TONS,
       img = Aplat.dessiner(S, {
         R: [1, 0, 0, 0, 1, 0, 0, 0, 1],
-        centre: [0, -15, 0],
+        centre: [(x0 + x1) / 2, (y0 + y1) / 2, 0],
         echelle: e,
         w: w * e,
         h: h * e,
@@ -930,7 +979,7 @@ const TETE_DE = F => {
         chair: 1,
         vide: 'vide',
       });
-    if (img) g.drawImage(img, -w / 2, 15 - h / 2, w, h);
+    if (img) g.drawImage(img, x0, -y1, w, h);
   }
   tete.COIFFURES = COIFFES.LISTE;
   /* le bas du suroît, du côté qu'on voit, quand sa tête est tournée de a : de la nuque au front */

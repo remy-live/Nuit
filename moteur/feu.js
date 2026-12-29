@@ -150,7 +150,7 @@ function Feu(m, sc) {
     const P = m.elle;
     if (P) {
       const [, , k] = souffle(P.x, P.y - 16, 1);
-      if (k > 0.1 && voit(P.x, P.y - 16)) P.assommer(0, Math.sign(P.x - x) || 1);
+      if (k > 0.1 && voit(P.x, P.y - 16)) P.assommer(Math.sign(P.x - x) || 1);
     }
     m.onde(x, 150);
     m.appels.push([x, y - 26, 1500]);

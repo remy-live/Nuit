@@ -88,8 +88,7 @@ export function Tour({ feu = 1 } = {}) {
     /* tombée à la mer : la vague la rend au dernier endroit où elle tenait */
     if (P.y > e.mer + 8 && P.mode === 'libre') {
       m.sons.push('plouf');
-      P.poser(...P.sauf, 0, 0);
-      N.reveil = 1;
+      P.revenir();
     }
     /* tombée un tour plus bas : c'est le même endroit, mais plus tôt sur le chemin */
     const d = cap(P.x);
