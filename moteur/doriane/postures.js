@@ -177,7 +177,8 @@ function Postures(D) {
     z.hy = -29.5;
     z.ln = lp(0.16, 0.02, w);
     z.m1 = [lp(13, 16, w), lp(-26, -45, w)];
-    z.m2 = [lp(-13, -17, w), lp(-32, -52, w) + Math.sin(t * 15) * (u > 0 ? 1.5 : 0)];
+    /* l'autre bras lance le saut : il passe devant et monte, revient le long du corps au sommet, puis s'écarte un peu pour l'équilibre */
+    z.m2 = w < 0.5 ? mele([10, -40], [-3, -27], ease(w * 2)) : mele([-3, -27], [-10, -34], ease(w * 2 - 1));
     z.na = u > 0 ? 0.2 : -0.12;
     z.rot = P.tourne || 0;
     z.oy = -28;
@@ -525,7 +526,8 @@ function Postures(D) {
     const { p, a } = z;
     if (!P.geste) {
       const C = PORTER[P.classe];
-      const bo = z.c4 * 0.7 * a;
+      /* ce qu'elle porte suit son corps : elle se baisse, sa main descend avec elle */
+      const bo = z.c4 * 0.7 * a + z.hy + 27;
       if (P.porte.manche) {
         /* debout : bas le long de la hanche ; ou levé devant elle, quand il éclaire. À quatre pattes, sa main est déjà tendue. */
         const k = (M.manche = lp(M.manche || 0, P.porte.leve || 0, 0.1));
@@ -535,8 +537,8 @@ function Postures(D) {
         z.ln -= 0.17;
         z.hx -= 2.5;
         z.hy += 1.5;
-        z.m1 = [C.u[0], C.u[1] + bo + z.hy + 27];
-        z.m2 = [C.w[0], C.w[1] + bo + z.hy + 27];
+        z.m1 = [C.u[0], C.u[1] + bo];
+        z.m2 = [C.w[0], C.w[1] + bo];
         z.na += 0.1;
       } else if (P.classe === 'moyen') {
         z.ln -= 0.05;

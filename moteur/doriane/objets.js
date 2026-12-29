@@ -331,9 +331,10 @@ function Objets(D) {
       Y = u[1] + (dy / l) * r;
     }
     if (q.manche) {
-      /* un bâton se tient d'une main, par un bout, la pointe devant. Levé (une torche), il se dresse ; pendant un geste, il vise ce qu'elle touche. */
+      /* un bâton se tient d'une main, par un bout, la pointe devant. Levé (une torche), il se dresse ; accroupie, il baisse la pointe ; pendant un geste, il vise ce qu'elle touche. */
       const g = P.geste?.outil && P.geste.cible;
-      const but = g ? Math.atan2(g[1] - u[1], Math.abs(g[0] - u[0]) + 1) : lp(-0.3, -1.12, q.leve || 0);
+      const repos = P.bas ? [0.28, -0.85] : [-0.3, -1.12];
+      const but = g ? Math.atan2(g[1] - u[1], Math.abs(g[0] - u[0]) + 1) : lp(...repos, q.leve || 0);
       P.manche = P.manche == null ? (Math.abs(Math.sin(q.a)) < 0.9 ? 0 : -1.2) : lp(P.manche, but, 0.16);
       A = P.f * ct > 0 ? P.manche : Math.PI - P.manche;
       X = u[0] + Math.cos(A) * Math.abs(ct) * q.w * PRISE;
