@@ -15,6 +15,7 @@ import { Phare } from './phare/niveau.js';
 import { Descente } from './descente/niveau.js';
 import { Son } from './son.js';
 import { Atelier } from './visage/atelier.js';
+import { Zone } from './zone/zone.js';
 
 Film.monter();
 PAL[0] = '#130a26'; // ses cheveux ont la couleur de l'intro, même quand elle est loin
@@ -32,6 +33,7 @@ let scene = 'affiche', // affiche, film, jeu, fin
   marche = false,
   t = AFFICHE,
   N = null, // le lieu où elle est, quand on joue
+  essai = null, // l'étape ou la salle choisie dans la zone d'essais
   lieux = {}, // ceux où elle est déjà passée : elle les retrouve comme elle les a laissés
   carte = false, // on regarde tout, de loin
   h = 0, // l'heure, qui ne s'arrête qu'en pause
@@ -43,6 +45,19 @@ let scene = 'affiche', // affiche, film, jeu, fin
   dort = 0;
 /* le panneau où l'on règle son visage */
 const atelier = Atelier($('#visage'), () => marche || peindre());
+/* la zone d'essais : on y choisit un tableau, et on y est */
+const zone = Zone($('#essais'), {
+  film(i) {
+    essayer(false);
+    film(i ? TABLEAUX[i].debut + TABLEAUX[i - 1].fondu : 0);
+    partir();
+  },
+  jouer(q) {
+    essayer(false);
+    essai = q;
+    jouerA(q.monter());
+  },
+});
 /* la dernière image de la scène d'avant, qui s'efface */
 const voile = { toile: document.createElement('canvas'), a: 0, duree: 1 };
 
@@ -176,20 +191,25 @@ function partir() {
 }
 function film(s = 0) {
   if (scene !== 'film') garderImage();
-  N = null;
+  N = essai = null;
   scene = 'film';
   t = borne(s, 0, Film.duree);
 }
 /* Doriane quitte la vitre, et c'est à toi. dehors : commencer à la porte du phare */
 function entrer(dehors) {
+  const phare = Phare();
+  essai = null;
+  if (dehors !== true) return jouerA(phare, { phare });
+  Object.assign(phare.P, { cire: 1 });
+  Object.assign(phare.e, { grillee: 1, ouverte: 1, vu: 1, boite: 1 });
+  const descente = Descente({ phare });
+  jouerA(descente, { phare, descente });
+}
+/* on joue ici. autour : les autres lieux où elle est déjà passée */
+function jouerA(lieu, autour = lieu.autour || {}) {
   garderImage();
-  lieux = { phare: Phare() };
-  N = lieux.phare;
-  if (dehors === true) {
-    Object.assign(N.P, { cire: 1 });
-    Object.assign(N.e, { grillee: 1, ouverte: 1, vu: 1, boite: 1 });
-    N = lieux.descente = Descente({ phare: N });
-  }
+  N = lieu;
+  lieux = autour;
   carte = false;
   rendu.saut = 1;
   reste = 0;
@@ -227,7 +247,18 @@ function regler(oui) {
   $('#figure').setAttribute('aria-pressed', oui);
   marche || peindre();
 }
+function essayer(oui) {
+  if (oui && atelier.ouvert) regler(false);
+  if (oui && marche) basculer();
+  zone.ouvrir(oui);
+}
+/* recommencer une salle d'essai, comme on l'a trouvée */
+const recommencer = () => essai && jouerA(essai.monter());
 function finir() {
+  if (essai && N.essai) {
+    zone.faite(essai);
+    return essayer(true);
+  }
   garderImage();
   scene = 'fin';
   marche = false;
@@ -252,16 +283,16 @@ const passer = () => {
 
 /* ── la barre ── */
 const heureDe = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`,
-  CHAPITRES = [...TABLEAUX.map(p => p.nom), 'Le phare', 'La descente'];
+  CHAPITRES = TABLEAUX.map((p, i) => `${i + 1}. ${p.nom}`);
 function montrer() {
   const joue = !!N,
     { fond, dessus, part } = Film.a(t),
-    i = joue ? TABLEAUX.length + (N === lieux.descente ? 1 : 0) : dessus && part > 0.5 ? dessus.i : fond.i;
-  Object.assign(page.dataset, { scene, etat: marche ? 'marche' : 'pause' });
+    ici = joue ? N.m.sc.nom : CHAPITRES[dessus && part > 0.5 ? dessus.i : fond.i];
+  Object.assign(page.dataset, { scene, etat: marche ? 'marche' : 'pause', essai: essai ? 'oui' : 'non' });
   piste.style.setProperty('--ou', (joue ? 100 : (t / Film.duree) * 100) + '%');
   piste.setAttribute('aria-valuenow', Math.round(joue ? Film.duree : t));
-  piste.setAttribute('aria-valuetext', CHAPITRES[i]);
-  $('#nom').textContent = `${i + 1}. ${CHAPITRES[i]}`;
+  piste.setAttribute('aria-valuetext', ici);
+  $('#nom').textContent = ici;
   $('#temps').textContent = joue ? '' : `${heureDe(t)} / ${heureDe(Film.duree)}`;
 }
 /* la barre s'en va quand on regarde, ou quand on joue */
@@ -323,6 +354,8 @@ const lacherTout = () => {
 addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   const k = e.key.toLowerCase();
+  if (k === 't' || (k === 'escape' && zone.ouverte)) return e.repeat || essayer(!zone.ouverte);
+  if (zone.ouverte) return;
   if (k === 'v' || (k === 'escape' && atelier.ouvert)) return e.repeat || regler(!atelier.ouvert);
   /* un réglage tenu au clavier garde ses flèches */
   if (e.target.closest?.('#visage') && k !== 'm') return;
@@ -333,6 +366,7 @@ addEventListener('keydown', e => {
   else if (k === '-') approcher(1.2);
   else if (k === '0') entrer(true);
   else if (k === 'f') plein();
+  else if (k === 'r' && essai) recommencer();
   else if (k === 'p' || (k === 'escape' && scene === 'jeu')) e.repeat || basculer();
   else if (/^[1-9]$/.test(k)) {
     const i = k - 1;
@@ -420,6 +454,8 @@ $('#son').addEventListener('click', couper);
 $('#loin').addEventListener('click', () => regarder(!carte));
 $('#figure').addEventListener('click', () => regler(!atelier.ouvert));
 $('#fermer').addEventListener('click', () => regler(false));
+for (const b of document.querySelectorAll('[data-essais]')) b.addEventListener('click', () => essayer(!zone.ouverte));
+$('#refaire').addEventListener('click', recommencer);
 /* le réglage lâché, les flèches reviennent à Doriane */
 $('#visage').addEventListener('pointerup', e => e.target.matches('input[type=range]') && e.target.blur());
 $('#plein').addEventListener('click', plein);
@@ -463,6 +499,8 @@ window.NUIT = {
   passer,
   regarder,
   regler,
+  essayer,
+  zone,
   lieux: () => lieux,
   pas: avancerDUnPas,
   voile,

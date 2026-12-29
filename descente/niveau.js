@@ -7,8 +7,8 @@ import { cadrer, canot as peindreCanot, derriere, devant, fanal, roches, teinte 
 import { BAS, ECUEIL, HAUT, LAGUNE, LARGEUR, MASSIF, PARVIS, PORTE, surLEpave } from '../monde/plan.js';
 import { COQUE, EAU, ECHELLES, FANAUX, MAT, RIVAGE, ROUF, VOILE } from './choses.js';
 
-/* phare : le lieu d'où elle vient, pour le montrer ouvert quand on regarde de loin */
-export function Descente({ phare = null, feu = 1 } = {}) {
+/* phare : le lieu d'où elle vient, pour le montrer ouvert quand on regarde de loin ; ici : où elle est, quand on commence plus bas */
+export function Descente({ phare = null, feu = 1, ici: depart = null } = {}) {
   const canot = { k: 'canot', x: 610, y: 542, w: 22, h: 60, d: 0.5, mat: 'bois', anneaux: [[0, -30]] },
     radeau = { k: 'caisse', x: 480, y: 656, w: 56, h: 13, d: 0.26 },
     poids = { k: 'caisse', x: MAT.b, y: 1514, w: 20, h: 20, d: 0.42, mat: 'bois' },
@@ -75,7 +75,7 @@ export function Descente({ phare = null, feu = 1 } = {}) {
     T.g = avant;
   };
   sc.decor = { derriere: ici(derriere), roches: ici(roches), devant: ici(devant), cadrer: cadrer(e) };
-  const N = lieu(sc, PORTE.x, PARVIS.y),
+  const N = lieu(sc, ...(depart || [PORTE.x, PARVIS.y])),
     { m, P } = N;
   N.e = e;
   sc.decor.teinte = teinte(m);
@@ -109,7 +109,7 @@ export function Descente({ phare = null, feu = 1 } = {}) {
     N.lanterne(feu);
   };
   /* la première fois qu'elle sort, on recule jusqu'à tout voir : d'où elle part, et jusqu'où il faut descendre. Dès qu'elle marche, on revient. */
-  let sortie = 0;
+  let sortie = depart ? 6 : 0;
   N.vivre = dt => {
     if (sortie < 6) {
       sortie += dt;

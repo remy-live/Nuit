@@ -39,9 +39,11 @@
 import { Descente } from './descente/niveau.js';
 import { Tour } from './tour/niveau.js';
 import { PAS, cap, ou } from './tour/plan.js';
+import { ENIGMES } from './zone/enigmes.js';
+import { ETAPES } from './zone/etapes.js';
 window.AUTOUR = { ou, cap, y: d => { const q = PAS.find(p => d >= p[0] && d <= p[1]); return q[2] + ((q[3] - q[2]) * (d - q[0])) / (q[1] - q[0]); } };
 window.COMMENCER = quoi => {
-  const t0 = performance.now(), N = (window.N = { descente: Descente, tour: Tour }[quoi]());
+  const t0 = performance.now(), N = (window.N = /^e\d/.test(quoi) ? ENIGMES[quoi.slice(1)].monter() : /^t\d/.test(quoi) ? ETAPES[quoi.slice(1)].monter() : { descente: Descente, tour: Tour }[quoi]());
   window.I = { l: 0, r: 0, u: 0, d: 0, a: 0, up: 0, ap: 0 };
   return performance.now() - t0;
 };

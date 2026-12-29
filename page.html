@@ -93,6 +93,22 @@
   #visage footer { display: flex; gap: 8px; flex: none }
   #ecrit { flex: 1; min-width: 0; font: inherit; color: inherit; background: #050310; border: 0; padding: 0 10px; -webkit-user-select: text; user-select: text }
   #copier { background: var(--bronze); color: var(--nuit); padding: 0 14px; min-height: 40px }
+  /* la zone d'essais : tout ce qu'on peut aller voir, en images */
+  #essais { position: fixed; inset: 0; z-index: 5; background: #0b0720; overflow-y: auto; overscroll-behavior: contain; padding: 0 max(20px, env(safe-area-inset-right)) calc(28px + env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left)); scrollbar-color: #5a4a86 transparent }
+  #essais[hidden] { display: none }
+  #essais header { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; margin: 0 -20px; padding: max(8px, env(safe-area-inset-top)) 20px 8px; background: #0b0720; font-size: 18px }
+  #essais header button { width: 44px; height: 44px; display: grid; place-items: center }
+  #essais header svg { width: 20px; height: 20px }
+  #essais h2 { margin: 26px 0 10px; font-size: 15px; font-weight: 500; color: var(--bronze) }
+  #essais .cartes { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(220px, 44vw), 1fr)); gap: 14px }
+  #essais .cartes button { display: block; text-align: left; background: #1b1036; padding-bottom: 9px }
+  #essais .cartes button:hover, #essais .cartes button[aria-pressed=true] { background: #37245f }
+  #essais .cartes button[aria-pressed=true] { box-shadow: 0 0 0 3px var(--bronze) }
+  #essais .cartes canvas { display: block; width: 100%; height: auto; background: #120a28 }
+  #essais .cartes span, #essais .cartes small { display: block; margin: 7px 10px 0 }
+  #essais .cartes small { margin-top: 2px; font-size: 13px; opacity: .75 }
+  #essais .cartes .faite span::after { content: ' ✓'; color: var(--bronze) }
+  html:not([data-essai=oui]) #refaire { display: none }
   @media (prefers-reduced-motion: reduce) { #barre { transition: none } }
 </style>
 </head>
@@ -100,8 +116,8 @@
 <canvas id="toile" aria-label="La nuit sans mer"></canvas>
 <div id="affiche" class="carte">
   <button id="commencer" class="hublot" aria-label="Commencer"><svg viewBox="0 0 24 24"><path d="M5 2.500 21 12 5 21.500z"/></svg></button>
-  <div class="rangee"><button class="mot" data-va="phare">Le phare</button><button class="mot" data-va="descente">La descente</button></div>
-  <p class="touches">Flèches : marcher, grimper · Espace : agir · C : tout voir</p>
+  <div class="rangee"><button class="mot" data-va="phare">Le phare</button><button class="mot" data-va="descente">La descente</button><button class="mot" data-essais>Essais</button></div>
+  <p class="touches">Flèches : marcher, grimper · Espace : agir · C : tout voir · T : essais</p>
 </div>
 <div id="fin" class="carte"><div class="rangee"><button class="mot" data-va="descente">Rejouer la descente</button><button class="mot" data-va="phare">Le phare</button><button class="mot" data-va="film">Le film</button></div></div>
 <div id="pad">
@@ -120,12 +136,18 @@
   <div id="regler"></div>
   <footer><input id="ecrit" readonly aria-label="Les réglages, à recopier"><button id="copier">Copier</button></footer>
 </section>
+<section id="essais" aria-label="Essais" hidden>
+  <header>Essais<button data-essais aria-label="Fermer" title="Fermer (T)"><svg viewBox="0 0 24 24"><path d="M4 6.200 6.200 4 12 9.800 17.800 4 20 6.200 14.200 12 20 17.800 17.800 20 12 14.200 6.200 20 4 17.800 9.800 12z"/></svg></button></header>
+  <div class="liste"></div>
+</section>
 <div id="barre">
   <div id="piste" role="slider" tabindex="0" aria-label="Avancement du film" aria-valuemin="0" aria-valuemax="1" aria-valuenow="0"></div>
   <div class="rang">
     <button id="jouer" class="deux" aria-label="Lecture ou pause" title="Lecture ou pause (P)"><svg viewBox="0 0 24 24"><path d="M6 3.500 20 12 6 20.500z"/></svg><svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button>
     <button id="passer" data-va="phare" aria-label="Passer le film" title="Passer le film (Entrée)"><svg viewBox="0 0 24 24"><path d="M4 4 16 12 4 20zM17 4h3v16h-3z"/></svg></button>
     <span id="nom"></span><span id="temps"></span>
+    <button id="refaire" aria-label="Recommencer cet essai" title="Recommencer cet essai (R)"><svg viewBox="0 0 24 24"><path d="M12 4V0.500L5.500 6 12 11.500V7.500a5.500 5.500 0 1 1-5.500 5.500H3A9 9 0 1 0 12 4z"/></svg></button>
+    <button data-essais aria-label="Essais" title="Essais : mers, étapes, énigmes (T)"><svg viewBox="0 0 24 24"><path d="M3 4h8v7H3zM13 4h8v7h-8zM3 13h8v7H3zM13 13h8v7h-8z"/></svg></button>
     <button id="figure" aria-pressed="false" aria-label="Régler son visage" title="Régler son visage (V)"><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 2c5 0 8 3.500 8 8.500 0 6-3.500 11.500-8 11.500S4 16.500 4 10.500C4 5.500 7 2 12 2zM7.500 10.500v2h3v-2zm6 0v2h3v-2zM9 16.500l3 1.500 3-1.500v1.600l-3 1.500-3-1.500z"/></svg></button>
     <button id="loin" aria-pressed="false" aria-label="Tout voir, de loin" title="Tout voir, de loin (C)"><svg viewBox="0 0 24 24"><path d="M2 21 9 9l4 6 2.500-4L22 21zM8.200 7.500h1.600V3H8.200z"/></svg></button>
     <button id="son" class="deux" aria-pressed="false" aria-label="Couper le son" title="Couper le son (M)"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l6 5V4L7 9zM15.500 8a5.500 5.500 0 0 1 0 8l1.200 1.300a7.300 7.300 0 0 0 0-10.600zM18.300 5l-1.200 1.300a8 8 0 0 1 0 11.400l1.200 1.300a9.800 9.800 0 0 0 0-14z"/></svg><svg viewBox="0 0 24 24"><path d="M3 9v6h4l6 5V4L7 9zM16 8.500 17.300 7.200 19.500 9.500 21.700 7.200 23 8.500 20.800 10.800 23 13.100 21.700 14.400 19.500 12.100 17.300 14.400 16 13.100 18.200 10.800z"/></svg></button>

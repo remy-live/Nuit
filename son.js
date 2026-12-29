@@ -201,7 +201,22 @@ const niveauxDeLaDescente = N => {
     nappe: 0.95,
   };
 };
-const PARTITIONS = { 'Le phare': [DANS_LE_PHARE, niveauxDuPhare], 'La descente': [EN_DESCENDANT, niveauxDeLaDescente] };
+/* autour du phare : le vent mène, la mer monte derrière */
+const EN_TOURNANT = [
+  [N => N.fini || N.e.fin, [38, 50, 57, 62, 66, 69]],
+  [N => N.P.y < -280, [43, 50, 58, 62, 67]],
+  [N => N.P.y < -100, [41, 48, 56, 60, 65]],
+  [() => true, [38, 45, 53, 57, 62]],
+];
+const niveauxDeLaTour = ({ e }) => ({ mer: 0.4, creux: 0.2, vent: 0.16 + 0.42 * e.vent, lampe: 0, feu: 0, nappe: 0.9 });
+/* ailleurs : presque rien, pour entendre ce qu'on fait */
+const PARTOUT = [[() => true, [38, 50, 57, 62]]];
+const niveauxPartout = () => ({ mer: 0, creux: 0.14, vent: 0.12, lampe: 0, feu: 0, nappe: 0.7 });
+const PARTITIONS = {
+  'Le phare': [DANS_LE_PHARE, niveauxDuPhare],
+  'La descente': [EN_DESCENDANT, niveauxDeLaDescente],
+  'Autour du phare': [EN_TOURNANT, niveauxDeLaTour],
+};
 
 export const Son = (() => {
   let ac = null,
@@ -479,7 +494,7 @@ export const Son = (() => {
   function jeu(N, h, marche) {
     if (!ac) return;
     dernier = -1;
-    const [moments, niveaux] = PARTITIONS[N.m.sc.nom];
+    const [moments, niveaux] = PARTITIONS[N.m.sc.nom] || [PARTOUT, niveauxPartout];
     regler(niveaux(N), h, marche);
     if (marche) {
       const L = moments.find(q => q[0](N))[1];

@@ -106,7 +106,13 @@ export function Tour({ feu = 1 } = {}) {
       if (e.fin > 8) N.fini = 1;
     } else if (d > 1118 && P.sol && P.y < GALERIE + 4 && P.mode === 'libre') e.fin = dt;
   };
-  N.arrive = () => {};
+  /* commencer plus haut : la mer est déjà derrière elle */
+  N.poserA = (x, y) => {
+    P.poser(x, y - 0.3, 0, 0);
+    P.sauf = [x, y];
+    haut = y;
+    e.mer = Math.max(-250, Math.min(ANCIENNE, y + 150));
+  };
   N.poser();
   return N;
 }

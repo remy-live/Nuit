@@ -108,14 +108,14 @@ const PROPOSITIONS = [
   ['Décidée', { machoire: 0.4, menton: 0.25, mentonAvance: 0.5, yeux: 0.1, sourcilHaut: -0.3, sourcilEpais: 0.7, levres: 0.15 }],
 ];
 const ORIGINE = { ...FIGURE },
-  CLE = 'nuit.visage',
+  CLE = 'nuit.visage.2',
   VUES = [0.1, 0.62, null]; // de face, de trois quarts, et comme dans le jeu
 const complet = r => ({ ...ORIGINE, ...r }),
   chiffre = v => String(Math.round(v * 100) / 100);
 
 const garder = () => {
   try {
-    localStorage.setItem(CLE, JSON.stringify(FIGURE));
+    localStorage.setItem(CLE, JSON.stringify(Object.fromEntries(Object.entries(FIGURE).filter(([k, v]) => v !== ORIGINE[k]))));
   } catch {
     /* la page n'a pas le droit de garder : tant pis, on recopiera les réglages */
   }
