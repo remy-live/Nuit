@@ -35,9 +35,29 @@ const salle = q => ({
         m.sons.push('feu');
       },
     });
+    /* des torches éteintes, qu'elle peut allumer en chemin */
+    for (const [x, y] of q.eteintes || []) {
+      const t = { x, y, feu: 0 };
+      m.torches.unshift(t);
+      m.usages.push({
+        nom: 'allumer la torche',
+        x,
+        y,
+        r: 20,
+        duree: 1,
+        geste: 'leve',
+        quand: () => !t.feu && P.lampe && m.lampe.feu > 0,
+        fais() {
+          t.feu = 1;
+          m.sons.push('feu');
+        },
+      });
+    }
+    m.ennemis = (q.ennemis || []).map(o => ({ ondee: Ondee, meduses: Meduses })[o.k](m, P, o));
     q.regler?.(N);
     N.essai = 1;
     N.vivre = dt => {
+      for (const q of m.ennemis || []) q.pas();
       if (e.fin && (e.fin += dt) > 2.4) N.fini = 1;
     };
     N.poser();
@@ -116,5 +136,201 @@ export const ENIGMES = [
     objets: [{ k: 'caisse', x: 92, y: 88, w: 24, h: 24 }],
     bascules: [[206, 136, 132]],
     poteaux: [[206, 160, 206, 137]],
+  }),
+];
+
+/* ═════════════ LE FEU ET LA PLUIE ═════════════ ce qui brûle, ce qui saute, et ce qui l'en empêche */
+export const FEU = [
+  salle({
+    nom: 'Les deux cordes',
+    mot: 'La blonde porte, la rouge court. Le levier fait pleuvoir.',
+    L: 560,
+    depart: [40, 150],
+    but: [520, 121],
+    feux: [[16, 121]],
+    rocs: [
+      [-60, 150, 128, 150, 129, 186, 186, 186, 187, 150, 620, 150, 620, 320, -60, 320],
+      [96, 4, 222, 4, 222, 14, 96, 14],
+      [402, -160, 620, -160, 620, 84, 402, 84],
+      [262, 84, 330, 84, 330, 92, 262, 92],
+    ],
+    leviers: [{ x: 76, y: 150, agit: [['pluie', 0.8]] }],
+    objets: [
+      { k: 'caisse', x: 160, y: 92, w: 40, h: 34, anneaux: [[0, -17]] },
+      { k: 'dynamite', x: 388, y: 144, w: 17, h: 11, petit: 1, d: 0.9, anneaux: [[-8, -4]] },
+    ],
+    poulies: [[153, 24, 7]],
+    cordes: [
+      {
+        pts: [
+          [104, 140],
+          [146, 24],
+          [153, 17],
+          [160, 24],
+          [160, 75],
+        ],
+        de: [104, 140],
+        a: { o: 0, u: 0, v: -17 },
+        seche: 1,
+      },
+      {
+        pts: [
+          [232, 148.5],
+          [368, 148.5],
+          [380, 140],
+        ],
+        a: { o: 1, u: -8, v: -4 },
+        meche: 1,
+      },
+    ],
+    murs: [{ x0: 402, y0: 84, x1: 426, y1: 150, rangs: 4, cols: 2, scelle: 1, joint: 200 }],
+  }),
+  salle({
+    nom: 'Sous l’averse',
+    mot: 'Il pleut, et il pleuvra toujours. Il manque un bout de toit.',
+    L: 500,
+    pluie: 0.5,
+    depart: [40, 150],
+    but: [470, 121],
+    feux: [[16, 121]],
+    rocs: [
+      /* l'eau s'en va par deux fentes */
+      [-60, 150, 146, 150, 146, 340, -60, 340],
+      [152, 150, 258, 150, 258, 340, 152, 340],
+      [278, 150, 560, 150, 560, 340, 278, 340],
+      [128, 92, 254, 92, 254, 100, 128, 100],
+      [281, 92, 402, 92, 402, 100, 281, 100],
+      [402, -160, 560, -160, 560, 100, 402, 100],
+      [-60, 88, 60, 88, 60, 96, -60, 96],
+    ],
+    echelles: [{ x: 121, y0: 92, y1: 150, s: 1 }],
+    objets: [
+      { k: 'caisse', x: 200, y: 82, w: 74, h: 19, d: 0.3 },
+      { k: 'dynamite', x: 344, y: 144, w: 17, h: 11, petit: 1, d: 0.9, souffle: 104, anneaux: [[-8, -4]] },
+      { k: 'planche', x: 268, y: 152.5, w: 36, h: 4, mat: 'bois', fixe: 1 },
+    ],
+    cordes: [
+      {
+        pts: [
+          [172, 148.5],
+          [324, 148.5],
+          [336, 140],
+        ],
+        a: { o: 1, u: -8, v: -4 },
+        meche: 1,
+      },
+    ],
+    murs: [
+      { x0: 402, y0: 100, x1: 424, y1: 150, rangs: 3, cols: 2, scelle: 1, joint: 200 },
+      { x0: 283, y0: 100, x1: 307, y1: 142, rangs: 2, cols: 2, scelle: 1, joint: 900 },
+    ],
+  }),
+];
+
+/* ═════════════ L'EAU, LA LUMIÈRE, LES LEVIERS ═════════════ la lanterne ne fait pas que voir : l'eau la suit */
+export const ATTIRANCE = [
+  salle({
+    nom: 'Par-dessus le mur',
+    mot: 'Un crochet, juste au-dessus. L’eau monte vers la lumière.',
+    L: 420,
+    depart: [40, 110],
+    but: [360, 47],
+    feux: [[14, 81]],
+    rocs: [
+      [
+        -60, 110, 106, 110, 106, 118, 40, 118, 40, 196, 150, 196, 150, 118, 166, 118, 166, 160, 248, 160, 248, 76, 480, 76, 480,
+        320, -60, 320,
+      ],
+      [110, -160, 156, -160, 156, 46, 110, 46],
+    ],
+    crocs: [[118, 71]],
+    eaux: [[40, 126, 150, 196, 1]],
+    objets: [{ k: 'caisse', x: 207, y: 153, w: 68, h: 12, d: 0.26 }],
+  }),
+  salle({
+    nom: 'L’ascenseur',
+    mot: 'Ouvre la vanne. Puis monte sur la caisse, et garde la lanterne.',
+    depart: [30, 110],
+    but: [338, 63],
+    feux: [[14, 81]],
+    rocs: [
+      [-60, 110, 60, 110, 60, 206, 262, 206, 262, 92, 460, 92, 460, 320, -60, 320],
+      [60, 110, 200, 110, 200, 116, 60, 116],
+      [200, 110, 214, 110, 214, 184, 200, 184],
+      [186, -160, 230, -160, 230, 76, 186, 76],
+    ],
+    vantaux: [{ x: 207, y0: 184, y1: 206 }],
+    leviers: [{ x: 120, y: 110, agit: [['vantaux', 0]], cable: [120, 113, 207, 113, 207, 160] }],
+    echelles: [{ x: 221, y0: 142, y1: 204, s: -1 }],
+    eaux: [
+      [60, 142, 200, 206, 1],
+      [214, 196, 262, 206, 1],
+    ],
+    objets: [{ k: 'caisse', x: 244, y: 188, w: 30, h: 12, d: 0.26 }],
+  }),
+  salle({
+    nom: 'La roue et la porte',
+    mot: 'La porte ne tient que tant que la roue tourne.',
+    L: 460,
+    depart: [30, 150],
+    but: [430, 121],
+    feux: [[14, 121]],
+    rocs: [
+      [-60, 150, 212, 150, 212, 236, 258, 236, 258, 150, 520, 150, 520, 320, -60, 320],
+      [98, 52, 106, 52, 106, 88, 196, 88, 196, 96, 98, 96],
+      [352, -160, 364, -160, 364, 100, 352, 100],
+    ],
+    eaux: [[106, 58, 191, 88, 1]],
+    vantaux: [
+      { x: 194, y0: 52, y1: 88 },
+      { x: 358, y0: 100, y1: 150 },
+    ],
+    roues: [{ x: 232, y: 132, r: 21, n: 10, porte: 1 }],
+    leviers: [{ x: 66, y: 150, agit: [['vantaux', 0]], cable: [66, 147, 92, 147, 92, 46, 194, 46] }],
+  }),
+];
+
+/* ═════════════ LES ENNEMIS D'EAU ═════════════ on ne les tue pas : on leur donne une autre lumière, ou on rend l'eau à l'eau */
+export const ENNEMIS = [
+  salle({
+    nom: 'L’ondée',
+    mot: 'Elle suit la flamme pour l’éteindre. Rends-la à l’eau.',
+    L: 520,
+    depart: [40, 150],
+    but: [480, 121],
+    feux: [[14, 121]],
+    rocs: [
+      [-60, 150, 296, 150, 297, 206, 340, 206, 341, 150, 580, 150, 580, 320, -60, 320],
+      [150, 108, 226, 108, 226, 114, 150, 114],
+    ],
+    eaux: [[297, 166, 341, 206, 1]],
+    objets: [{ k: 'caisse', x: 116, y: 139, w: 24, h: 22 }],
+    ennemis: [{ k: 'ondee', x: 236, y: 150, w: 28 }],
+  }),
+  salle({
+    nom: 'Les méduses',
+    mot: 'Elles tournent autour de ce qui brille. Donne-leur une autre lumière.',
+    L: 460,
+    depart: [40, 150],
+    but: [420, 121],
+    feux: [[14, 121]],
+    eteintes: [[188, 60]],
+    rocs: [
+      [-60, 150, 520, 150, 520, 320, -60, 320],
+      [140, 91, 204, 91, 204, 98, 140, 98],
+    ],
+    echelles: [{ x: 133, y0: 91, y1: 150, s: 1 }],
+    ennemis: [
+      {
+        k: 'meduses',
+        L: [
+          [240, 116],
+          [260, 100],
+          [278, 124],
+          [300, 106],
+          [318, 126],
+        ],
+      },
+    ],
   }),
 ];

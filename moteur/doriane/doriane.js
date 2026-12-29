@@ -44,6 +44,7 @@ function Oriane(m, x, y) {
     tsauf: 0,
   };
   const D = { m, P, x0: x };
+  m.elle = P;
   CorpsPhysique(D);
   ContactEau(D);
   Appuis(D);

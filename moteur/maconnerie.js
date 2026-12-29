@@ -3,7 +3,7 @@
    Chaque bloc reçoit une force : la poussée de l'eau, ce qui le heurte, ce qui pèse dessus. Son joint en supporte tant, selon ce qu'il touche encore.
    En dessous, rien ne bouge. Quand on approche de sa limite, il s'use : il se fend, il suinte, et plus il est usé, moins il porte. Un vrai choc l'arrache d'un coup.
    Ses voisins ont alors un appui de moins ; et ce qui ne tient plus à rien tombe. Une digue qui cède d'un coup, c'est cela, et rien d'autre.
-   sc.murs : { x0, y0, x1, y1, rangs, cols, mat, joint } — joint en newtons par mètre de contact. */
+   sc.murs : { x0, y0, x1, y1, rangs, cols, mat, joint, scelle } — joint en newtons par mètre de contact ; scelle : les mains n'y peuvent rien, il faut plus fort. */
 const JOINT = { pierre: 80, bois: 75 },
   AMORTI = 0.06, // un choc se répartit sur ce temps
   FATIGUE = 0.55, // la part de sa limite à partir de laquelle un joint s'use

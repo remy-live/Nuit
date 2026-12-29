@@ -428,6 +428,13 @@ export const Son = (() => {
       claquer(mat === 'pierre' ? 500 : 900, 0.09, 0.25 * f);
     },
     casse: casser,
+    /* une charge qui saute : un coup sourd, l'air qui roule, puis des pierres */
+    boum() {
+      glisser('sine', 120, 26, 1.5, 0.95, 0.9);
+      claquer(420, 1.3, 0.7, 'lowpass', 0.4);
+      claquer(1700, 0.3, 0.3);
+      claquer(240, 2.2, 0.35, 'lowpass', 0.3);
+    },
     feu: () => claquer(1800, 0.4, 0.16),
     plouf() {
       claquer(900, 0.5, 0.22, 'lowpass', 0.5);

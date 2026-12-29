@@ -4,7 +4,7 @@ import { T } from '../film/dessin.js';
 import { Film, TABLEAUX } from '../film/film.js';
 import { MER, MERS } from '../film/mers.js';
 import { DECORS } from '../decors/decors.js';
-import { ENIGMES } from './enigmes.js';
+import { ATTIRANCE, ENIGMES, ENNEMIS, FEU } from './enigmes.js';
 import { ETAPES } from './etapes.js';
 
 const W = 340,
@@ -91,6 +91,9 @@ export function Zone(racine, aller) {
     rayon('Des décors, pour s’y promener', lieux(DECORS));
     rayon('Le jeu, étape par étape', lieux(ETAPES));
     rayon('Des énigmes', lieux(ENIGMES));
+    rayon('L’eau suit la lumière, et les leviers', lieux(ATTIRANCE));
+    rayon('Le feu et la pluie', lieux(FEU));
+    rayon('Les ennemis d’eau', lieux(ENNEMIS));
   }
   /* une étape ou une salle, telle qu'on la trouve en entrant */
   function photographier(q, c) {

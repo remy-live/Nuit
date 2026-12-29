@@ -239,6 +239,7 @@ function Monde(sc) {
   /* ce qui casse, ce qui souffle, ce qui tourne */
   Maconnerie(m, sc);
   Vent(m, sc);
+  Feu(m, sc);
   Rouages(m, sc);
   function forces(dt) {
     for (const p of m.poids) p.b.B.applyForce(V2(0, p.q * GRAV * S), V2(p.x * S, p.y * S), true);
@@ -343,6 +344,14 @@ function Monde(sc) {
     }
     c.l = (L / N) * (o.mou || 1);
     c.l0 = c.l;
+    if (o.seche || o.meche)
+      Object.assign(c, {
+        seche: o.seche,
+        meche: o.meche,
+        brule: c.x.map(() => 0),
+        eau: c.x.map(() => 0),
+        toit: c.x.map(() => 1),
+      });
     const fixer = (k, a) => {
       if (a) c.att[k] = a;
     };
@@ -809,6 +818,7 @@ function Monde(sc) {
       vy: c.vy.splice(k),
       att: c.att.splice(k),
       charge: c.charge.splice(k),
+      ...(c.brule && { brule: c.brule.splice(k), eau: c.eau.splice(k), toit: c.toit.splice(k) }),
       id: Math.random(),
       l0: c.l,
       casse: 0,
@@ -828,9 +838,10 @@ function Monde(sc) {
     c.vy.push(0);
     c.att.push(null);
     c.charge.push(0);
+    if (c.brule) for (const q of ['brule', 'eau', 'toit']) c[q].push(d[q][0]);
     if (d.x.length > 1) m.cordes.push(d);
     for (const q of [c, d]) for (const a of q.att) if (a?.b) a.b.B.setAwake(true);
-    m.sons.push('coupe');
+    m.sons.push(c.brule?.some(b => b > 0) ? 'casse' : 'coupe');
     m.eclats.push({ x: d.x[0], y: d.y[0], t: 0 });
     return d;
   };
@@ -930,6 +941,7 @@ function Monde(sc) {
         : []),
       ...m.torches.filter(t => t.feu).map(t => ({ x: t.x, y: t.y, R: 46, F: 700, r0: 7, torche: 1 })),
       ...m.fanaux.filter(t => t.feu),
+      ...m.flammes.filter(f => f.tete).map(f => ({ x: f.x, y: f.y, R: 30, F: 300, r0: 5, torche: 1 })),
       ...m.taches,
     ];
     nouer();
@@ -948,6 +960,7 @@ function Monde(sc) {
     }
     eau.apres(dt);
     m.maconner(dt);
+    m.flamber(dt);
     m.aplomb = null;
     for (const c of [...m.cordes]) if (c.casse) m.coupe(c, c.casse);
     for (const c of m.cordes) sommeil(c);
@@ -1018,7 +1031,7 @@ function Monde(sc) {
       if (b.y > LH + 60 || b.x < -60 || b.x > LW + 60) m.pose(b, ...(b.lampe ? [sc.lampe[0], 20] : [b.x0 ?? b.x, b.y0 ?? 30]));
     }
     for (const e of m.eclats) e.t += dt;
-    m.eclats = m.eclats.filter(e => e.t < (e.vapeur ? 1.6 : 0.6));
+    m.eclats = m.eclats.filter(e => e.t < (e.duree || (e.vapeur ? 1.6 : 0.6)));
   };
   function briser(b) {
     const [vx, vy] = [b.vx0 || 0, b.vy0 || 0],

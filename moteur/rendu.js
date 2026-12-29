@@ -535,6 +535,8 @@ function Rendu(cv) {
     f('lampe', l, l.lum, { sauf: l.sur });
     for (const q of m.fanaux) f('lampe', q, q.lum);
     for (const t of m.torches) if (t.feu) f('torche', t, 1);
+    for (const q of m.flammes) if (q.tete) f('torche', q, 0.75);
+    for (const e of m.eclats) if (e.boum && e.t < 0.5) f('lampe', e, 1 - e.t * 2);
     for (const t of m.posees) f(t.lune ? 'lune' : 'reflet', t, Math.min(1, t.w));
   };
   /* de 0 à 1 : ce qui arrive de clarté en ce point, de la lumière la plus forte */
@@ -1184,7 +1186,8 @@ function Rendu(cv) {
         }
         return;
       }
-      if (b.k === 'moellon') moellon(b);
+      if (b.k === 'dynamite') dynamite(b);
+      else if (b.k === 'moellon') moellon(b);
       else if (b.k === 'planche') {
         poly(T0.bois2, [-w, -h, w, -h, w - 0.6, h, -w + 0.5, h]);
         poly(T0.bois4, [-w, -h, w, -h, w, -h + 1.1, -w, -h + 1.1]);
@@ -1397,6 +1400,108 @@ function Rendu(cv) {
     poly(T0.f2, [x - 2.5, y + 2, x - 3.2, y - 3, x + w * 0.6, y - 11, x + 3.2, y - 3, x + 2.8, y + 2]);
     poly(T0.f1, [x - 1.3, y + 2, x - 1.5, y - 1, x + w * 0.3, y - 6, x + 1.6, y - 1, x + 1.5, y + 2]);
   }
+  /* ce qui brûle : la corde fait une flamme qui lèche vers le haut ; la mèche, une étincelle */
+  function flambee({ x, y, k, meche, tete }) {
+    if (!VU(x, 20)) return;
+    if (meche) {
+      if (!tete) return;
+      for (let i = 0; i < 7; i++) {
+        const a = i * 0.9 + Math.floor(m.t * 30) * 1.7,
+          l = 2.5 + 5 * HZ(i, Math.floor(m.t * 30));
+        limb(i % 3 ? '#ffd27a' : '#fff6d8', x, y, 0.5, x + Math.cos(a) * l, y + Math.sin(a) * l * 0.9 - 1, 0.1);
+      }
+      disc('#fff6d8', x, y, 1.6, 1.6, 6);
+      return;
+    }
+    const s = Math.sin(Math.min(1, k) * Math.PI) ** 0.6,
+      w = Math.sin(m.t * 11 + x) * 1.2,
+      h = (8 + 2.4 * Math.sin(m.t * 17 + y)) * s;
+    poly(T0.f3, [
+      x - 2.8 * s,
+      y + 1,
+      x - 2.2 * s + w * 0.4,
+      y - h * 0.45,
+      x + w,
+      y - h,
+      x + 2 * s + w * 0.3,
+      y - h * 0.4,
+      x + 2.6 * s,
+      y + 1,
+    ]);
+    poly(T0.f2, [
+      x - 1.7 * s,
+      y + 1,
+      x - 1.2 * s,
+      y - h * 0.3,
+      x + w * 0.6,
+      y - h * 0.66,
+      x + 1.4 * s,
+      y - h * 0.25,
+      x + 1.7 * s,
+      y + 1,
+    ]);
+    poly(T0.f1, [x - 0.8 * s, y + 0.8, x + w * 0.3, y - h * 0.34, x + 0.8 * s, y + 0.8]);
+  }
+  /* trois bâtons rouges, deux liens, et le bout de mèche qui dépasse */
+  function dynamite(b) {
+    const w = b.w / 2,
+      h = b.h / 2,
+      z = b.eau > 0.3;
+    for (let i = 0; i < 3; i++) {
+      const y = -h + (i * b.h) / 3,
+        e = b.h / 3;
+      rect(z ? ['#5c2a3a', '#6b3040', '#522436'][i] : ['#c0443c', '#d8584a', '#a83a38'][i], -w, y, b.w, e - 0.4);
+      rect(z ? '#8a6a78' : '#f0b8a0', -w, y, 1.4, e - 0.4);
+      rect(z ? '#7a4450' : '#ee8a74', -w + 1.4, y, b.w - 1.4, 0.6);
+    }
+    for (const u of [-0.42, 0.3]) rect('#2c2230', w * u, -h - 0.3, 1.7, b.h + 0.2);
+    if (b.part != null)
+      for (let i = 0; i < 5; i++)
+        limb('#ffd27a', w, -h, 0.5, w + Math.cos(i * 1.3 + m.t * 40) * 5, -h + Math.sin(i * 1.3 + m.t * 40) * 5, 0.1);
+  }
+  /* une explosion : l'éclair, l'anneau du souffle, puis des bouffées qui montent, du jaune au gris */
+  function boum(e) {
+    const { x, y, t, boum: R } = e,
+      etoile = (c, r, n, a) => {
+        const p = [];
+        for (let i = 0; i < n * 2; i++) {
+          const u = (i / n) * Math.PI + x,
+            q = r * (i % 2 ? 0.5 : 0.8 + 0.3 * HZ(i, 3));
+          p.push(x + Math.cos(u) * q, y + Math.sin(u) * q);
+        }
+        poly(c, p, a);
+      };
+    for (let i = 0; i < 9; i++) {
+      const v = Math.min(1, t / 1.5),
+        a = i * 0.72 + x,
+        d = R * (0.2 + 0.42 * HZ(i, 5)) * (1 - (1 - Math.min(1, t * 3)) ** 3),
+        X = x + Math.cos(a) * d,
+        Y = y + Math.sin(a) * d * 0.7 - v * (18 + 26 * HZ(i, 6)),
+        q = R * (0.13 + 0.16 * HZ(i, 7)) * Math.min(1, t * 5) * (1 + v * 0.5),
+        c = t < 0.12 ? '#ffe2a0' : t < 0.26 ? '#f59a4a' : t < 0.42 ? '#c2553c' : i % 2 ? '#3a3350' : '#4a4260',
+        p = [];
+      for (let j = 0; j < 8; j++)
+        p.push(
+          X + Math.cos(j * 0.785 + i) * q * (0.85 + 0.3 * HZ(j, i)),
+          Y + Math.sin(j * 0.785 + i) * q * (0.85 + 0.3 * HZ(j, i + 9)),
+        );
+      poly(c, p, t < 0.42 ? 0.95 : 0.8 * (1 - v) ** 1.2);
+    }
+    if (t < 0.3) {
+      etoile('#ff9d4a', R * (0.5 + t * 2), 9, 1 - t / 0.3);
+      etoile('#fff2c4', R * (0.36 + t * 1.4), 8, 1 - t / 0.3);
+    }
+    if (t < 0.5) {
+      const r = R * (0.3 + 1.7 * t),
+        p = [],
+        q = [];
+      for (let i = 0; i <= 24; i++) {
+        p.push(x + Math.cos((i / 24) * TAU) * r, y + Math.sin((i / 24) * TAU) * r);
+        q.unshift(x + Math.cos((i / 24) * TAU) * r * 0.93, y + Math.sin((i / 24) * TAU) * r * 0.93);
+      }
+      poly('#ffe9c0', [...p, ...q], 0.5 * (1 - t * 2));
+    }
+  }
   /* une corde : un ruban plein, ombre dessous, lumière dessus, et sa torsade à intervalles réguliers le long du fil. Les bouts libres sont surliés. */
   function corde(c) {
     const N = c.x.length;
@@ -1437,21 +1542,58 @@ function Rendu(cv) {
       }
       poly(col, [...p, ...q]);
     };
-    ruban('#5f5140', 0.95, -0.95);
+    /* la mèche est fine et rouge ; la corde, épaisse et blonde */
+    const [E, fond, tons] = c.meche
+      ? [0.62, '#5c2630', ['#d8604c', '#a84644', '#7c3438']]
+      : [0.95, '#5f5140', ['#c9a76c', '#a88a5a', '#80694a']];
+    ruban(fond, E, -E);
     // éclairée là où la lanterne la touche, lien par lien, sans trou
     for (let i = 0; i < N - 1; i++) {
       const z = clair(X[i], Y[i], 1.1);
       if (z <= 0.04) continue;
-      poly(z > 0.45 ? '#c9a76c' : z > 0.2 ? '#a88a5a' : '#80694a', [
-        X[i] + nx[i] * 0.95,
-        Y[i] + ny[i] * 0.95,
-        X[i + 1] + nx[i + 1] * 0.95,
-        Y[i + 1] + ny[i + 1] * 0.95,
-        X[i + 1] - nx[i + 1] * 0.75,
-        Y[i + 1] - ny[i + 1] * 0.75,
-        X[i] - nx[i] * 0.75,
-        Y[i] - ny[i] * 0.75,
+      const F = E * 0.8;
+      poly(tons[z > 0.45 ? 0 : z > 0.2 ? 1 : 2], [
+        X[i] + nx[i] * E,
+        Y[i] + ny[i] * E,
+        X[i + 1] + nx[i + 1] * E,
+        Y[i + 1] + ny[i + 1] * E,
+        X[i + 1] - nx[i + 1] * F,
+        Y[i + 1] - ny[i + 1] * F,
+        X[i] - nx[i] * F,
+        Y[i] - ny[i] * F,
       ]);
+    }
+    /* trempée, elle fonce et goutte ; brûlée, elle noircit et s'amincit */
+    if (c.brule) {
+      const lien = (col, i, e, a) =>
+        poly(
+          col,
+          [
+            X[i] + nx[i] * e,
+            Y[i] + ny[i] * e,
+            X[i + 1] + nx[i + 1] * e,
+            Y[i + 1] + ny[i + 1] * e,
+            X[i + 1] - nx[i + 1] * e,
+            Y[i + 1] - ny[i + 1] * e,
+            X[i] - nx[i] * e,
+            Y[i] - ny[i] * e,
+          ],
+          a,
+        );
+      for (let i = 0; i < N - 1; i++) {
+        const e = Math.min(c.eau[i], c.eau[i + 1]),
+          b = c.brule[i];
+        if (e > 0.12) lien('#1e2c46', i, E * 1.1, 0.8 * e);
+        if (e > 0.3 && (i + Math.floor(m.t * 1.4)) % 9 === 0) {
+          const q = (m.t * 1.4) % 1;
+          poly(
+            T0.vive,
+            [X[i] - 0.5, Y[i] + 1 + q * 5, X[i], Y[i] - 0.4 + q * 5, X[i] + 0.5, Y[i] + 1 + q * 5, X[i], Y[i] + 2 + q * 5],
+            0.7 * (1 - q),
+          );
+        }
+        if (b > 0) lien('#120c14', i, E * (1.15 - 0.55 * Math.min(1, b)), 1);
+      }
     }
     let s0 = 0;
     for (let i = 0; i < N - 1; i++) {
@@ -1950,7 +2092,15 @@ function Rendu(cv) {
     }
     const k = cv.width / r.vw,
       mi = P.mode === 'miroir' && P.etat?.f,
-      vx = mn ? cr.x : mi ? P.x + cl((mi[0] - P.x) * 0.55, -r.vw * 0.36, r.vw * 0.36) : P.x + P.f * 22,
+      /* une mèche qui court, ce qui vient de sauter : on regarde là-bas */
+      feu = m.eclats.find(e => e.boum) || m.flammes.find(f => f.meche && f.tete),
+      vx = mn
+        ? cr.x
+        : feu
+          ? P.x + cl((feu.x - P.x) * 0.6, -r.vw * 0.36, r.vw * 0.36)
+          : mi
+            ? P.x + cl((mi[0] - P.x) * 0.55, -r.vw * 0.36, r.vw * 0.36)
+            : P.x + P.f * 22,
       vy = mn ? cr.y + 14 : P.y,
       ax = vx - r.vw / 2,
       /* la vue descend avec elle : on voit toujours où elle pose les pieds */ bas = cl((mn ? cr.y : P.y) + 20, 200, 232),
@@ -1973,7 +2123,9 @@ function Rendu(cv) {
     g.setTransform(k, 0, 0, k, 0, 0);
     allumer();
     if (!decor) fond();
-    g.setTransform(k, 0, 0, k, -r.cx * k, -r.cy * k);
+    /* le sol tremble */
+    const tremble = 3.2 * m.secousse ** 2;
+    g.setTransform(k, 0, 0, k, (-r.cx + Math.sin(m.t * 83) * tremble) * k, (-r.cy + Math.sin(m.t * 67 + 1) * tremble) * k);
     decor?.derriere(g, r, m, P);
     /* la clarté dans l'air. Douce, elle n'a pas besoin de finesse : on la peint trois fois plus petit, puis on la pose d'un coup. */
     if (!decor) {
@@ -2028,7 +2180,8 @@ function Rendu(cv) {
     if (decor) decor.roches?.(g, r, m, P);
     else roches();
     reserves();
-    for (const c of m.cordes) decor?.corde ? decor.corde(g, c) : corde(c);
+    for (const c of m.cordes) decor?.corde && !c.brule ? decor.corde(g, c) : corde(c);
+    for (const f of m.flammes) flambee(f);
     for (const e of m.ennemis || []) e.dessine();
     if (m.crabe && !m.crabe.sac) dessineCrabe(m.crabe, clair(m.crabe.x, m.crabe.y) > 0.06, m.t);
     for (const t of m.treuils) if (!t.bob && VU(t.x, 40)) manivelle(t);
@@ -2126,7 +2279,8 @@ function Rendu(cv) {
         }
       }
     for (const e of m.eclats)
-      if (!e.vapeur && !e.peau) {
+      if (e.boum) boum(e);
+      else if (!e.vapeur && !e.peau) {
         const u = e.t / 0.6;
         for (let i = 0; i < 6; i++) {
           const a = i * 1.05 + e.x;

@@ -213,6 +213,29 @@ function Actions(D) {
       },
     };
   };
+  /* le feu : la lanterne ouverte, la flamme contre une corde sèche ou une mèche. Son bout, de préférence : on vise la fin, elle court toute seule */
+  const allumer = c => {
+    if (!P.lampe || !lampe.feu) return;
+    /* rien ne doit être entre la flamme et elle */
+    const libre = (q, k) => !q.brule[k] && !m.sonde(P.x, P.y - 14, q.x[k], q.y[k] - 1.5),
+      h =
+        m.pres(c.mx, P.y - 4, 15, (q, k) => q.meche && libre(q, k)) || m.pres(c.mx, P.y - 20, 17, (q, k) => q.seche && libre(q, k));
+    if (!h || h.c.brule.some(b => b > 0)) return;
+    const { c: corde, k } = h,
+      [x, y] = [corde.x[k], corde.y[k]];
+    return {
+      nom: corde.eau[k] > 0.3 ? 'sécher à la flamme' : corde.meche ? 'allumer la mèche' : 'mettre le feu à la corde',
+      x,
+      y,
+      fais() {
+        versLui(x);
+        geste(y > P.y - 12 ? 'ramasse' : 'leve', 0.8, 0.6, [x, y], () => {
+          const q = m.pres(x, y, 12, r => r === corde);
+          if (q && lampe.feu) m.allumer(corde, q.k);
+        });
+      },
+    };
+  };
   const accrocherCorde = c => {
     if (!P.lampe) return;
     const h = m.pres(c.mx, P.y - 22, 11, (q, k) => !q.att[k] && k > 0 && k < q.x.length - 1);
@@ -344,7 +367,7 @@ function Actions(D) {
     if (!P.sol) return;
     const voir = y => m.sonde(P.x, P.y - y, P.x + P.f * 12, P.y - y);
     const h = (P.bas ? [voir(5), voir(9)] : [voir(15), voir(9), voir(22)]).find(q => q?.b?.mur);
-    if (!h || h.b.mat !== 'pierre') return;
+    if (!h || h.b.mat !== 'pierre' || h.b.mur.scelle) return;
     const q = h.b;
     return {
       nom: 'desceller la pierre',
@@ -375,6 +398,7 @@ function Actions(D) {
     manivelle,
     rallumer,
     accrocher,
+    allumer,
     prendreCorde,
     miroir,
     vanne,
