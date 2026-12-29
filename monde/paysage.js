@@ -263,6 +263,13 @@ export function devantElle(r, t) {
     });
   });
 }
+/* sur une plaine, rien n'est en coupe : le sable vient jusqu'à nous */
+export function solDevant(r, t) {
+  dansLImage(r, () => {
+    const oe = camera(r);
+    RANGS.pres.forEach((z, j, R) => j < R.length - 1 && bande(oe, z, R[j + 1], t, 330));
+  });
+}
 /* de très loin, elle n'est plus qu'une lumière : on la garde visible */
 export function carteDeLaLanterne(r, l) {
   if (l.lum < 0.05) return;

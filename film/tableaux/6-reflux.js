@@ -29,8 +29,7 @@ export const PANS = [
   ['#543a5e', [-33, 58, -22, 47, -8, 52, -14, 70, -38, 76]],
   ['#1b102c', [60, 50, 62, 92, 20, 92, 14, 60]],
 ];
-/* la montagne sous le phare. Le même dessin quel que soit le niveau de l'eau : c'est elle qui la cache ou la montre. (Autour de l'axe du phare, en mètres.) */
-/* ses plus grosses dalles, les mêmes que de près : elles prennent la couleur du pan où elles sont */
+/* ses contreforts, les mêmes que de près : elles prennent la couleur du pan où elles sont */
 const CADRE = (() => {
   const p = duPhare(CONTOUR),
     [x, y] = [0, 1].map(k => p.filter((_, i) => i % 2 === k));
@@ -45,7 +44,7 @@ const panDe = (x, y) => {
     return n;
   });
 };
-function dalles(ton) {
+function contreforts(ton) {
   const { g } = T,
     couleurs = [...PANS.map(q => q[0]), '#2a1a40'].map(c => rvb(ton(c)));
   g.save();
@@ -58,12 +57,13 @@ function dalles(ton) {
   });
   g.restore();
 }
+/* la montagne sous le phare. Le même dessin quel que soit le niveau de l'eau : c'est elle qui la cache ou la montre. (Autour de l'axe du phare, en mètres.) */
 export function roche(ton) {
   const P = (c, p) => poly(ton(c), p);
   P('#2a1a40', CONTOUR);
   dans(CONTOUR, () => {
     for (const [c, p] of PANS) P(c, p);
-    dalles(ton);
+    contreforts(ton);
     /* les corniches, où l'eau s'attarde et coule */
     for (const [u, v, w] of [
       [-16, 26, 11],

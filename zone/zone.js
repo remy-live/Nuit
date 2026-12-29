@@ -3,6 +3,7 @@
 import { T } from '../film/dessin.js';
 import { Film, TABLEAUX } from '../film/film.js';
 import { MER, MERS } from '../film/mers.js';
+import { DECORS } from '../decors/decors.js';
 import { ENIGMES } from './enigmes.js';
 import { ETAPES } from './etapes.js';
 
@@ -87,6 +88,7 @@ export function Zone(racine, aller) {
         aPeindre.push(() => photographier(q, k.c));
         return k;
       });
+    rayon('Des décors, pour s’y promener', lieux(DECORS));
     rayon('Le jeu, étape par étape', lieux(ETAPES));
     rayon('Des énigmes', lieux(ENIGMES));
   }

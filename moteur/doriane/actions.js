@@ -296,12 +296,20 @@ function Actions(D) {
   };
   /* une roue de vanne, un levier : la main s'y pose, et ça s'ouvre ou ça se ferme */
   const vanne = () => {
-    for (const v of [...m.vantaux, ...m.robinets, ...m.souffles]) {
+    for (const v of [...m.vantaux, ...m.robinets, ...m.souffles, ...m.leviers]) {
       if (!v.prise) continue;
       const [x, y] = v.prise;
       if (Math.abs(x - P.x) >= 15 || P.y - y <= 4 || P.y - y >= 44) continue;
       return {
-        nom: v.brins ? (v.but ? 'arrêter' : 'mettre en marche') : v.but ? 'fermer la vanne' : 'ouvrir la vanne',
+        nom: v.agit
+          ? 'basculer le levier'
+          : v.brins
+            ? v.but
+              ? 'arrêter'
+              : 'mettre en marche'
+            : v.but
+              ? 'fermer la vanne'
+              : 'ouvrir la vanne',
         x,
         y,
         fais() {

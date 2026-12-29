@@ -1,6 +1,8 @@
 /* ═════════════ L'EAU EN RÉSERVE ═════════════
    Trois façons de la retenir, et de la lâcher. C'est toujours la même eau : ce qui sort d'ici arrive là-bas.
    vantail : une plaque dans une glissière. Levée, l'eau passe dessous, de plus en plus.
+   levier  : un bras de fer qu'on bascule. Il commande à distance ce qu'on lui attelle ; un même levier peut fermer ici et ouvrir là-bas.
+             sc.leviers : { x, y (son pied), but (0 ou 1, au départ), agit: [[quoi, numéro, sens]…], cable } — quoi : 'vantaux', 'robinets' ou 'souffles' ; sens -1 : le contraire
    robinet : un tuyau au pied d'une cuve. Plus il y a d'eau au-dessus, plus ça sort fort.
    seau, bac : un contenant ouvert. On le plonge, il se remplit ; on le penche, l'eau y reste à plat et passe par-dessus le bord. Il pèse ce qu'il contient.
    ballon  : une peau pleine d'eau. Elle crève sur un choc, une pointe, une pierre lancée, une pince, un saut à pieds joints, ou un doigt.
@@ -18,6 +20,11 @@ function Reserves(m, sc) {
     vantaux.push(v);
   }
   for (const o of sc.robinets || []) robinets.push({ k: 0, but: 0, l: 5, dir: [0, 1], reste: 0, om: 0, ...o });
+  m.leviers = (sc.leviers || []).map(o => ({ but: 0, k: o.but || 0, agit: [], prise: [o.x, o.y - 14], ...o }));
+  const commander = l => {
+    for (const [quoi, i, sens = 1] of l.agit) m[quoi][i].but = sens > 0 ? l.but : 1 - l.but;
+    l.fait = l.but;
+  };
   /* percer : l'eau garde la vitesse du ballon et part de tous côtés */
   m.crever = b => {
     const [vx, vy] = m.vitesse(b),
@@ -247,6 +254,10 @@ function Reserves(m, sc) {
     } else if (b.fantome) b.masse = M;
   }
   m.reserves = dt => {
+    for (const l of m.leviers) {
+      if (l.fait !== l.but) commander(l);
+      l.k += (l.but - l.k) * Math.min(1, dt * 9);
+    }
     for (const v of vantaux)
       if (v.k !== v.but) {
         v.k = v.but > v.k ? Math.min(v.but, v.k + dt / 1.3) : Math.max(v.but, v.k - dt / 1.3);

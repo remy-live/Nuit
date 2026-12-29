@@ -51,7 +51,8 @@ function Monde(sc) {
       sons: [],
       eclats: [],
     };
-  /* ── roches ── */
+  /* ── roches ── et ce qui est dur comme elles : la cage des ventilateurs */
+  const rocs = [...sc.rocs, ...(sc.ventilateurs || []).filter(f => !f.pied).map(carter)];
   const OX = -24,
     OY = HT,
     SW = LW + 48,
@@ -59,7 +60,7 @@ function Monde(sc) {
     LOIN = 26,
     sdf = new Float32Array(SW * SH).fill(LOIN),
     dans = new Uint8Array(SW * SH);
-  for (const p of sc.rocs) {
+  for (const p of rocs) {
     const ys = p.filter((_, i) => i % 2),
       j1 = Math.min(SH - 1, Math.ceil(Math.max(...ys) - OY));
     for (let j = Math.max(0, Math.floor(Math.min(...ys) - OY)); j <= j1; j++) {
@@ -119,7 +120,7 @@ function Monde(sc) {
   /* ── objets ── */
   const monde = (m.monde = new planck.World({ gravity: V2(0, GRAV * S), allowSleep: true })),
     sol = (m.sol = monde.createBody());
-  for (const p of sc.rocs) {
+  for (const p of rocs) {
     const v = [];
     for (let i = 0; i < p.length; i += 2) v.push(V2(p[i] * S, p[i + 1] * S));
     sol.createFixture(new planck.Chain(v, true), { friction: 0.7, filterCategoryBits: 1 });

@@ -43,7 +43,7 @@ import { ENIGMES } from './zone/enigmes.js';
 import { ETAPES } from './zone/etapes.js';
 window.AUTOUR = { ou, cap, y: d => { const q = PAS.find(p => d >= p[0] && d <= p[1]); return q[2] + ((q[3] - q[2]) * (d - q[0])) / (q[1] - q[0]); } };
 window.COMMENCER = quoi => {
-  const t0 = performance.now(), N = (window.N = /^e\d/.test(quoi) ? ENIGMES[quoi.slice(1)].monter() : /^t\d/.test(quoi) ? ETAPES[quoi.slice(1)].monter() : { descente: Descente, tour: Tour }[quoi]());
+  const t0 = performance.now(), N = (window.N = /^e\d/.test(quoi) ? ENIGMES[quoi.slice(1)].monter() : /^t\d/.test(quoi) ? ETAPES[quoi.slice(1)].monter() : /^d\d/.test(quoi) ? DECORS[quoi.slice(1)].monter() : { descente: Descente, tour: Tour }[quoi]());
   window.I = { l: 0, r: 0, u: 0, d: 0, a: 0, up: 0, ap: 0 };
   return performance.now() - t0;
 };
@@ -53,6 +53,7 @@ window.J = (k, s, vu) => {
 };
 window.E = () => { const { P, m, but } = N; return { x: +P.x.toFixed(1), y: +P.y.toFixed(1), mode: P.mode, vy: +P.vy.toFixed(0), im: +P.im.toFixed(2), lampe: P.lampe, feu: m.lampe.feu, l: [m.lampe.x | 0, m.lampe.y | 0], but: but?.nom, mort: P.mort }; };
 PAL[0] = '#130a26';
+import { DECORS } from './decors/decors.js';
 import { T } from './film/dessin.js';
 let R;
 window.VOIR = (carte = 0, n = 200) => {

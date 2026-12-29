@@ -6,6 +6,11 @@
 const AIR = 9,
   EVASE = 0.17,
   BRINS = 9;
+/* ses pales sont en cage. Posé par terre ou au mur, on marche sur sa grille ; sur pied, on passe devant. Le contour, de profil : */
+const carter = ({ x, y, dir: [dx, dy] = [1, 0], r = 14 }) =>
+  [-9, -r, 2, -r - 1.5, 6, -r * 0.72, 6, r * 0.72, 2, r + 1.5, -9, r].flatMap((u, i, P) =>
+    i % 2 ? [] : [x + dx * u - dy * P[i + 1], y + dy * u + dx * P[i + 1]],
+  );
 function Vent(m, sc) {
   const souffles = (m.souffles = (sc.ventilateurs || []).map(o => ({
     r: 14,

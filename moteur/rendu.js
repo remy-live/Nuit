@@ -955,6 +955,24 @@ function Rendu(cv) {
       r.a = (r.a || 0) + r.om * 0.12;
       roue(r.prise[0], r.prise[1], r.a, 5.5);
     }
+    /* un levier : son câble, une embase boulonnée, un secteur, et le bras avec sa boule rouge */
+    for (const l of m.leviers) {
+      const { x, y } = l,
+        a = lp(-0.62, 0.62, l.k),
+        [u, v] = [x + Math.sin(a) * 17, y - 3 - Math.cos(a) * 17];
+      for (const c of [l.cable || []].flat(l.cable?.[0]?.length ? 1 : 0))
+        for (let i = 0; i + 3 < c.length; i += 2) limb(TOLE3, c[i], c[i + 1], 0.8, c[i + 2], c[i + 3], 0.8);
+      poly(TOLE3, [x - 8, y, x + 8, y, x + 6, y - 3, x - 6, y - 3]);
+      rect(TOLE2, x - 6, y - 3, 12, 0.8);
+      const S = [];
+      for (let i = 0; i <= 8; i++) S.push(x + Math.sin(lp(-0.85, 0.85, i / 8)) * 8, y - 3 - Math.cos(lp(-0.85, 0.85, i / 8)) * 8);
+      poly(TOLE, [...S, x + 3, y - 3, x - 3, y - 3]);
+      limb('#8f9bb0', x, y - 3, 1.3, u, v, 0.9);
+      limb('#c4cedd', x - 0.4, y - 4, 0.4, u - 0.3, v, 0.3);
+      disc(TOLE2, x, y - 3, 2, 2, 8);
+      disc('#8c3a2e', u, v, 2.7, 2.7, 10);
+      disc('#d9634a', u - 0.5, v - 0.6, 1.8, 1.8, 10);
+    }
     for (const v of m.vantaux) {
       const h = v.h;
       for (const s of [-1, 1]) rect(TOLE3, v.x + s * 4 - 1, v.y0 - h + 6, 2, h * 2 - 6);
@@ -1570,6 +1588,28 @@ function Rendu(cv) {
         });
       }
   }
+  /* une grille bombée, de profil, du bord (x0) à son sommet (x1) : des barreaux qui vont du sommet au bord, tenus par des cercles. Une main n'y passe pas. */
+  const grille = (R, x0, x1) => {
+    const P = (h, k) => [x0 + (x1 - x0) * Math.sqrt(1 - h * h), R * h * k],
+      trace = (c, w, L) => {
+        for (let i = 1; i < L.length; i++) limb(c, ...L[i - 1], w, ...L[i], w);
+      },
+      H = [0, 0.3, 0.58, 0.8, 0.94, 1];
+    for (const k of [0.34, 0.68])
+      for (const s of [-1, 1])
+        trace(
+          '#64758e',
+          0.3,
+          H.map(h => P(h, k * s)),
+        );
+    trace(
+      '#64758e',
+      0.3,
+      H.map(h => P(h, 0)),
+    );
+    for (const h of [0.45, 0.82]) trace('#8f9bb0', 0.35, [P(h, -1), P(h, 1)]);
+    trace('#aab6c8', 0.55, [...H.map(h => P(h, -1)).reverse(), ...H.map(h => P(h, 1))]);
+  };
   /* ── les machines ── un ventilateur de profil : sa cage, et des pales qu'on voit s'ouvrir et se fermer en tournant */
   function ventilateur(f) {
     const { x, y, r: R } = f,
@@ -1585,29 +1625,20 @@ function Rendu(cv) {
       const n = 5;
       for (let i = 0; i < n; i++) {
         const a = f.a + (i / n) * TAU,
-          s = Math.sin(a) * (R - 2),
-          c = Math.cos(a);
-        const e = 1.1 + 2.6 * Math.abs(c);
-        poly(c > 0 ? '#7e90a8' : '#4a5b73', [
-          c * 1.5 - 0.7,
-          0,
-          c * 1.5 + e,
-          s * 0.55,
-          c * 1.5 + e * 0.7,
-          s,
-          c * 1.5 - 1,
-          s * 0.96,
-          c * 1.5 - e * 0.5,
-          s * 0.4,
-        ]);
+          s = Math.sin(a) * (R - 3.5),
+          c = Math.cos(a),
+          e = 0.8 + 1.7 * Math.abs(c);
+        poly(c > 0 ? '#7e90a8' : '#4a5b73', [c - 0.7, 0, c + e, s * 0.55, c + e * 0.7, s, c - 1, s * 0.96, c - e * 0.5, s * 0.4]);
       }
       disc(TOLE2, 0.5, 0, 2.6, 2.6, 8);
-      rect(TOLE3, 3.6, -R, 0.9, R * 2);
-      for (let k = -R + 3; k < R; k += 4.5) rect(TOLE2, 3.4, k, 1.2, 0.7);
-      rect(TOLE, -5, -R - 1.5, 10.5, 2.4);
-      rect(TOLE, -5, R - 0.9, 10.5, 2.4);
-      rect(TOLE2, -5, -R - 1.5, 10.5, 0.8);
-      rect(TOLE2, -5, R - 0.9, 10.5, 0.8);
+      grille(R, -2, -9);
+      grille(R, 2, 6.4);
+      /* le tambour : une bande de tôle, large comme la main, et ses boulons */
+      for (const s of [-1, 1]) {
+        rect(TOLE, -3, s * R - 1.5, 6, 3);
+        rect(TOLE2, -3, s * R - 1.5, 6, 0.9);
+        for (const u of [-1.8, 1.8]) disc('#8f9bb0', u, s * R + 0.3, 0.45, 0.45, 5);
+      }
     });
     if (f.prise) {
       limb(TOLE3, f.prise[0], f.prise[1], 1, x, y, 1);

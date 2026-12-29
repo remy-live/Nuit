@@ -21,7 +21,7 @@ import { phare, voilier } from '../film/phare.js';
 import { NUIT, camera, carteDeLaLanterne, dansLImage, devantElle, horizon } from '../monde/paysage.js';
 import { AXE, BORD, EPAVE, GLISSIERE, K, PARVIS, PLAN, X0, Y0, demiPhare, duPhare, surLEpave } from '../monde/plan.js';
 import { ecorche } from '../phare/decor.js';
-import { eclaire, lueur } from '../monde/clarte.js';
+import { eclaire, lueur, rayonner } from '../monde/clarte.js';
 import { creux, montagneDePres } from '../monde/roche.js';
 import { viser } from '../monde/vue.js';
 import { COQUE, ECHELLES, MAT, ROUF, VOILE } from './choses.js';
@@ -330,25 +330,6 @@ function toile(L, F, tons, rangs, cols) {
   F(tons[0], [ax, ay, bx, by, bx - 0.05, by + 0.14, ax, ay + 0.24]);
 }
 
-/* la lanterne éclaire ce qui est peint : elle en ravive la couleur, sans la voiler */
-function lampe(l, t, a) {
-  if (l.lum < 0.02) return;
-  const { g } = T;
-  g.save();
-  g.globalCompositeOperation = 'color-dodge';
-  for (const [R, v] of [
-    [120, 0.1],
-    [84, 0.13],
-    [52, 0.16],
-    [28, 0.16],
-  ]) {
-    const p = [],
-      f = l.lum * a * (0.97 + 0.03 * Math.sin(t * 13 + R));
-    for (let i = 0; i < 11; i++) p.push(l.x + Math.cos((i / 11) * TAU + R) * R, l.y + Math.sin((i / 11) * TAU + R) * R);
-    poly([255 * v * f, 176 * v * f, 92 * v * f], p);
-  }
-  g.restore();
-}
 /* des filets d'eau courent encore dans le toboggan */
 function ruisseau(r, l, t) {
   const G = GLISSIERE;
@@ -397,9 +378,9 @@ export function roches(e, r, m) {
   });
   epaveDePres(l, t, borne((1500 - r.vh) / 600, 0, 1));
   ruisseau(r, l, t);
-  if (l.y < 330) dans(FACADE, () => lampe(l, t, 1));
+  if (l.y < 330) dans(FACADE, () => rayonner(l, t));
   else if (l.x > 1130 && l.y < 2300)
-    dans(surLEpave([...VOILE.slice(0, 4), 9.4, -3.4, 7, 1.2, 4, 2.6, -5, 2.6, -7.6, 0.8, -9, -2.6]), () => lampe(l, t, 1));
+    dans(surLEpave([...VOILE.slice(0, 4), 9.4, -3.4, 7, 1.2, 4, 2.6, -5, 2.6, -7.6, 0.8, -9, -2.6]), () => rayonner(l, t));
   const vu = (x0, y0, x1, y1) => x1 > r.cx && x0 < r.cx + r.vw && y1 > r.cy && y0 < r.cy + r.vh;
   const [amarrage, peche, poupe] = ECHELLES;
   if (vu(amarrage.x - 20, amarrage.y0 - 20, amarrage.x + 20, amarrage.y1)) echelleDeFer(amarrage, l, t, 0);

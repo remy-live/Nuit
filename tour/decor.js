@@ -2,8 +2,9 @@
    Ici, la tour est un vrai volume : des pans, posés autour d'un axe, vus d'où l'on est. Doriane reste devant ; c'est le phare, la mer et le ciel qui tournent.
    Un point se dit (d, r, y) : en degrés autour de la tour, à quelle distance de l'axe, à quelle hauteur. Tout le reste en découle. */
 import { FOYER, Oeil, ciel, etoiles, mer } from '../film/ciel.js';
-import { T, borne, entre, halo, hasard, lumiere, melange, placer, poly, rond, trait } from '../film/dessin.js';
+import { T, borne, dans, entre, halo, hasard, lumiere, melange, placer, poly, rond, trait } from '../film/dessin.js';
 import { K, PHARE, PARVIS, Y0 } from '../monde/plan.js';
+import { rayonner } from '../monde/clarte.js';
 import { NUIT, dansLImage } from '../monde/paysage.js';
 import { viser } from '../monde/vue.js';
 import { AU_VENT, BORD_GALERIE, BARREAUX, GALERIE, LUNE, MANCHES, PAS, SOCLE, cap, mur, ou, rayon } from './plan.js';
@@ -70,7 +71,12 @@ const COTES = 20,
   LARGE = 360 / COTES,
   ASSISE = 12.3;
 const BANDES = ['#ff7a4c', '#ffe2c2'];
-const bande = y => BANDES[Math.floor((SOCLE - y) / (4.2 * K)) % 2];
+const BANDE = 4.2 * K; // la hauteur d'une bande de couleur
+/* la couleur d'un pan du mur, sous la lune. La lanterne, elle, se pose dessus d'un seul rond. */
+const peint = (c, d) => {
+  const j = Math.max(0, Math.cos((d - LUNE) * RAD));
+  return melange(melange(c, '#0a1030', 0.72 - 0.4 * j), '#7ea0c8', 0.05 + 0.12 * j);
+};
 /* un pan courbe, du degré a au degré b, plaqué sur le mur */
 const panneau = (c, a, b, y0, y1, r0 = mur, n = 1, alpha = 1) => {
   const p = [],
@@ -85,7 +91,7 @@ const visible = (r, e) => {
     y1 = Math.min(r.cy + r.vh + 20, e.mer + 10);
   return (a, b) => b > y0 && a < y1;
 };
-function tour(e, vu, t) {
+function tour(e, vu, t, l) {
   const premier = Math.floor((V.d - 100) / LARGE),
     dernier = Math.ceil((V.d + 100) / LARGE);
   const pans = [];
@@ -101,18 +107,24 @@ function tour(e, vu, t) {
       const y1 = SOCLE + 0.5 + q * ASSISE,
         y0 = y1 + ASSISE;
       if (!vu(y1, y0)) continue;
-      panneau(ton(['#7c5a72', '#856279', '#73526a'][Math.floor(hasard(j, q) * 3)], d, d, y1), i * LARGE, (i + 1) * LARGE, y0, y1);
+      panneau(peint(['#7c5a72', '#856279', '#73526a'][Math.floor(hasard(j, q) * 3)], d), i * LARGE, (i + 1) * LARGE, y0, y1);
     }
-    for (let q = 0; SOCLE - q * ASSISE > GALERIE; q++) {
-      const y0 = SOCLE - q * ASSISE,
-        y1 = Math.max(GALERIE, y0 - ASSISE);
-      if (!vu(y1, y0)) continue;
-      const u = hasard(j, q + 40),
-        c = melange(bande(y1 + 1), u < 0.5 ? '#c9583f' : '#ffd2b0', u < 0.18 || u > 0.86 ? 0.22 : 0.05);
-      panneau(ton(c, d, d, y1), i * LARGE, (i + 1) * LARGE, y0, y1);
-      /* le joint de la pierre, une assise sur deux décalée */
-      const f = i * LARGE + (q % 2 ? LARGE / 2 : 0.2);
-      if (face(f) > 0.05) panneau('#1a0c28', f, f + 0.45, y0, y1, mur, 1, 0.16);
+    /* un enduit lisse : une seule couleur par pan et par bande, et la lune qui tourne autour */
+    for (let q = 0, haut = SOCLE; haut > GALERIE; q++) {
+      const y0 = haut;
+      haut = Math.max(GALERIE, SOCLE - (q + 1) * BANDE);
+      if (vu(haut, y0)) panneau(peint(BANDES[q % 2], d), i * LARGE, (i + 1) * LARGE, y0, haut, mur, 1);
+    }
+    /* par endroits, il s'est écaillé : on voit la pierre dessous */
+    if (hasard(j, 71) < 0.5) {
+      const h = Math.round(entre(3, (SOCLE - GALERIE) / 7 - 4, hasard(j, 72)));
+      for (let q = 0; q < 3; q++) {
+        const y0 = SOCLE - (h + q) * 7,
+          a = i * LARGE + 2 + (q % 2) * 3.4;
+        if (!vu(y0 - 7, y0)) continue;
+        for (let k = 0; k < 2 - (q === 2); k++)
+          panneau(peint('#8a5f72', d), a + k * 6.8, a + k * 6.8 + 6.3, y0 - 0.5, y0 - 6.4, h => mur(h) + 0.2, 1, 0.55);
+      }
     }
     /* des coulures de sel et de rouille */
     if (hasard(j, 7) < 0.55) {
@@ -120,6 +132,12 @@ function tour(e, vu, t) {
         l = 26 + hasard(j, 9) * 60;
       if (vu(y, y + l)) panneau(hasard(j, 5) < 0.5 ? '#ffe9d6' : '#3a1420', d - 1.4, d + 0.8, y + l, y, mur, 1, 0.16);
     }
+  }
+  /* la lanterne, sur le mur : des ronds de lumière, comme partout dehors */
+  if (l.lum > 0.02) {
+    const [y0, y1] = [Math.max(GALERIE, l.y - 130), l.y + 130],
+      bord = s => [y0, (y0 + y1) / 2, y1].map(y => pt(V.d + s * 84, mur(y), y));
+    dans([...bord(-1), ...bord(1).reverse()].flat(), () => rayonner(l, t, 0.78));
   }
   /* le rebord du granit : on y marche */
   anneau('#93708a', mur(SOCLE - 1), mur(SOCLE + 1), SOCLE, 0, vu);
@@ -509,7 +527,7 @@ export function derriere(g, e, r, m) {
     large(e, r, m.t);
     tournerAutour(-1, e, vu, m.t);
     roche(-1, e, vu);
-    tour(e, vu, m.t);
+    tour(e, vu, m.t, m.lampe);
     roche(1, e, vu);
     ecume(e, vu, m.t);
   });
