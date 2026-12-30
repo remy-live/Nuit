@@ -485,7 +485,21 @@ function Monde(sc) {
     const dg = new Float64Array(N),
       up = new Float64Array(N),
       lm = new Float64Array(N);
-    /* un nœud contre une surface : on le repousse, et tant que la corde l'y presse il ne peut que glisser le long. La tension passe ainsi tout entière d'un côté à l'autre d'une poulie, d'une poutre ou d'un rocher. */
+    /* un nœud contre une surface : on le repousse, et tant que la corde l'y presse il ne peut que glisser le long. La tension passe ainsi tout entière d'un côté à l'autre d'une poulie, d'une poutre ou d'un rocher.
+       Ce qu'on le déplace pour le sortir de là est noté à part (ecart) : une paroi arrête, elle ne lance pas. */
+    const ecart = Array.from({ length: N }, () => [0, 0, 0, 0]),
+      sortir = (i, x, y, b) => {
+        px[i] += x;
+        py[i] += y;
+        const e = ecart[i];
+        e[0] += x;
+        e[1] += y;
+        if (b) {
+          const v = b.B.getLinearVelocityFromWorldPoint(V2(px[i] * S, py[i] * S));
+          e[2] = v.x / S;
+          e[3] = v.y / S;
+        }
+      };
     const CN = new Array(N).fill(null),
       blocs = m.corps.filter(b => !(b.lampe || b.fantome || b.sansCorde || tenus.has(b))),
       toucherNoeud = i => {
@@ -497,8 +511,7 @@ function Monde(sc) {
           const [g, h] = pente(px[i], py[i]),
             e = d < 1.1 ? Math.max(1.1 - d, Math.min(r - d, 0.12)) : Math.min(r - d, 0.12);
           if (e > 0) {
-            px[i] += g * e;
-            py[i] += h * e;
+            sortir(i, g * e, h * e);
             const tx = -h,
               ty = g,
               s = ((px[i] - c.x[i]) * tx + (py[i] - c.y[i]) * ty) * 0.18;
@@ -514,10 +527,7 @@ function Monde(sc) {
           if (d < R + 0.15) {
             q = [dx / d, dy / d];
             q.gorge = [x, y, R];
-            if (d < R) {
-              px[i] = x + q[0] * R;
-              py[i] = y + q[1] * R;
-            }
+            if (d < R) sortir(i, x + q[0] * R - px[i], y + q[1] * R - py[i]);
           }
         }
         for (const b of blocs) {
@@ -528,10 +538,7 @@ function Monde(sc) {
             const d = Math.hypot(dx, dy) || 0.1;
             if (d < b.r + 0.15) {
               q = [dx / d, dy / d];
-              if (d < b.r) {
-                px[i] = b.x + q[0] * b.r;
-                py[i] = b.y + q[1] * b.r;
-              }
+              if (d < b.r) sortir(i, b.x + q[0] * b.r - px[i], b.y + q[1] * b.r - py[i], b);
             }
             continue;
           }
@@ -542,10 +549,7 @@ function Monde(sc) {
           if (ex > 0 && ey > 0) {
             const z = ex < ey ? [Math.sign(u), 0, ex] : [0, Math.sign(v), ey];
             q = [z[0] * b.c - z[1] * b.s, z[0] * b.s + z[1] * b.c];
-            if (z[2] > 0.15) {
-              px[i] += q[0] * (z[2] - 0.15);
-              py[i] += q[1] * (z[2] - 0.15);
-            }
+            if (z[2] > 0.15) sortir(i, q[0] * (z[2] - 0.15), q[1] * (z[2] - 0.15), b);
           }
         }
         CN[i] = q;
@@ -681,10 +685,22 @@ function Monde(sc) {
           vx *= 700 / s;
           vy *= 700 / s;
         }
-        c.vx[i] = vx;
-        c.vy[i] = vy;
         c.x[i] += vx * dt;
         c.y[i] += vy * dt;
+        /* contre une surface, il garde son allure le long d'elle, et ne s'y enfonce plus ; mais il n'en repart pas plus vite qu'elle ne bouge */
+        const [ex, ey, bx, by] = ecart[i],
+          e = Math.hypot(ex, ey);
+        if (e > 1e-6) {
+          const nx = ex / e,
+            ny = ey / e;
+          vx -= ex / dt;
+          vy -= ey / dt;
+          const n = Math.max(0, (bx - vx) * nx + (by - vy) * ny);
+          vx += nx * n;
+          vy += ny * n;
+        }
+        c.vx[i] = vx;
+        c.vy[i] = vy;
       } else if (J[i]) {
         c.vx[i] = (px[i] - c.x[i]) / dt;
         c.vy[i] = (py[i] - c.y[i]) / dt;

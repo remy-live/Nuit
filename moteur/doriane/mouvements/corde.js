@@ -110,16 +110,15 @@ MOUVEMENTS.corde = D => {
         m.sons.push('saut');
         return;
       }
-      /* son corps ne pend pas dans la roche : si la corde s'y couche, elle pose le pied */
-      if (m.dist(P.x, P.y - 12) < 2.5) {
-        D.quitter();
-        D.oublierCorde(c, 0.5);
-        D.changer('libre');
-        return;
+      /* le long d'une paroi, elle lui fait face et reste du côté du vide */
+      const [nx] = m.dist(P.x, P.y - 12) < 8 ? m.pente(P.x, P.y - 12) : [0];
+      if (Math.abs(nx) > 0.6 && P.f * nx > 0) {
+        q.ex = (q.ex || 0) - P.f * 4;
+        P.f = -P.f;
       }
-      /* le sol arrive sous ses bottes : elle s'y pose, et lâche */
-      const sol = v < 0 && !plat ? m.sonde(P.x, P.y - 12, P.x, P.y + 1) : null;
-      if (sol && !sol.b?.mou) {
+      /* le sol arrive sous ses bottes : elle s'y pose, et lâche. Seulement si elle ne grimpe pas, ou si la corde descend malgré elle. */
+      const sol = !plat && (v <= 0 || P.vy > 8) ? m.sonde(P.x, P.y - 14, P.x, P.y + 1) : null;
+      if (sol && !sol.b?.mou && sol.ny < -0.6) {
         D.quitter();
         D.solide(1);
         D.oublierCorde(c, 0.5);

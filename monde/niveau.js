@@ -7,7 +7,8 @@ export function lieu(sc, x, y) {
   const m = Monde(sc),
     P = Oriane(m, x, y);
   m.crabe = m.mouette = null;
-  Object.assign(P, { cire: 0, sac: 0 });
+  /* au début, elle n'a que ses mains et ses jambes : ni ciré, ni sac, et elle ne sait pas encore se laisser porter par le vent */
+  Object.assign(P, { cire: 0, sac: 0, voile: 0 });
   const N = {
     m,
     P,

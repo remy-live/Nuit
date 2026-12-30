@@ -66,7 +66,7 @@ export function Tour({ feu = 1 } = {}) {
     { m, P } = N;
   N.e = e;
   sc.decor.teinte = teinte(m);
-  P.cire = 1;
+  Object.assign(P, { cire: 1, voile: 1 }); // ici, le vent la porte
   N.lanterne(feu);
   P.prendreLampe();
   m.corps.filter(b => b.fragile).forEach((b, i) => (b.dessin = planche(PLANCHES[i])));

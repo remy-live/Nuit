@@ -10,7 +10,7 @@ export const salle = q => ({
   nom: q.nom,
   mot: q.mot,
   monter() {
-    const { but, depart, feux = [], ...sc } = q,
+    const { but, depart, feux = [], voile = 0, ...sc } = q,
       N = lieu(
         { L: 380, haut: -160, bas: 260, allure: 1, lampe: [depart[0], depart[1] - 6], torches: [...feux, but], ...sc },
         ...depart,
@@ -18,7 +18,7 @@ export const salle = q => ({
       { m, P } = N,
       fanal = m.torches.at(-1),
       e = (N.e = { fin: 0 });
-    P.cire = 1;
+    Object.assign(P, { cire: 1, voile });
     fanal.feu = 0;
     m.vent0 = 0;
     N.lanterne(1);
@@ -104,6 +104,7 @@ export const ENIGMES = [
   salle({
     nom: 'Le puits de vent',
     mot: 'Son ciré est une voile.',
+    voile: 1,
     depart: [40, 150],
     but: [352, -15],
     rocs: [terre(0, 150, 214, 150, 215, 190, 258, 190, 259, 14, 380, 14)],

@@ -38,6 +38,7 @@ function Oriane(m, x, y) {
     geste: null,
     bas: 0,
     pousse: 0,
+    voile: 1, // sait-elle se laisser porter par son ciré ? Un niveau peut le lui refuser, tant qu'elle ne l'a pas appris
     pan: 0, // les pans du ciré
     panv: 0,
     sauf: [x, y], // le dernier endroit sûr

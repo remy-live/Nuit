@@ -128,7 +128,7 @@ MOUVEMENTS.libre = D => {
       vy = lp(vy, Math.min(vy, 40), k);
     }
     /* haut tenu dans une longue chute : le ciré fait voile. Il tombe à 58 dans l'air calme ; si l'air monte plus vite que ça, il monte avec lui. Un vent qui monte l'ouvre tout seul ; bas le referme. */
-    P.plane = !P.tends && ((I.u && vy > 30 && P.airT > 0.3) || (!I.d && P.vent[1] < -5 && P.airT > 0.06));
+    P.plane = P.voile && !P.tends && ((I.u && vy > 30 && P.airT > 0.3) || (!I.d && P.vent[1] < -5 && P.airT > 0.06));
     if (P.plane) {
       vy = lp(vy, 58 + P.vent[1] * AIR, 0.1);
       vx += P.vent[0] * 34 * dt + d * 110 * dt;
