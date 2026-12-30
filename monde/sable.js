@@ -2,7 +2,7 @@
    Un seul sable, partout, dans le film comme dans le jeu. Il est uni : des bandes, comme le ciel, et c'est la lanterne qui l'éclaire.
    La mer n'a rien laissé sur les bosses ; dans les creux, il reste de longues lames d'eau, si minces qu'elles ne sont que du ciel couché par terre. */
 import { HEURES } from '../film/ciel.js';
-import { T, borne, eclat, entre, hasard, horsDeVue, melange, poly, teinte } from '../film/dessin.js';
+import { T, borne, eclat, entre, hasard, horsDeVue, melange, poly, teinte, tracer } from '../film/dessin.js';
 import { AXE, K, LAGUNE, PLAN, X0, Y0, cime, fondNu, relief } from './plan.js';
 
 const NUIT = HEURES.nuit;
@@ -44,11 +44,12 @@ const sable = (k, h) => {
 export const sableA = (d, h = NUIT) => sable(loinDe(Math.max(3.4, d)), h);
 
 /* ── LES LAMES D'EAU ── x, z : son milieu ; L : sa demi-longueur ; l : sa demi-largeur ; vue : de 0 à 1, elle se découvre */
-export function lame({ x, z, L, l, cle }, oe, lampe, t, { h = NUIT, vue = 1 } = {}) {
-  const s = oe.S(z),
-    d = z - oe.z;
-  if (d < 1.6 || oe.X(x + L, z) < -10 || oe.X(x - L, z) > T.W + 10) return;
-  const y = (u, q) => oe.Y(relief(u, q) + 0.02, Math.max(q, oe.z + 1.3)),
+/* ses trois bords, dans l'espace : le sable mouillé, l'eau, et le ciel qu'elle garde. Ils ne bougent pas : on les cherche une fois */
+const bords = new WeakMap();
+const rivages = q => {
+  let R = bords.get(q);
+  if (R) return R;
+  const { x, z, L, l, cle } = q,
     n = 24,
     bord = (f, c) =>
       Array.from({ length: n + 1 }, (_, i) => {
@@ -56,14 +57,27 @@ export function lame({ x, z, L, l, cle }, oe, lampe, t, { h = NUIT, vue = 1 } = 
           px = x + (u * 2 - 1) * L * (0.94 + 0.06 * f),
           onde = 0.7 + 0.3 * Math.sin(u * 9 + cle * (c + 2)) + 0.2 * Math.sin(u * 21 + cle),
           pz = z + c * l * f * Math.sin(Math.PI * u) ** 0.8 * onde + 0.3 * l * Math.sin(u * 5 + cle);
-        return [oe.X(px, Math.max(pz, oe.z + 1.3)), y(px, pz)];
-      }),
-    forme = f => [...bord(f, 1), ...bord(f, -0.7).reverse()].flat(),
-    k = borne((z - PLAN) / 60, 0, 1);
+        return [px, relief(px, pz) + 0.02, pz];
+      });
+  R = [1.3, 1, 0.5].map(f => [...bord(f, 1), ...bord(f, -0.7).reverse()]);
+  bords.set(q, R);
+  return R;
+};
+export function lame(q, oe, lampe, t, { h = NUIT, vue = 1 } = {}) {
+  const { x, z, L, l, cle } = q;
+  const s = oe.S(z),
+    d = z - oe.z;
+  if (d < 1.6 || oe.X(x + L, z) < -10 || oe.X(x - L, z) > T.W + 10) return;
+  const y = (u, q) => oe.Y(relief(u, q) + 0.02, Math.max(q, oe.z + 1.3)),
+    [autour, eau, coeur] = rivages(q).map(P =>
+      P.flatMap(([u, v, w]) => [oe.X(u, Math.max(w, oe.z + 1.3)), oe.Y(v, Math.max(w, oe.z + 1.3))]),
+    );
+  if (horsDeVue(autour)) return;
+  const k = borne((z - PLAN) / 60, 0, 1);
   /* le sable mouillé autour, l'eau, et le ciel qu'elle garde */
-  poly(melange(sableA(d, h), h.creux, 0.4), forme(1.3), 0.55 * vue);
-  poly(melange('#2b5470', h.ciel[6], 0.25 + 0.6 * k), forme(1), vue);
-  poly(melange('#3f7390', h.ciel[6], 0.3 + 0.6 * k), forme(0.5), 0.7 * vue);
+  poly(melange(sableA(d, h), h.creux, 0.4), autour, 0.55 * vue);
+  poly(melange('#2b5470', h.ciel[6], 0.25 + 0.6 * k), eau, vue);
+  poly(melange('#3f7390', h.ciel[6], 0.3 + 0.6 * k), coeur, 0.7 * vue);
   /* la lune y descend ; la lanterne aussi */
   const lx = T.W * 0.2 - oe.x * 0.05;
   for (let i = 0; i < 7; i++) {
@@ -193,14 +207,7 @@ function rive(A, B, niveau, { X, Y, g, eau }) {
     if (M.length < 3) return;
     const p = M.flatMap(q => [X(q), Y(q)]);
     if (horsDeVue(p)) return;
-    /* tous dans le même sens : là où deux se recouvrent, ils s'ajoutent */
-    let aire = 0;
-    for (let a = 0, b = p.length - 2; a < p.length; b = a, a += 2) aire += p[b] * p[a + 1] - p[a] * p[b + 1];
-    const n = p.length,
-      sens = aire > 0 ? 2 : -2;
-    g.moveTo(p[0], p[1]);
-    for (let k = n + sens; k % n; k += sens) g.lineTo(p[k % n], p[(k % n) + 1]);
-    g.closePath();
+    tracer(p);
   };
   let i = 0,
     j = 0;

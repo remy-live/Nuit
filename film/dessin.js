@@ -91,6 +91,60 @@ const aire = p => {
   for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) s += p[j] * p[i + 1] - p[i] * p[j + 1];
   return s / 2;
 };
+/* la même forme, plus grande de w tout autour : deux facettes voisines se recouvrent d'un rien, et ne laissent pas de jour. Dans les angles aigus, la pointe ne file pas : au plus 2w */
+export const gonfler = (p, w) => {
+  const L = [];
+  for (let i = 0; i < p.length; i += 2) {
+    const n = L.length;
+    if (!n || Math.abs(p[i] - L[n - 2]) + Math.abs(p[i + 1] - L[n - 1]) > 1e-6) L.push(p[i], p[i + 1]);
+  }
+  while (L.length > 2 && Math.abs(L[0] - L.at(-2)) + Math.abs(L[1] - L.at(-1)) <= 1e-6) L.length -= 2;
+  const n = L.length;
+  if (n < 6) return p;
+  if (aire(L) < 0) w = -w;
+  const q = new Array(n);
+  let x = L[n - 2],
+    y = L[n - 1],
+    ux = L[0] - x,
+    uy = L[1] - y,
+    d = Math.hypot(ux, uy);
+  ux /= d;
+  uy /= d;
+  for (let i = 0; i < n; i += 2) {
+    x = L[i];
+    y = L[i + 1];
+    let vx = L[(i + 2) % n] - x,
+      vy = L[(i + 3) % n] - y;
+    d = Math.hypot(vx, vy);
+    vx /= d;
+    vy /= d;
+    /* vers le dehors, entre les deux côtés */
+    const k = w / Math.max(0.5, 1 + ux * vx + uy * vy);
+    q[i] = x + (uy + vy) * k;
+    q[i + 1] = y - (ux + vx) * k;
+    [ux, uy] = [vx, vy];
+  }
+  return q;
+};
+/* une forme de plus dans le tracé en cours. Toutes y tournent dans le même sens : là où deux se recouvrent, elles s'ajoutent */
+export const tracer = p => {
+  const { g } = T,
+    n = p.length,
+    sens = aire(p) < 0 ? -2 : 2;
+  g.moveTo(p[0], p[1]);
+  for (let i = n + sens; i % n; i += sens) g.lineTo(p[i % n], p[(i % n) + 1]);
+  g.closePath();
+};
+/* plusieurs formes d'une même couleur, d'un seul geste */
+export const polys = (c, L) => {
+  L = L.filter(p => !horsDeVue(p));
+  if (!L.length) return;
+  const { g } = T;
+  g.fillStyle = teinte(nocturne(c));
+  g.beginPath();
+  L.forEach(tracer);
+  g.fill();
+};
 /* elle couvre toute l'image : il n'y a rien à découper */
 const partout = p => {
   const [a, b, c, d] = T.vue;
@@ -191,13 +245,8 @@ export const dansTous = (L, f) => {
   g.beginPath();
   const v = [Infinity, Infinity, -Infinity, -Infinity];
   for (const p of L) {
-    /* toutes tournent dans le même sens : là où elles se recouvrent, elles s'ajoutent */
-    const n = p.length,
-      sens = L.length > 1 && aire(p) < 0 ? -2 : 2;
-    g.moveTo(p[0], p[1]);
-    for (let i = n + sens; i % n; i += sens) g.lineTo(p[i % n], p[(i % n) + 1]);
-    g.closePath();
-    for (let i = 0; i < n; i += 2) {
+    tracer(p);
+    for (let i = 0; i < p.length; i += 2) {
       v[0] = Math.min(v[0], p[i]);
       v[1] = Math.min(v[1], p[i + 1]);
       v[2] = Math.max(v[2], p[i]);

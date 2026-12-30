@@ -1,5 +1,5 @@
 /* ═════════════ LES OBJETS DU PHARE ═════════════ les mêmes partout où on les voit. */
-import { T, TAU, borne, halo, hasard, lumiere, melange, placer, poly, rect, retourner, trait } from './dessin.js';
+import { T, TAU, borne, gonfler, halo, hasard, lumiere, melange, placer, poly, polys, rect, retourner, trait } from './dessin.js';
 import { MODELE } from './doriane.js';
 export const poser = (x, y, s, r, f, sens = 1) =>
   placer(x, y, 1, 0, () => (sens < 0 ? retourner(() => placer(0, 0, s, r, f)) : placer(0, 0, s, r, f)));
@@ -148,6 +148,8 @@ export const etoffe = ({ x0, x1, haut, bas, relief, cols, rangs, tons, grain = 0
         b = bas(u);
       N.push([x0 + u * dx * cols, a + (b - a) * v, relief(u, v)]);
     }
+  /* un même ton, une même couche de couleur : le filet est à plat, ses facettes ne se couvrent pas */
+  const pareilles = tons.map(() => []);
   const facette = (p, q, r) => {
     const ax = q[0] - p[0],
       ay = q[1] - p[1],
@@ -158,14 +160,9 @@ export const etoffe = ({ x0, x1, haut, bas, relief, cols, rangs, tons, grain = 0
     let n = [ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx];
     if (n[2] < 0) n = n.map(c => -c);
     const l = Math.hypot(...n) || 1,
-      k = borne((n[0] * soleil[0] + n[1] * soleil[1] + n[2] * soleil[2]) / l, 0, 1),
-      c = tons[Math.min(tons.length - 1, Math.floor(k * tons.length))];
+      k = borne((n[0] * soleil[0] + n[1] * soleil[1] + n[2] * soleil[2]) / l, 0, 1);
     /* un cheveu de plus, pour qu'on ne voie pas le jour entre deux facettes */
-    T.g.lineWidth = 0.2;
-    T.g.lineJoin = 'round';
-    poly(c, [p[0], p[1], q[0], q[1], r[0], r[1]]);
-    T.g.strokeStyle = T.g.fillStyle;
-    T.g.stroke();
+    pareilles[Math.min(tons.length - 1, Math.floor(k * tons.length))].push(gonfler([p[0], p[1], q[0], q[1], r[0], r[1]], 0.1));
   };
   const w = cols + 1;
   for (let j = 0; j < rangs; j++)
@@ -182,6 +179,7 @@ export const etoffe = ({ x0, x1, haut, bas, relief, cols, rangs, tons, grain = 0
         facette(b, d, c);
       }
     }
+  tons.forEach((c, i) => polys(c, pareilles[i]));
 };
 /* une ligne douce qui passe par des points [x, y] */
 export const ligne = L => x => {

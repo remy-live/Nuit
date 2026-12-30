@@ -1,7 +1,7 @@
 /* ═════════════ LA FALAISE ═════════════ de près, la montagne est bâtie : de grandes dalles, dressées l'une devant l'autre, et des éclats dans leurs creux.
    Chaque bloc est un volume : une tablette où la lune se pose, une arête, une joue claire et une joue sombre ; il fait de l'ombre à ceux qui sont derrière. La paroi est calme : de grands pans, par endroits rompus en dalles plus petites, et quelques pierres tombées, qui dorment sur les tablettes.
    peindre(face, i, j) : la couleur d'une face. Elle dit où elle est (x, y), vers où elle regarde (n), et si c'est une tablette (haut). */
-import { T, entre, hasard, horsDeVue, poly } from '../film/dessin.js';
+import { T, entre, gonfler, hasard, horsDeVue, poly } from '../film/dessin.js';
 
 /* trois tailles, des contreforts aux dalles : largeur, hauteur, tablette, saillie, et la part de la paroi qu'elles couvrent. De loin, on ne voit que les contreforts ; en approchant, le reste vient s'y ajouter. */
 const TAILLES = [
@@ -158,15 +158,13 @@ export function falaise([x0, y0, x1, y1], fin, fort, peindre) {
   const { g } = T;
   const facette = (f, i, j) => {
     if (horsDeVue(f.p)) return;
-    g.fillStyle = g.strokeStyle = peindre(f, i, j);
-    g.lineWidth = 0.4;
-    g.lineJoin = 'round';
+    const p = (f.bords ??= gonfler(f.p, 0.2));
+    g.fillStyle = peindre(f, i, j);
     g.beginPath();
-    g.moveTo(f.p[0], f.p[1]);
-    for (let k = 2; k < f.p.length; k += 2) g.lineTo(f.p[k], f.p[k + 1]);
+    g.moveTo(p[0], p[1]);
+    for (let k = 2; k < p.length; k += 2) g.lineTo(p[k], p[k + 1]);
     g.closePath();
     g.fill();
-    g.stroke();
   };
   for (let n = 0; n < fin; n++) {
     const { w, h } = TAILLES[n],

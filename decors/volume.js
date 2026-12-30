@@ -1,7 +1,7 @@
 /* ═════════════ DES VOLUMES ═════════════
    Un décor est fait de facettes posées dans l'espace : en mètres, x vers la droite, y vers le haut, z vers le large. La caméra est celle de tout le monde (monde/paysage.js) :
    de près ou de loin, un mur reste à sa place. Chaque facette prend la lune selon sa pente, la lanterne selon sa distance, et la brume selon son éloignement. */
-import { T, entre, hasard, horsDeVue, melange, rvb, teinte } from '../film/dessin.js';
+import { T, entre, gonfler, hasard, horsDeVue, melange, rvb, teinte } from '../film/dessin.js';
 import { facette } from '../monde/clarte.js';
 import { AXE, K, PLAN, X0, Y0 } from '../monde/plan.js';
 
@@ -203,7 +203,8 @@ function Volume(oe, l) {
           const E = Q.map(p => [oe.X(p[0], p[2]), oe.Y(p[1], p[2])]);
           if (E.every(q => q[0] < -8) || E.every(q => q[0] > T.W + 8) || E.every(q => q[1] > 208) || E.every(q => q[1] < -8))
             continue;
-          if (horsDeVue(E.flat())) continue;
+          let e = E.flat();
+          if (horsDeVue(e)) continue;
           const d = M[2] - oe.z,
             q = o.nu
               ? rvb(c)
@@ -216,17 +217,13 @@ function Volume(oe, l) {
             w = o.nu ? 0 : (1 - Math.exp(-Math.max(0, d - 9) / 70)) * (o.brume ?? 1);
           const a = g.globalAlpha;
           g.globalAlpha = a * (o.a ?? 1);
-          g.fillStyle = g.strokeStyle = teinte(w > 0.01 ? melange(q, BRUME, w) : q);
+          g.fillStyle = teinte(w > 0.01 ? melange(q, BRUME, w) : q);
+          if (!o.a) e = gonfler(e, 0.09);
           g.beginPath();
-          E.forEach((q, i) => g[i ? 'lineTo' : 'moveTo'](...q));
+          g.moveTo(e[0], e[1]);
+          for (let i = 2; i < e.length; i += 2) g.lineTo(e[i], e[i + 1]);
           g.closePath();
           g.fill();
-          /* deux facettes voisines ne laissent pas de jour */
-          if (!o.a) {
-            g.lineWidth = 0.18;
-            g.lineJoin = 'round';
-            g.stroke();
-          }
           g.globalAlpha = a;
         }
       },
