@@ -212,17 +212,23 @@ const leSol = (d, { a, b, bas, RUE, TERRASSE }) =>
   ]);
 
 /* tout le passage. la(z, peindre, o) : poser une toile de cette ville. q : { a, b : ses deux murs ; bas, haut : le sol de chaque côté ; pied : le sol de la rue sous la porte ; z : la rue de devant ; murs : les deux maisons qui le bordent ; mer }.
-   coulisse : ce qui nous cache l'autre rue s'écarte quand on y va */
-export function passage(la, q, coulisse) {
+   coulisse : ce qui nous cache l'autre rue s'écarte quand on y va.
+   ecart(a, b) : à combien de mètres on est de ce passage, à gauche ou à droite ; 0, on est devant ou dedans. Ses murs cachent tout ce qui est derrière eux : les autres passages se peignent donc avant lui, du plus éloigné au plus proche, chacun d'un bloc. */
+export function passage(la, q, coulisse, ecart = () => 0) {
   const RUE = q.z + LARGE[1],
     TERRASSE = q.z + RUE_A_RUE - LARGE[0],
     FOND = q.z + RUE_A_RUE,
-    p = { pied: q.bas, ...q, RUE, TERRASSE, z0: q.z + PIED };
+    p = { pied: q.bas, ...q, RUE, TERRASSE, z0: q.z + PIED },
+    /* le rang d'un morceau : à sa place si l'on est dans ce passage, avec tout son bloc sinon */
+    bloc = (n, chezLui) => () => {
+      const e = ecart(q.a, q.b);
+      return n && !e ? chezLui : FOND + 0.02 + (0.02 * e) / (e + 20) - n * 1e-6;
+    };
   return [
     la(TERRASSE, d => (q.haut - q.bas > 0.5 ? lesMarches(d, p) : leSol(d, p)), { rang: FOND + 0.05 }),
-    la(TERRASSE, d => laRuelle(d, p), { coulisse, rang: FOND + 0.02 }),
-    la(TERRASSE - 0.8, d => laSeconde(d, p), { coulisse, rang: TERRASSE - 1.3 }),
-    la(RUE + VOUTE, d => laVoute(d, p), { coulisse }),
+    la(TERRASSE, d => laRuelle(d, p), { coulisse, rang: bloc(0) }),
+    la(TERRASSE - 0.8, d => laSeconde(d, p), { coulisse, rang: bloc(1, TERRASSE - 1.3) }),
+    la(RUE + VOUTE, d => laVoute(d, p), { coulisse, rang: bloc(2, RUE + VOUTE) }),
     la(RUE, (d, t) => laPorte(d, p, t), { coulisse, rang: RUE - 0.02 }),
   ];
 }

@@ -156,6 +156,15 @@ export function Plans(N, { rues, passages }) {
     get enRoute() {
       return !!trajet;
     },
+    /* les rues qu'on voit vivre : celle où elle est ; en chemin, les deux */
+    get vives() {
+      return trajet ? [trajet.q.rue, trajet.q.rue + 1] : [ici];
+    },
+    /* à combien de mètres elle est de ce qui va de a à b, à gauche ou à droite */
+    ecart(a, b) {
+      const { x } = ou();
+      return Math.max(0, a - x, x - b);
+    },
     get derriere() {
       return !!(ici || trajet);
     },

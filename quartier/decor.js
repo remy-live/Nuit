@@ -252,8 +252,8 @@ export const LOINTAINS = [
   averse(RUES[1].z + 3, 60, 21, 0.2),
   averse(PLAN + 4, 60, 31, 0.22),
 ];
-/* une rue : ses maisons, ses passages, son sol, ce qui la barre. coulisse : comme elle s'écarte ; fissure() : où en est la fente du quai, de 0 à 1 */
-export function rue(i, { coulisse = null, fissure = () => 0 } = {}) {
+/* une rue : ses maisons, ses passages, son sol, ce qui la barre. coulisse : comme elle s'écarte ; ecart(a, b) : à combien de mètres elle est de ce qui va de a à b ; fissure() : où en est la fente du quai, de 0 à 1 */
+export function rue(i, { coulisse = null, fissure = () => 0, ecart } = {}) {
   const q = RUES[i],
     mur = q.z + LARGE[1],
     bord = q.z - LARGE[0],
@@ -272,6 +272,7 @@ export function rue(i, { coulisse = null, fissure = () => 0 } = {}) {
           murs: [voisine('x1', p.de), voisine('x0', p.a)],
         },
         coulisse,
+        ecart && ((a, b) => ecart(X + a, X + b)),
       ),
     ),
     ...FACADES[i].map(h => la(mur, (d, t) => maison(d, h, t), { coulisse, fixe: 1 })),
@@ -380,7 +381,7 @@ export function Decor(N, plans, { dx, cadre }) {
       ...LOINTAINS,
       ...RUES.flatMap((_, i) => {
         const coulisse = i < RUES.length - 1 ? plans.coulisse(i) : null;
-        return [...rue(i, { coulisse, fissure: () => N.e.fissure }), vie(i, coulisse)];
+        return [...rue(i, { coulisse, fissure: () => N.e.fissure, ecart: plans.ecart }), vie(i, coulisse)];
       }),
     ],
     pres = averse(PLAN - 4, 26, 41, 0.3),

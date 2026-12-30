@@ -11,7 +11,7 @@ const pres = oe => oe.pres ?? 1;
 /* z : à quelle distance ; peindre(d, t). d.p(couleur, points, alpha) ; d.feu(couleur, points) : ce qui brille ; d.voit(a, b) : ce morceau est-il dans l'image ; d.a(z, x, y) : ce point, à une autre distance ; d.lueur(x, y, r) : une fenêtre allumée ;
    fixe : rien n'y bouge, une image suffit, même de près ;
    coulisse : elle s'écarte quand la vue passe devant (monde/plans.js) ;
-   style : comment les couleurs se posent (styles.js) ; nuit : une silhouette tout près de nous, presque noire ; rang : quand la peindre, si ce n'est pas à son tour */
+   style : comment les couleurs se posent (styles.js) ; nuit : une silhouette tout près de nous, presque noire ; rang : quand la peindre, si ce n'est pas à son tour ; ce peut être une fonction, quand cela dépend d'où l'on est */
 export const toile = (style, x, y, z, peindre, { nuit = 0, rang = z, coulisse = null, fixe = 0 } = {}) => {
   const tons = new Map(),
     /* une couleur à travers tant de brume, par trentièmes : on ne la mélange qu'une fois */
@@ -24,7 +24,9 @@ export const toile = (style, x, y, z, peindre, { nuit = 0, rang = z, coulisse = 
     envers = P => P.map((v, i) => (i % 2 ? -v : v));
   let profonde = false; // on y peint des choses à d'autres distances
   const moi = {
-    z: rang,
+    get z() {
+      return typeof rang === 'function' ? rang() : rang;
+    },
     dessin(large, l, t, r) {
       const oe = coulisse ? coulisse(large, r) : large;
       if (z < oe.z + pres(oe)) return;

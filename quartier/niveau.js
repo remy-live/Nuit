@@ -155,10 +155,9 @@ export function Quartier(depart = 'quai') {
     /* il pleut là où l'on regarde ; les caniveaux emportent l'eau */
     m.pluie = AVERSE;
     m.averse = e.carte ? [cadre[i][0], cadre[i][2], py(HAUT)] : [P.x - 420, P.x + 420, P.y - 330];
-    if (i) m.vider(cadre[i][0], cadre[i][2], 0.06);
-    else m.vider(cadre[0][0], px(0, CITERNE.x0) - 2, 0.06);
-    if (i === 0) m.vider(px(0, 8.4), px(0, 10.8), 0.2);
-    verser(i);
+    RUES.forEach((_, k) => m.vider(cadre[k][0], k ? cadre[k][2] : px(0, CITERNE.x0) - 2, 0.06));
+    m.vider(px(0, 8.4), px(0, 10.8), 0.2);
+    plans.vives.forEach(verser);
     if (!P.lampe && P.mode === 'releve') P.prendreLampe();
     /* le dernier fanal : on recule, et on voit tout le quartier, avec les feux qu'elle y a laissés. Dès qu'elle marche, on revient : l'eau coule. */
     if (dernier.feu) {

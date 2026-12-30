@@ -309,7 +309,7 @@ const ville = style => {
     mur: 1,
     assise: 0.27,
     vh: [262, 214],
-    choses: ({ coulisse }) => [
+    choses: ({ coulisse, ecart }) => [
       la(PLAN + 44, peindreAuLoin),
       la(PLAN + 24, peindrePlusPres),
       la(PLAN + 13, peindreEnFace),
@@ -329,6 +329,7 @@ const ville = style => {
             murs: [MAISONS.find(q => q.x1 === a), MAISONS.find(q => q.x0 === b)],
           },
           coulisse,
+          (g, d) => ecart(X + g, X + d),
         ),
       ).flat(),
       la(RUE, peindreLesFacades, { coulisse }),

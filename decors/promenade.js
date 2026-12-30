@@ -86,7 +86,7 @@ export const promenade = ({
         passages: fond.passages.map(([de, a]) => ({ rue: 0, de, a, sols: [haut, fond.sol], marches: [PIED, MARCHES, GIRON] })),
       });
     if (derriere) plans.poser(x0 + ou, 1, fond.sol(x0 + ou));
-    const L = (fond ? choses({ coulisse: plans.coulisse() }) : choses).flat(),
+    const L = (fond ? choses({ coulisse: plans.coulisse(), ecart: plans.ecart }) : choses).flat(),
       pres = L.filter(q => q.z <= PLAN).sort((a, b) => b.z - a.z),
       loin = L.filter(q => q.z > PLAN),
       vu = () => plans?.vu() || { x: P.x, y: P.y, z: PLAN, k: 0, avance: P.f },
