@@ -10,7 +10,7 @@ window.ROBOT = (max, vu = () => {}) => {
   while (n < max * 60 && !N.fini) {
     const feu = m.lampe.feu, mort = m.torches.find(t => Math.abs(t.x - 6004) < 1);
     let k = '', a = 0;
-    if (P.mode === 'nage' || S.songe.t && !S.songe.parti && P.y > 760) k = m.songe ? '' : vers(P.x < 4840 ? 4600 : 5150);
+    if (P.mode === 'nage' || S.maree.t && !S.maree.parti && P.y > 760) k = m.mer ? '' : vers(P.x < 4840 ? 4600 : 5150);
     else if (P.mode === 'echelle' || P.mode === 'hisse') k = 'u';
     else if (P.y > 1900) {
       if (!feu) { k = vers(4476); a = agir(/flamme/); }
@@ -30,7 +30,7 @@ window.ROBOT = (max, vu = () => {}) => {
   }
   return n / 60;
 };
-window.ETAT = () => { const { P, m } = N, S = N.e.suite; return P.x.toFixed(0) + ',' + P.y.toFixed(0) + ' ' + P.mode + ' lampe' + m.lampe.feu + ' fanaux ' + m.torches.map(t => t.feu).join('') + ' songe ' + S.songe.t.toFixed(1) + '/' + S.songe.parti.toFixed(1) + ' algue ' + S.geante.debout.toFixed(2) + ' but ' + N.but?.nom + ' gouttes ' + m.eau.gouttes.length; };
+window.ETAT = () => { const { P, m } = N, S = N.e.suite; return P.x.toFixed(0) + ',' + P.y.toFixed(0) + ' ' + P.mode + ' lampe' + m.lampe.feu + ' fanaux ' + m.torches.map(t => t.feu).join('') + ' maree ' + S.maree.t.toFixed(1) + '/' + S.maree.parti.toFixed(1) + ' algue ' + S.geante.debout.toFixed(2) + ' but ' + N.but?.nom + ' gouttes ' + m.eau.gouttes.length; };
 """
 subprocess.run(['/tmp/srv.sh'])
 with sync_playwright() as p:

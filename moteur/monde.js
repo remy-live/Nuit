@@ -1085,14 +1085,15 @@ function Monde(sc) {
       }
     } else
       for (const t of m.torches)
-        if (t.feu && Math.hypot(l.x - t.x, l.y - t.y) < 13 && !m.dedans(l.x, l.y)) {
+        if (t.feu && !t.froid && Math.hypot(l.x - t.x, l.y - t.y) < 13 && !m.dedans(l.x, l.y)) {
           l.feu = 1;
           l.air = 1;
           m.sons.push('feu');
         }
     for (const t of m.torches) {
       t.air = sousLaChute(t) ? (t.air ?? 1) - dt / 0.28 : 1;
-      if (t.feu && (m.dedans(t.x, t.y) || t.air <= 0)) t.feu = 0;
+      /* t.froid : une lumière vivante, sans flamme. L'eau n'y peut rien, et on n'y prend pas de feu. */
+      if (t.feu && !t.froid && (m.dedans(t.x, t.y) || t.air <= 0)) t.feu = 0;
     }
     for (const q of m.fanaux) {
       q.feu = m.dedans(q.x, q.y - 3) ? 0 : 1;

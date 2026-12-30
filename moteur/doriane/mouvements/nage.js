@@ -229,8 +229,8 @@ MOUVEMENTS.nage = D => {
     /* « haut » la ramène à la surface, pas au-dessus */
     const but = nv == null ? null : T ? Math.max(nv + 25, T.bas + 27) : nv + 25;
     const monte = but == null ? 0 : cl((but - P.y) * 5, -60, 50);
-    /* un courant la porte, dans une mer rêvée */
-    const [cx, cy] = m.songe?.courant || [0, 0];
+    /* la mer a ses courants */
+    const [cx, cy] = m.mer?.courant || [0, 0];
     const vx = lp(P.vx, (sort || d * vm + P.vent[0] * 2) + cx, vm < ALLURE ? 0.18 : 0.11);
     const reste = P.plonge && profond && !I.u && nv != null;
     const vyBut = I.d

@@ -177,7 +177,7 @@ const niveauxDuPhare = N => {
 const EN_DESCENDANT = [
   [N => N.e.suite.e.fin > 5 || N.fini, [38, 50, 57, 62, 66, 69]],
   [N => N.e.suite.e.fin, [43, 50, 55, 59, 62, 66]],
-  [N => N.e.suite.songe.t && !N.e.suite.songe.parti, [41, 48, 57, 60, 64, 69]],
+  [N => N.e.suite.maree.t && !N.e.suite.maree.parti, [41, 48, 57, 60, 64, 69]],
   [N => N.P.x > 5860 && N.P.y < 300, [43, 50, 55, 59, 62]],
   [N => N.P.x > 5860 && N.P.y < 800, [40, 47, 55, 59, 62]],
   [N => N.P.y > 1960, [36, 48, 55, 60, 64]],
@@ -198,9 +198,9 @@ const niveauxDeLaDescente = N => {
     fond = borne((P.y - 1500) / 700, 0, 1),
     rive = borne((P.x - 1480) / 220, 0, 1) * fond,
     large = borne(e.suite.e.fin / 6, 0, 1),
-    songe = e.suite.songe.k;
+    maree = e.suite.maree.y == null ? 0 : 1;
   return {
-    mer: 0.1 * rive + 0.4 * large + 0.5 * songe,
+    mer: 0.1 * rive + 0.4 * large + 0.5 * maree,
     creux: 0.12 + 0.3 * grotte + 0.3 * large,
     vent: grotte ? 0.06 + 0.3 * vite : (0.3 - 0.2 * fond) * (1 - 0.6 * large) + 0.5 * vite,
     lampe: 0,
@@ -477,10 +477,9 @@ export const Son = (() => {
       sonner(n, 0.1, 2.6);
       sonner(n + 12, 0.03, 1.4, 0.04);
     },
-    /* la mer se souvient : un souffle qui monte de très bas, puis un accord qui s'ouvre */
-    souvenir() {
-      glisser('sine', 36, 73, 9, 0.2, 0.9);
-      claquer(300, 7, 0.3, 'lowpass', 0.8);
+    /* le rayon part : il file vers le ciel, et un accord s'ouvre derrière lui */
+    rayon() {
+      glisser('sine', 110, 880, 1.6, 0.12, 0.9);
       for (const [n, r] of [
         [57, 0.6],
         [64, 2],
@@ -488,6 +487,11 @@ export const Son = (() => {
         [76, 5],
       ])
         sonner(n, 0.12, 6, r);
+    },
+    /* la mer arrive : un grondement, de très loin et de très bas */
+    maree() {
+      glisser('sine', 34, 62, 9, 0.24, 0.9);
+      claquer(260, 9, 0.4, 'lowpass', 0.8);
     },
     clac: () => glisser('square', 900, 500, 0.03, 0.035),
     /* la fusée est à plus d'un kilomètre : on la voit d'abord, le coup n'arrive que quatre secondes après, sourd */

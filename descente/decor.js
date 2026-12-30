@@ -24,6 +24,7 @@ import { eclaire, lueur, rayonner } from '../monde/clarte.js';
 import { creux, enfouir, montagneDePres } from '../monde/roche.js';
 import { viser } from '../monde/vue.js';
 import { algues, chenal, foret } from '../decors/semis.js';
+import { deuxEaux } from '../remontee/mer.js';
 import { DRISSE, ECHELLES, FANAUX, MAT, VOILE } from './choses.js';
 
 /* ── LE CADRE ── où l'on est décide de quelle distance on regarde : [x0, y0, x1, y1, hauteur du cadre, de combien on regarde plus loin vers la droite] */
@@ -60,21 +61,25 @@ export function cadrer(e) {
   return (r, P, m, k) => {
     let [vh, devant] = [200, 0];
     for (const [x0, y0, x1, y1, h, d = 0] of CADRES) if (P.x >= x0 && P.x <= x1 && P.y >= y0 && P.y <= y1) [vh, devant] = [h, d];
-    /* dans le songe, on voit large ; quand la mer s'en va, plus large encore */
-    const { songe } = e.suite;
-    if (songe.t)
-      vh = entre(
-        vh,
-        songe.parti ? 520 : 350,
-        songe.parti ? doux(songe.parti, 0.4, 2.5) * (1 - doux(songe.parti, 5, 7.5)) : doux(songe.t, 0.5, 5),
-      );
+    /* la marée : on lève les yeux avec le rayon, on voit venir la mer ; puis on nage avec elle ; puis on la regarde partir, et le rayon mourir */
+    const { maree } = e.suite,
+      leve = doux(maree.t, 0.1, 1.4) * (1 - doux(maree.t, 5.5, 8)),
+      part = doux(maree.parti, 0.1, 1.4);
+    if (maree.t) {
+      vh = entre(entre(entre(vh, 350, doux(maree.t, 0.1, 1.4)), 440, leve), 680, part);
+      devant = entre(devant, -360, part);
+    }
     const vite = borne((Math.hypot(P.vx, P.vy) - 120) / 220, 0, 1);
     vh *= 1 + 0.35 * vite;
     const w = (vh * r.vw0) / r.vh0,
       tombe = borne(P.vy / 300, 0, 1);
     viser(r, k, {
       x: P.x + P.f * w * 0.07 + P.vx * 0.12 + devant,
-      y: P.y - vh * entre(0.12, -0.02, tombe) - 14 + (P.mode === 'echelle' || P.mode === 'corde' ? vh * 0.12 : 0),
+      y:
+        P.y -
+        vh * (entre(0.12, -0.02, tombe) + 0.13 * leve - 0.1 * part) -
+        14 +
+        (P.mode === 'echelle' || P.mode === 'corde' ? vh * 0.12 : 0),
       vh,
       vif: entre(0.05, 0.12, vite),
       /* en reculant, on voit toujours le phare et elle : la carte glisse avec elle vers le large */
@@ -138,7 +143,7 @@ export const fanal = t => g => {
   const avant = T.g,
     { x, y } = t;
   T.g = g;
-  trait('#54303a', x - 9.2, y + 38, 0.9, x - 8, y - 11, 0.8);
+  trait('#54303a', x - 9.2, y + (t.pied || 38), 0.9, x - 8, y - 11, 0.8);
   trait('#54303a', x - 8.4, y - 10.6, 0.7, x + 0.4, y - 11, 0.6);
   verre(x, y, t.feu);
   eclat(t);
@@ -431,9 +436,15 @@ export function derriere(e, r, m) {
   const t = m.t,
     l = m.lampe;
   T.nuit = 0;
-  horizon(r, t, [...LAISSES.map(q => ({ z: q.z, dessin: oe => q.dessin(oe, l, t, r) })), ...e.suite.decor.loin(r)], 0, {
-    lampe: l,
-  });
+  /* quand la mer revient, on la voit comme dans le film ; et ce qui est dessous, par le dedans */
+  const { maree, decor } = e.suite,
+    posees = L => L.map(q => ({ z: q.z, dessin: oe => q.dessin(oe, l, t, r) })),
+    seches = posees([...LAISSES, ...decor.loin]);
+  deuxEaux(r, maree.y, t, dessous =>
+    dessous
+      ? horizon(r, t, [...seches, ...posees(decor.sousLaMer)], 0, { lampe: l })
+      : horizon(r, t, seches, 0, { lampe: l, eau: maree.y == null ? undefined : (Y0 - maree.y) / K }),
+  );
   creux(r, l);
   /* le mât est coincé dans la montagne : il en sort, donc la roche, le filet et elle passent devant lui */
   if (enVue(r, MAT.x0 - 40, MAT.y - 40, MAT.x1 + 40, MAT.y + 20)) mat(l);
@@ -473,15 +484,17 @@ export function devant(e, r, m) {
   e.suite.decor.devant(r);
   if (l.lum > 0.02) lumiere(() => halo('#ffb454', l.x, l.y, 40, 0.26 * l.lum, 5));
 }
-/* de quelle lumière elle est éclairée : la lune, bleue et faible ; la lanterne, quand elle est près. Par paliers, pour que sa tête ne soit pas repeinte à chaque image. */
+/* de quelle lumière elle est éclairée : la lune, bleue et faible ; le rayon, clair et froid ; la lanterne, quand elle est près. Par paliers, pour que sa tête ne soit pas repeinte à chaque image. */
 const tons = new Map();
-export function teinte(m) {
+export function teinte(m, e) {
   return (x, y) => {
     const l = m.lampe,
-      k = Math.round(6 * l.lum * borne(1.15 - Math.hypot(l.x - x, l.y - y) / 95, 0, 1)) / 6;
-    let f = tons.get(k);
+      k = Math.round(6 * l.lum * borne(1.15 - Math.hypot(l.x - x, l.y - y) / 95, 0, 1)) / 6,
+      froid = Math.round(6 * e.suite.maree.clarte(x, y)) / 6,
+      cle = k * 60 + froid * 6;
+    let f = tons.get(cle);
     if (!f) {
-      const L = [0.5, 0.56, 0.82].map((v, i) => entre(v, [1, 0.95, 0.88][i], k)),
+      const L = [0.5, 0.56, 0.82].map((v, i) => entre(entre(v, [0.92, 1, 0.98][i], froid), [1, 0.95, 0.88][i], k)),
         vus = new Map();
       f = q => {
         let v = vus.get(q);
@@ -500,7 +513,7 @@ export function teinte(m) {
         }
         return v;
       };
-      tons.set(k, f);
+      tons.set(cle, f);
     }
     return f;
   };

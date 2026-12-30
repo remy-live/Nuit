@@ -1,26 +1,28 @@
 /* ═════════════ LA REMONTÉE ═════════════
-   La suite de la descente, dans le même monde : le corail, le songe, la falaise, le port.
-     la lanterne rend ses couleurs au corail · on donne du feu à la perle comme à un fanal : tout le jardin s'éveille, et se souvient de la mer
-     la mer du songe la porte en haut de la falaise ; elle n'éteint rien
-     l'eau qui tombe, elle, éteint : au pied de l'algue, il faut une lumière que la chute n'atteint pas */
+   La suite de la descente, dans le même monde : le corail, la marée, la falaise, le port.
+     la lanterne rend ses couleurs au corail · on donne du feu à la perle comme à un fanal : tout le jardin s'éveille, et elle jette un rayon jusqu'au ciel
+     l'eau va à la lumière : la mer revient, et porte Doriane en haut de la falaise ; quand le rayon meurt, elle repart (maree.js)
+     l'eau éteint : la mer a éteint la lanterne ; la chute, au pied de l'algue, l'éteint aussi. Il faut une lumière qu'elle n'atteint pas. */
 import { Algue } from '../descente/algue.js';
 import { K, enX, solDuFond } from '../monde/plan.js';
-import { BENITIER, FANAL_MORT, FIN, GEANTE, SOURCE } from './choses.js';
+import { BENITIER, FEUX, FIN, GEANTE, SOURCE } from './choses.js';
 import { Decor } from './decor.js';
-import { Songe } from './songe.js';
+import { Maree } from './maree.js';
 
 const ONDE = 9; // à combien de mètres par seconde l'éveil gagne le jardin
 export function Remontee(N) {
   const { m, P } = N,
     l = m.lampe,
     e = { ouvert: 0, eveil: 0, fin: 0 },
-    songe = Songe(N),
+    maree = Maree(N),
     geante = Algue(m, { ...GEANTE, sol: solDuFond });
-  m.torches.find(t => t.x === FANAL_MORT[0]).feu = 0;
-  /* la perle est un fanal éteint : on lui donne du feu du même geste */
-  const perle = { x: BENITIER.x, y: BENITIER.y - BENITIER.perle, feu: 0, dessin: () => {} };
+  const [bord, mort] = FEUX.map(q => m.torches.find(t => t.x === q[0]));
+  bord.pied = 56; // sur un grand mât : la mer passe dessous
+  mort.feu = 0;
+  /* la perle est un fanal éteint : on lui donne du feu du même geste. Ce qu'elle rend est une lumière froide. */
+  const perle = { x: BENITIER.x, y: BENITIER.y - BENITIER.perle, feu: 0, froid: 1, dessin: () => {} };
   m.torches.push(perle);
-  const decor = Decor(N, e, songe, geante);
+  const decor = Decor(N, e, maree, geante);
 
   /* chaque corail que la lanterne approche garde ses couleurs ; la perle allumée, l'éveil les gagne tous, du plus proche au plus lointain */
   const eveiller = dt => {
@@ -42,7 +44,7 @@ export function Remontee(N) {
   };
   return {
     e,
-    songe,
+    maree,
     geante,
     decor,
     occupe: () => e.fin > 0,
@@ -53,12 +55,12 @@ export function Remontee(N) {
       e.ouvert += ((perle.feu ? 1 : 0) - e.ouvert) * (1 - Math.exp(-dt * 1.3));
       if (perle.feu) {
         e.eveil += dt;
-        if (e.eveil > 4.6 && !songe.t) songe.commencer();
+        if (e.eveil > 2.4) maree.commencer();
       }
-      const revait = songe.t > 0;
-      songe.pas(dt);
+      const haute = maree.t > 0;
+      maree.pas(dt);
       /* la mer partie, le bénitier se referme ; on pourrait le lui redemander */
-      if (revait && !songe.t) perle.feu = e.eveil = 0;
+      if (haute && !maree.t) perle.feu = e.eveil = 0;
       /* au pied de l'escalier du quai : elle s'arrête, on recule, et on voit d'où elle vient */
       if (e.fin) {
         e.fin += dt;

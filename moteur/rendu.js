@@ -2451,7 +2451,15 @@ function Rendu(cv) {
     rais();
     verres();
     const L = (nappes = m.contours(r.cx, r.cx + r.vw));
-    eau(L);
+    /* ce qui restait d'eau est rendu à la mer, là où elle est revenue */
+    if (m.mer) {
+      g.save();
+      g.beginPath();
+      g.rect(r.cx - 40, r.cy - 40, r.vw + 80, m.mer.y - r.cy + 40);
+      g.clip();
+      eau(L);
+      g.restore();
+    } else eau(L);
     /* ce qui est fait d'eau passe, comme elle, derrière la roche et les choses */
     for (const e of m.ennemis || []) e.dessine(r);
     for (const s of m.sabliers) sablier(s);

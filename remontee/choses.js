@@ -10,7 +10,7 @@ BENITIER.y = solDuFond(BENITIER.x);
 export const EAU = [[4540, LAGUNE, 5110, 2300, 1]];
 /* la première terrasse : un fanal brûle à son bord ; un autre, mort, est au pied de l'algue. Le dernier brûle sur la troisième. */
 export const FANAL_MORT = [6004, H.a - 30];
-export const FEUX = [[5936, H.a - 28], FANAL_MORT, [6328, H.c - 30]];
+export const FEUX = [[5938, H.a - 47], FANAL_MORT, [6328, H.c - 30]];
 export const GEANTE = { x: 6048, bas: H.a, haut: 546, s: 1 };
 /* une source sort de la roche, coule sur la deuxième terrasse, tombe devant l'algue, puis dans le vide */
 export const SOURCE = { x: 6226, y: 505, debit: 2.3 };

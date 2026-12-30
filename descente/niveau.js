@@ -99,7 +99,7 @@ export function Descente({ phare = null, feu = 1, ici: depart = null } = {}) {
   const N = lieu(sc, ...(depart || [PORTE.x, PARVIS.y])),
     { m, P } = N;
   N.e = e;
-  sc.decor.teinte = teinte(m);
+  sc.decor.teinte = teinte(m, e);
   const barque = m.corps.find(b => b.k === 'canot');
   barque.dessin = peindreCanot(m.lampe);
   P.cire = 1;

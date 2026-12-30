@@ -798,7 +798,8 @@ function Eau(m, sc, lire) {
     const solides = m.corps.filter(b => !b.fantome && !b.lampe && !b.bete && !b.creux && !b.oriane && b.mat !== 'corde');
     for (let i = gouttes.length - 1; i >= 0; i--) {
       const q = gouttes[i];
-      if (q.a <= 0) {
+      /* ce qui tombe à la mer n'est plus que de la mer */
+      if (q.a <= 0 || (m.mer && q.y > m.mer.y)) {
         gouttes.splice(i, 1);
         continue;
       }
@@ -1169,13 +1170,16 @@ function Eau(m, sc, lire) {
     const k = y == null ? -1 : caseEn(x, y);
     return m.houle(x) * (k < 0 ? 1 : calme(k));
   };
+  /* m.mer = { y, courant } : quand le lieu est repris par la mer, elle couvre tout jusqu'à la hauteur y. Trop grande pour être calculée goutte à goutte, elle est de l'eau comme l'autre pour tous ceux qui demandent où est l'eau : elle porte, elle mouille, elle éteint. */
   m.dedans = (x, y) => {
+    if (m.mer && y > m.mer.y) return true;
     const n = niv(x, y);
     return n != null && y > n;
   };
   m.niveau = (x, y, h = 8) => {
-    const n = niv(x, y);
-    return n == null || n > y + h ? null : n - m.vague(x, y) * 0.9;
+    const n = niv(x, y),
+      ici = n == null || n > y + h ? null : n - m.vague(x, y) * 0.9;
+    return m.mer && m.mer.y <= y + h ? Math.min(ici ?? m.mer.y, m.mer.y) : ici;
   };
   let ploc = 1; /* le quart d'image où l'on est */
   const o = {

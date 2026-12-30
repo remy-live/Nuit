@@ -183,7 +183,7 @@ function Actions(D) {
   const donnerLeFeu = () => {
     if (!P.lampe) return;
     const prend = !lampe.feu;
-    const t = m.torches.find(q => aPortee(q) && !q.volet && !!q.feu === prend && !m.dedans(q.x, q.y));
+    const t = m.torches.find(q => aPortee(q) && !q.volet && !!q.feu === prend && !(prend && q.froid) && !m.dedans(q.x, q.y));
     return (
       t && {
         nom: prend ? 'lever la lanterne jusqu’à la flamme' : 'allumer le fanal',
