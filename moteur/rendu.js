@@ -1050,6 +1050,15 @@ function Rendu(cv) {
       rect(TOLE2, v.x - 6, v.y0 - h + 4, 12, 3);
       const e = ease(v.k),
         y = v.b.y - h / 2;
+      if (v.barreaux) {
+        /* une herse, vue par la tranche : ses traverses, les têtes de ses barreaux, et leurs pointes */
+        rect(TOLE2, v.x - 0.8, y, 1.6, h - 2);
+        rect('#8f9bb0', v.x - 0.8, y, 0.5, h - 2);
+        for (let k = y + 3; k < y + h - 4; k += 8) rect(TOLE, v.x - 2.6, k, 5.2, 1.8);
+        poly(TOLE, [v.x - 1.8, y + h - 4, v.x + 1.8, y + h - 4, v.x, y + h]);
+        limb('#8f9bb0', v.x, v.y0 - h + 6, 0.5, v.x, y, 0.5);
+        continue;
+      }
       poly(TOLE, [v.x - 2.5, y, v.x + 2.5, y, v.x + 2.5, y + h, v.x - 2.5, y + h]);
       rect(TOLE2, v.x - 2.5, y, 1.2, h);
       for (let k = y + 6; k < y + h - 3; k += 12) disc('#6c7c92', v.x + 0.6, k, 0.8, 0.8, 6);

@@ -10,19 +10,22 @@ window.OU=()=>NUIT.N.ou();
 window.O=()=>{const {N}=NUIT,o=OU();return o.x.toFixed(1)+','+o.y.toFixed(1)+' '+N.m.sc.nom+' '+N.P.mode+' flamme '+N.m.lampe.feu+(N.cine?' tableau '+N.cine.t.toFixed(1):'')+' but '+(N.but?.nom||'—')+' '+NUIT.scene};
 window.VA=(x,max=14)=>{let n=0,f=0,x0=0;while(Math.abs(OU().x-x)>.12&&n++<max*60){TIENS(OU().x<x?'r':'l',1/60);if(Math.abs(OU().x-x0)<.012)f++;else f=0;x0=OU().x;if(f>25){TIENS((OU().x<x?'r':'l')+'u',.3);f=0}}TIENS('',.25)};
 window.HISSE=(x,s)=>{let n=0,y=OU().y;while(OU().y<y+x&&n++<9){TIENS(s,.15);TIENS(s+'u',.5);TIENS('',.7)}};
+window.POUSSE=()=>{const L=NUIT.N.m.torches.at(-1),X=()=>(L.x-NUIT.N.P.x)/23.5+OU().x;let a=X(),i=0;while(i++<400){J('',1/60);const b=X();if((b>=a&&b<64.75&&NUIT.N.but?.nom?.startsWith('pousser'))||(i>30&&Math.abs(b-a)<.0005))break;a=b}J('a',1/60);J('',1.1)};
+window.FILE=()=>{let k=0;while(OU().x<69.6&&k++<240){const q=OU().x;J(q>63.95&&q<64.6||q>66.95&&q<67.5?'ru':'r',1/60)}J('',.3)};
 /* le robot : d'où qu'elle soit dans la grotte, elle reprend du feu et va au bout */
 window.FINIR=()=>{let n=0;while(NUIT.N.m.sc.nom==='Sous la ville'&&NUIT.scene==='jeu'&&n++<60){const {N}=NUIT,{x,y}=OU();
   if(N.e.fin||N.occupe()){TIENS('',.5);continue}
-  const L=N.m.torches[1];
-  if(N.m.lampe.feu&&x>=57.5){
-    if(x>70||(L.feu&&x>64)){if(y<-8||x<70){VA(69.3,6);HISSE(1.2,'r')}else VA(73.4,9);continue}
-    if(y<-8){VA(65.6,5);HISSE(1.2,'l');continue}
-    if(x>63.95){HISSE(1.2,'l');continue}
-    if(y<-6.5){VA(61,9);HISSE(1.2,'r');continue}
-    VA(63.5,6);if(!L.feu){TIENS('r',.05);TIENS('',.1);TIENS('a',.05);TIENS('',6)}else{TIENS('r',.6);TIENS('',.4)}continue}
+  const L=N.m.torches.at(-1),H=N.m.vantaux[0].k,LX=()=>(L.x-N.P.x)/23.5+OU().x;
+  if(x>69.4){VA(73.2,8);continue}
+  if(x>66.9){if(y<-8)VA(69.1,3);HISSE(1.5,'r');continue}
+  if(x>61.7&&y<-7.2){VA(65.2,4);TIENS('l',.4);TIENS('lu',.8);TIENS('',.6);continue}
+  if(x>66.3){TIENS('ru',.5);TIENS('r',.3);continue}
+  if(x>57.5&&y<-6.5&&(N.m.lampe.feu||L.feu)){
+    if(x<63.3||x>64.25){VA(63.7,8);continue}
+    if(!L.feu||!N.m.lampe.feu){VA(63.6,2);TIENS('r',.04);TIENS('',.1);TIENS('a',.05);TIENS('',1.4);continue}
+    if(H>.75){let k=0;while(OU().x<69.6&&k++<240){const q=OU().x;TIENS(q>63.95&&q<64.6||q>66.95&&q<67.5?'ru':'r',1/60)}TIENS('',.3);continue}
+    TIENS('r',.03);let a=LX(),i=0;while(i++<400){TIENS('',1/60);const b=LX();if((b>=a&&b<64.75&&N.but?.nom?.startsWith('pousser'))||(i>30&&Math.abs(b-a)<.0005))break;a=b}TIENS('a',1/60);TIENS('',1.2);continue}
   if(N.m.lampe.feu){if(y>-1){VA(55,4);TIENS('r',.4)}else VA(58.5,12);TIENS('',.3);continue}
-  if(x>63.8){if(y<-7.2)VA(65.4,8);HISSE(1.2,'l');continue}
-  if(x>61.3&&y>-6.5){VA(60.6,5);continue}
   if(y>-1&&x<54.5){VA(49.1,8);TIENS('l',.05);TIENS('',.1);TIENS('a',.05);TIENS('',1.4);continue}
   if(y>-2.6){VA(55.2,3);HISSE(1.5,'l');continue}
   if(y>-4.4&&x<55){VA(54.4,3);HISSE(1.5,'r');continue}
@@ -36,7 +39,7 @@ with sync_playwright() as p:
     lance=lambda nom:g.evaluate("n=>NUIT.allerA(NUIT.zone.essais.find(q=>q.nom===n))",nom)
     if sys.argv[1]=='partie':
         V=[];lance(sys.argv[3] if len(sys.argv)>3 else 'Le filet d’eau')
-        for q in ["J('',3)",'*',"VA(46.8)","TIENS('',.1);TIENS('a',.05);J('',1.6)",'*',"J('',1.5)",'*',"J('',.75)",'*',"J('',1)",'*',"J('',.75)",'*',"J('',.45)",'*',"J('',.15)",'*',"J('',.4)",'*',"J('',.35)",'*',"J('',.4)",'*',"J('',2.6)",'*',"FINIR.pas=1;VA(54.6);HISSE(1.5,'r');J('',1)",'*',"HISSE(1.5,'l');HISSE(1.5,'r');HISSE(1.5,'l');VA(49.1);TIENS('a',.05);J('',1.5)",'*',"VA(55,4);TIENS('r',.5);TIENS('',.5);VA(58.6);J('',2)",'*',"VA(61);HISSE(1.2,'r');VA(63.5);TIENS('a',.05);J('',6)",'*',"TIENS('r',.9);J('',.6)",'*',"VA(69.3);HISSE(1.2,'r');VA(73.2);J('',1.2)",'*',"J('',2.5)",'*',"J('',6)"]:
+        for q in ["J('',3)",'*',"VA(46.8)","TIENS('',.1);TIENS('a',.05);J('',1.6)",'*',"J('',1.5)",'*',"J('',.75)",'*',"J('',1)",'*',"J('',.75)",'*',"J('',.45)",'*',"J('',.15)",'*',"J('',.4)",'*',"J('',.35)",'*',"J('',.4)",'*',"J('',2.6)",'*',"FINIR.pas=1;VA(54.6);HISSE(1.5,'r');J('',1)",'*',"HISSE(1.5,'l');HISSE(1.5,'r');HISSE(1.5,'l');VA(49.1);TIENS('a',.05);J('',1.5)",'*',"VA(55,4);TIENS('r',.5);TIENS('',.5);VA(58.6);J('',.5)",'*',"VA(63.7);TIENS('r',.02);TIENS('a',.05);J('',2)",'*',"POUSSE()",'*',"POUSSE()",'*',"POUSSE();POUSSE()",'*',"FILE()",'*',"VA(73.2);J('',1.2)",'*',"J('',2.5)",'*',"J('',6)"]:
             if q=='*':g.evaluate("NUIT.peindre()");V.append(Image.open(io.BytesIO(g.screenshot())).convert('RGB'));continue
             g.evaluate('()=>{'+q+'}');print(q[:40].ljust(41),g.evaluate("NUIT.N?O():''"))
         c=3;w=1860//c;h=540*w//960;S=Image.new('RGB',(w*c,h*((len(V)+c-1)//c)))

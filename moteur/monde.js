@@ -226,6 +226,12 @@ function Monde(sc) {
     b.B.setAwake(true);
     lire(b);
   };
+  /* un élan de plus, d'un coup : une main qui pousse */
+  m.pousser = (b, vx, vy = 0) => {
+    const v = b.B.getLinearVelocity();
+    b.B.setAwake(true);
+    b.B.setLinearVelocity(V2(v.x + vx * S, v.y + vy * S));
+  };
   m.vitesse = b => {
     const v = b.B.getLinearVelocity();
     return [v.x / S, v.y / S];
@@ -1032,7 +1038,7 @@ function Monde(sc) {
             },
           ]
         : []),
-      ...m.torches.filter(t => t.feu).map(t => ({ x: t.x, y: t.y, R: 46, F: t.F || 700, r0: 7, torche: 1 })),
+      ...m.torches.filter(t => t.feu).map(t => ({ x: t.x, y: t.y, R: t.R || 46, F: t.F || 700, r0: 7, torche: 1, sur: t.b })),
       ...m.fanaux.filter(t => t.feu),
       ...m.flammes.filter(f => f.tete).map(f => ({ x: f.x, y: f.y, R: 30, F: 300, r0: 5, torche: 1 })),
       ...m.etats.lumieres(),

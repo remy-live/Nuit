@@ -1,11 +1,11 @@
 /* ═════════════ LES ROUES À AUBES ═════════════
    L'eau qui passe pousse les pales, et la roue prend la vitesse de l'eau. Celle qui lui tombe dessus la fait tourner aussi : par son élan, puis par son poids.
    Dans les deux cas l'eau perd ce que la roue gagne. La roue entraîne ce qu'on lui attelle : un ventilateur (voir vent.js), une porte.
-   sc.roues    : { x, y, r, n, porte } — porte : le numéro d'un vantail qu'elle lève tant qu'elle tourne
+   sc.roues    : { x, y, r, n, porte, tire } — porte : le numéro d'un vantail qu'elle lève tant qu'elle tourne ; tire : de combien, à chaque radian
    sc.courants : { de:[x,y], a:[x,y], q, v } — une rivière : ce qui sort d'un côté (de) revient de l'autre (a), à l'allure v */
 function Rouages(m, sc) {
   const roues = (m.roues = (sc.roues || []).map(o => {
-      const w = { r: 28, n: 10, om: 0, a: 0, charge: 0, ...o };
+      const w = { r: 28, n: 10, tire: 0.16, om: 0, a: 0, charge: 0, ...o };
       /* l'inertie d'une roue de bois, en eau déplacée */ w.I = 0.55 * w.r * w.r * (w.r * w.r * 0.5);
       return w;
     })),
@@ -71,7 +71,7 @@ function Rouages(m, sc) {
       w.a += w.om * dt;
       if (w.porte != null) {
         const v = m.vantaux[w.porte];
-        v.but = cl(v.but + dt * (Math.abs(w.om) * 0.16 - 0.09), 0, 1);
+        v.but = cl(v.but + dt * (Math.abs(w.om) * w.tire - 0.09), 0, 1);
       }
     }
   };

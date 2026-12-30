@@ -1,14 +1,14 @@
 /* ═════════════ SOUS LA VILLE, CE QU'ON VOIT ═════════════
    En haut, le bout du quai, celui des vieilles rues. Dessous, la roche en coupe, et le vide : des pans de pierre l'un derrière l'autre, de plus en plus bleus au loin. Peu de tons, de grandes formes : ici, c'est la lumière qui dessine. */
 import { T, borne, dans, doux, entre, halo, hasard, lumiere, melange, placer, poly, trait } from '../film/dessin.js';
-import { fanal, teinte } from '../descente/decor.js';
+import { fanal, fanalPendu, teinte } from '../descente/decor.js';
 import { rayonner } from '../monde/clarte.js';
 import { carteDeLaLanterne, dansLeCadre, horizon } from '../monde/paysage.js';
 import { K, PLAN } from '../monde/plan.js';
 import { viser } from '../monde/vue.js';
 import { FENTE, QUAI } from '../quartier/plan.js';
 import { LOINTAINS, rue } from '../quartier/decor.js';
-import { CABLE, CORNICHES, EAU, EPAIS, FOND, GAUCHE, LARGE, TROU, VOUTE, surLeCable } from './plan.js';
+import { CORDE, CORNICHES, EAU, EPAIS, FOND, FOSSE, GAUCHE, LARGE, PONTON, TROU, VOUTE } from './plan.js';
 
 const LOIN = '#22325a', // le fond de la grotte, là où l'air est bleu
   PANS = [0, 1, 2, 3, 4].map(i => melange('#1b2748', '#0d1024', i / 4)),
@@ -164,16 +164,30 @@ export function Decor(N, { px, py, DX }) {
       poly('#262f58', p(u, 0.16, u + 0.5 / l, 0.16, u + 0.36 / l, 0.4, u + 0.12 / l, 0.36));
     }
   };
-  /* le mât, et le câble mou d'où pend la lampe */
-  const cable = () => {
-    const [x, y] = CABLE.de,
-      N = 14;
-    poly('#4a2c36', points([x - 0.1, CABLE.pied, x - 0.07, y + 0.3, x + 0.07, y + 0.3, x + 0.1, CABLE.pied]));
-    poly('#5a3640', points([x - 0.3, y + 0.12, x + 0.3, y + 0.12, x + 0.3, y - 0.04, x - 0.3, y - 0.04]));
-    for (let i = 0; i < N; i++) {
-      const [a, b] = [i, i + 1].map(k => entre(x, CABLE.a[0], k / N));
-      trait('#2c2036', px(a), py(surLeCable(a)), 0.5, px(b), py(surLeCable(b)), 0.5);
+  /* ce que d'autres ont laissé là : les pieux du ponton, le crochet de la corde, la grille au fond de la fosse */
+  const laisses = () => {
+    for (const u of [0.35, 0.62, 0.93]) {
+      const x = entre(PONTON.de, PONTON.a, u);
+      poly('#4a3440', points([x - 0.08, -8.6, x - 0.06, PONTON.y, x + 0.06, PONTON.y, x + 0.08, -8.6]));
     }
+    poly(
+      '#3a2c44',
+      points([
+        CORDE.x - 0.22,
+        CORDE.haut + 0.5,
+        CORDE.x + 0.22,
+        CORDE.haut + 0.5,
+        CORDE.x + 0.1,
+        CORDE.haut,
+        CORDE.x - 0.1,
+        CORDE.haut,
+      ]),
+    );
+    for (let x = FOSSE.de + 0.3; x < FOSSE.a - 0.2; x += 0.26)
+      poly(
+        '#0b0d1e',
+        points([x, FOSSE.fond + 0.02, x + 0.13, FOSSE.fond + 0.02, x + 0.13, FOSSE.fond - 0.16, x, FOSSE.fond - 0.16]),
+      );
   };
   const caverne = r =>
     dans(e.casse ? vide : ferme, () => {
@@ -182,7 +196,7 @@ export function Decor(N, { px, py, DX }) {
       eclairer(0.75, false);
       for (const [c, p] of PILIER) poly(c, points(p));
       CORNICHES.forEach(dresser);
-      cable();
+      laisses();
       eclairer(0.9, false);
       jour();
     });
@@ -302,13 +316,8 @@ export function Decor(N, { px, py, DX }) {
     fanal({ ...t, pied: null })(g);
   };
   feu.dessin = lampadaire(feu);
-  lampe.dessin = g => {
-    const avant = T.g;
-    T.g = g;
-    trait('#2c2036', lampe.x, lampe.y - CABLE.pend * K, 0.45, lampe.x, lampe.y - 9, 0.45);
-    T.g = avant;
-    fanal({ ...lampe, pied: null })(g);
-  };
+  lampe.dessin = fanalPendu(lampe);
+  lampe.b.dessin = () => {};
   /* dans l'épaisseur du quai, tant qu'il tient, on ne voit que la rue */
   for (const b of m.corps) if (b.mur) b.dessin = (g, q) => q.mur || pave(g, q);
 

@@ -237,7 +237,13 @@ function Eau(m, sc, lire) {
     l.vue ??= new Float32Array(RAIS);
     /* ce qui flotte ne fait pas d'ombre à l'eau : elle passe autour */ const pres = m.corps.filter(
       b =>
-        !b.lampe && !b.fantome && b !== l.sur && !b.oriane && !(b.sub && b.d < 1) && Math.hypot(b.x - l.x, b.y - l.y) < l.P + b.R,
+        !b.lampe &&
+        !b.fantome &&
+        !b.clair &&
+        b !== l.sur &&
+        !b.oriane &&
+        !(b.sub && b.d < 1) &&
+        Math.hypot(b.x - l.x, b.y - l.y) < l.P + b.R,
     );
     for (let i = neuf ? 0 : pair; i < RAIS; i += neuf ? 1 : 2) {
       const a = (i / RAIS) * 6.2832,
@@ -310,7 +316,7 @@ function Eau(m, sc, lire) {
       q.F = l.F;
       /* l'attraction porte plus loin que la clarté */ q.R = l.R * 1.3;
       q.sur = l.sur;
-      const but = q.tache ? 1 : (l.tenue ? PORTE : 1) / (1 + (q.v / VIF) ** 2);
+      const but = q.tache || q.torche ? 1 : (l.tenue ? PORTE : 1) / (1 + (q.v / VIF) ** 2);
       q.p += (but - q.p) * (1 - Math.exp(-dt / (but > q.p ? (l.lampe ? EPRIS : 0.45) : OUBLI)));
     }
     for (let i = lueurs.length - 1; i >= 0; i--) {
@@ -387,7 +393,8 @@ function Eau(m, sc, lire) {
       const c0 = colonne(l.x - l.P),
         c1 = colonne(l.x + l.P),
         R = l.P,
-        H = l.torche ? 24 : lp(32, 88, l.loin);
+        /* une grande lampe tire plus fort qu'une petite */
+        H = l.torche ? 0.4 * l.R : lp(32, 88, l.loin);
       for (let k = PREM[c0]; k < PREM[c1 + 1]; k++) {
         if (!PRES[k]) continue;
         const x = xc(col[k]),

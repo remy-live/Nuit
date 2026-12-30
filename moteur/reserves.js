@@ -1,6 +1,6 @@
 /* ═════════════ L'EAU EN RÉSERVE ═════════════
    Des façons de la retenir, et de la lâcher. C'est toujours la même eau : ce qui sort d'ici arrive là-bas.
-   vantail : une plaque dans une glissière. Levée, l'eau passe dessous, de plus en plus.
+   vantail : une plaque dans une glissière. Levée, l'eau passe dessous, de plus en plus. barreaux : c'est une herse, l'eau et la lumière passent au travers ; pas elle.
    levier  : un bras de fer qu'on bascule. Il commande à distance ce qu'on lui attelle ; un même levier peut fermer ici et ouvrir là-bas.
              sc.leviers : { x, y (son pied), but (0 ou 1, au départ), agit: [[quoi, numéro, sens]…], cable } — quoi : 'vantaux', 'robinets', 'souffles' ou 'sabliers' (chaque bascule le renverse) ; sens -1 : le contraire ; ou ['pluie', force]
    robinet : un tuyau au pied d'une cuve. Plus il y a d'eau au-dessus, plus ça sort fort.
@@ -18,7 +18,8 @@ function Reserves(m, sc) {
     const h = o.y1 - o.y0,
       v = { k: 0, but: 0, h, ...o };
     v.b = m.ajoute({ k: 'vantail', x: o.x, y: (o.y0 + o.y1) / 2, w: 5, h, mat: 'fer', fixe: 1, anneaux: [] });
-    v.passages = m.eau.passages(o.x, o.y0, o.y1);
+    v.b.clair = v.barreaux;
+    v.passages = v.barreaux ? [] : m.eau.passages(o.x, o.y0, o.y1);
     m.eau.lever(v.passages, 0);
     vantaux.push(v);
   }
