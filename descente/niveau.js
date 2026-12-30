@@ -9,10 +9,10 @@ import { COQUE, EAU, ECHELLES, FANAUX, MAT, RIVAGE, ROUF, VOILE } from './choses
 
 /* phare : le lieu d'où elle vient, où elle peut rentrer ; ici : où elle est, quand on commence plus bas */
 export function Descente({ phare = null, feu = 1, ici: depart = null } = {}) {
-  const canot = { k: 'canot', x: 610, y: 542, w: 22, h: 60, d: 0.5, mat: 'bois', anneaux: [[0, -30]] },
+  const canot = { k: 'canot', x: 644, y: 546, w: 22, h: 60, d: 0.5, mat: 'bois', anneaux: [[0, -30]] },
     radeau = { k: 'caisse', x: 480, y: 656, w: 56, h: 13, d: 0.26 },
-    poids = { k: 'caisse', x: MAT.b, y: 1514, w: 20, h: 20, d: 0.42, mat: 'bois' },
-    crochet = { k: 'crochet', x: MAT.a, y: 1482, w: 5, h: 6, d: 1.8, mat: 'fer', anneaux: [[0, -3]] };
+    poids = { k: 'caisse', x: MAT.b, y: 1515, w: 20, h: 20, d: 0.42, mat: 'bois' },
+    crochet = { k: 'crochet', x: MAT.a, y: 1513, w: 5, h: 6, d: 1.8, mat: 'fer', anneaux: [[0, -3]] };
   const sc = {
     nom: 'La descente',
     L: LARGEUR,
@@ -22,8 +22,8 @@ export function Descente({ phare = null, feu = 1, ici: depart = null } = {}) {
     allure: 1,
     rocs: [MASSIF, ECUEIL, surLEpave(VOILE), surLEpave(COQUE), surLEpave(ROUF)],
     zones: [
-      [300, 376, 'algue', 598, 1116],
-      [376, 716, 'algue', 700, 1116],
+      [300, 376, 'algue', 598, 1082],
+      [376, 620, 'algue', 700, 1050],
       [1140, 1345, 'algue', 1590, 1740],
     ],
     eaux: EAU,
@@ -38,10 +38,10 @@ export function Descente({ phare = null, feu = 1, ici: depart = null } = {}) {
     cordes: [
       {
         pts: [
-          [602, 392],
-          [610, 512],
+          [637, 396],
+          [644, 516],
         ],
-        de: [602, 392],
+        de: [637, 396],
         /* le canot n'est plus tenu que par un vieux nœud : secoué, il tombe */
         a: { o: 0, u: 0, v: -30, tient: 1.6 },
       },
@@ -55,12 +55,12 @@ export function Descente({ phare = null, feu = 1, ici: depart = null } = {}) {
       },
       {
         pts: [
-          [MAT.a, 1478],
+          [MAT.a, crochet.y - 4],
           [MAT.a, MAT.y],
           [MAT.a + 7, MAT.y - 7],
           [MAT.b - 7, MAT.y - 7],
           [MAT.b, MAT.y],
-          [MAT.b, 1504],
+          [MAT.b, poids.y - 10],
         ],
         de: { o: 3, u: 0, v: -3 },
         a: { o: 1 },

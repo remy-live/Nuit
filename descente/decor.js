@@ -12,13 +12,13 @@ import { ECHELLES, MAT, VOILE } from './choses.js';
 /* ── LE CADRE ── où l'on est décide de quelle distance on regarde : [x0, y0, x1, y1, hauteur du cadre] */
 const CADRES = [
   [62, 60, 470, 250, 210], // devant le phare
-  [470, 200, 600, 300, 240], // au bord du vide
-  [540, 290, 660, 560, 270], // pendue à la falaise
-  [320, 560, 660, 730, 150], // la grotte
-  [300, 690, 730, 1125, 260], // le toboggan
-  [700, 1080, 830, 1290, 230],
-  [740, 1230, 1000, 1540, 280], // le contrepoids
-  [860, 1440, 1160, 1600, 210],
+  [470, 200, 640, 310, 240], // au bord du vide
+  [590, 295, 700, 590, 270], // pendue le long du front
+  [320, 560, 640, 730, 150], // la grotte
+  [300, 690, 640, 1080, 260], // le toboggan
+  [615, 1040, 745, 1110, 170], // la bouche
+  [690, 1096, 900, 1470, 280], // le filet, puis le contrepoids
+  [320, 1300, 1140, 1590, 230], // l'épaule
   [1130, 1560, 1520, 1900, 330], // la voile
   [1480, 1840, 1660, 2260, 340], // la poupe, et la lagune dessous
   [1640, 2150, 2140, 2400, 230],
@@ -176,11 +176,11 @@ export function canot(g, b, l) {
 function mat(l) {
   const { y, x0, x1, a, b } = MAT,
     v = y - 16;
-  trait(c('#4a3040', l, x0, v), x0 - 30, v + 5, 3.4, x1 + 20, v - 7, 2.4);
-  for (let i = 0; i < 9; i++) {
-    const u = x0 - 26 + i * 28;
-    trait(c('#7a5648', l, u, v), u, v + 3.6 - i * 1.28, 1, u + 26, v + 2.4 - i * 1.28, 0.9);
-  }
+  const [g, d] = [x0 - 30, x1 + 20],
+    haut = u => v + 5 - (12 * (u - g)) / (d - g);
+  trait(c('#4a3040', l, x0, v), g, haut(g), 3.4, d, haut(d), 2.4);
+  for (let u = g + 4; u < d - 8; u += 28)
+    trait(c('#7a5648', l, u, v), u, haut(u) - 1.4, 1, Math.min(u + 26, d), haut(u + 26) - 1.4, 0.9);
   for (const u of [a + 7, b - 7]) {
     trait(c('#a8834c', l, u, y), u, v - 4, 1.1, u, y - 6, 1);
     poly(c('#5a3f38', l, u, y), [u - 4, y - 8, u + 4, y - 8, u + 5.4, y + 2, u, y + 8, u - 5.4, y + 2]);

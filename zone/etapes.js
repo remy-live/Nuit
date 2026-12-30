@@ -56,11 +56,11 @@ export const AU_PHARE = [
 ];
 export const DEHORS = [
   dehors('Le premier pas dehors'),
-  dehors('L’échelle et le canot', 560, 270),
+  dehors('L’échelle et le canot', 570, 281),
   dehors('La grotte', 590, 626),
   dehors('Le toboggan', 412, 612),
-  dehors('Le contrepoids', 800, 1118),
-  dehors('Les gradins', 1010, 1560),
+  dehors('Le contrepoids', 710, 1090),
+  dehors('L’épaule', 700, 1507),
   dehors('La voile', 1118, 1570),
   dehors('La poupe', 1552, 1873),
   dehors('Le fond de la mer', 1600, 2184),

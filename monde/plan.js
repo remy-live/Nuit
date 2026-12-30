@@ -40,58 +40,45 @@ export const demiPhare = v => {
 };
 
 /* ── LA MONTAGNE ── ce qu'on a sous les pieds, en pixels, du seuil de la porte jusqu'au sable.
+   De loin, sa ligne de droite est le profil d'une femme qui regarde le large. Personne ne le dit : on le voit, ou pas. Doriane descend le long du front, entre par l'œil (la grotte), glisse dans la tête, ressort par la bouche, et passe du menton à l'épaule.
    MASSIF : la montagne elle-même ; elle est creusée d'une grotte, puis d'un toboggan que l'eau a poli.
-   ECUEIL : le bloc qui reste entre la grotte, le toboggan et le vide. */
+   ECUEIL : le bloc qui reste entre la grotte, le toboggan et le vide ; c'est la joue, le nez, la lèvre du haut. */
 export const PARVIS = { y: 104, x0: 62, x1: 290 };
-export const BORD = [440, 224, 476, 233, 520, 262, 560, 279, 588, 285]; // le bas de l'escalier, puis le dessus de la roche
-const SURPLOMB = [593, 296, 574, 330, 546, 382, 516, 432, 503, 470, 520, 508, 546, 538, 560, 562];
+export const BORD = [440, 224, 476, 233, 520, 262, 560, 279, 588, 285, 618, 290]; // le bas de l'escalier, puis le dessus de la roche
+const FRONT = [625, 298, 629, 330, 631, 370, 631, 420, 629, 470, 625, 508, 617, 538, 607, 556, 592, 561, 574, 557, 560, 562];
 const VOUTE = [536, 566, 500, 552, 462, 544, 424, 538, 388, 540, 352, 556, 326, 590];
 export const GLISSIERE = [
-  322, 640, 334, 668, 362, 706, 400, 768, 436, 814, 478, 866, 534, 928, 590, 990, 640, 1046, 678, 1086, 706, 1110,
+  322, 640, 334, 668, 362, 706, 400, 768, 436, 814, 468, 866, 504, 926, 538, 986, 566, 1032, 584, 1058, 600, 1078, 614, 1091,
 ];
-export const CORNICHES = [
-  [718, 1120, 726, 1129, 782, 1130, 790, 1121, 806, 1119], // celle de la flaque
-  [752, 1284, 800, 1287, 858, 1286], // celle du mât
+/* de l'œil à la bouche */
+const NEZ = [
+  626, 626, 627, 634, 621, 646, 618, 664, 620, 690, 631, 718, 657, 766, 690, 806, 716, 833, 742, 853, 760, 866, 765, 878, 760,
+  893, 738, 908, 708, 921, 682, 933,
 ];
-const FALAISES = [
-  [812, 1127, 798, 1164, 772, 1202, 754, 1242],
-  [867, 1294, 856, 1326, 822, 1372, 806, 1420],
+const LEVRE = [679, 950, 690, 972, 710, 992, 728, 1008, 733, 1019, 724, 1031, 700, 1040, 672, 1045];
+/* le dedans du bloc : le plafond du toboggan, puis le bord du bassin */
+const PALAIS = [644, 1024, 618, 992, 590, 942, 564, 886, 546, 836, 520, 806, 470, 764, 430, 730, 404, 690, 386, 650, 379, 621];
+const BASSIN = [384, 613, 438, 612, 444, 714, 458, 726, 532, 722, 547, 708, 551, 635, 556, 629, 588, 627];
+/* la bouche, où une flaque s'est attardée ; la lèvre du bas ; le menton */
+const BOUCHE = [
+  628, 1098, 642, 1103, 688, 1103, 692, 1091, 706, 1089, 720, 1090, 726, 1093, 729, 1101, 727, 1114, 714, 1126, 692, 1137, 668,
+  1146,
 ];
-export const GRADINS = [
-  808, 1444, 862, 1447, 870, 1453, 874, 1484, 926, 1488, 934, 1494, 938, 1524, 988, 1528, 996, 1534, 1000, 1560, 1060, 1566, 1120,
-  1572, 1138, 1580,
+const MENTON = [657, 1156, 655, 1167, 657, 1179, 665, 1192, 677, 1206, 684, 1222, 683, 1240, 672, 1255, 650, 1265];
+const COU = [
+  606, 1274, 562, 1284, 490, 1300, 433, 1316, 388, 1338, 355, 1364, 333, 1396, 325, 1430, 333, 1466, 356, 1490, 394, 1504,
+];
+export const EPAULE = [
+  460, 1506, 560, 1504, 640, 1504, 700, 1508, 760, 1515, 820, 1524, 880, 1534, 940, 1544, 1000, 1556, 1060, 1566, 1120, 1573,
+  1138, 1580,
 ];
 const RACINE = [1141, 1590, 1112, 1632, 1070, 1690, 1046, 1780, 1040, 1880, 1028, 1980, 1022, 2060];
-export const ECUEIL = [
-  616, 625, 588, 627, 556, 629, 551, 635, 547, 708, 532, 722, 458, 726, 444, 714, 438, 612, 384, 613, 379, 621, 386, 650, 404,
-  690, 430, 730, 470, 764, 520, 806, 546, 836, 556, 862, 572, 846, 588, 790, 596, 726, 612, 672, 622, 636,
-];
+export const ECUEIL = [...NEZ, ...LEVRE, ...PALAIS, ...BASSIN];
+const DESSOUS = [...BOUCHE, ...MENTON, ...COU, ...EPAULE, ...RACINE];
 /* le sol qu'on suit, dans l'ordre */
-const PENTE = [
-  ...BORD,
-  ...SURPLOMB,
-  ...VOUTE,
-  ...GLISSIERE,
-  ...CORNICHES[0],
-  ...FALAISES[0],
-  ...CORNICHES[1],
-  ...FALAISES[1],
-  ...GRADINS,
-  ...RACINE,
-];
+const PENTE = [...BORD, ...FRONT, ...VOUTE, ...GLISSIERE, ...DESSOUS];
 /* ce qu'on en voit de loin : sans la grotte ni le toboggan */
-export const PROFIL = [
-  ...BORD,
-  ...SURPLOMB,
-  ...ECUEIL.slice(-10).reduceRight((L, _, i, a) => (i % 2 ? L : [...L, a[i], a[i + 1]]), [616, 625]),
-  ...GLISSIERE.slice(-10),
-  ...CORNICHES[0],
-  ...FALAISES[0],
-  ...CORNICHES[1],
-  ...FALAISES[1],
-  ...GRADINS,
-  ...RACINE,
-];
+export const PROFIL = [...BORD, ...FRONT, ...NEZ, ...LEVRE, ...DESSOUS];
 
 /* ── LE FOND ── de longues collines, un sillon plein d'eau qui va vers le large, des éboulis au pied de la montagne. En mètres. */
 export const FOND = -78;
