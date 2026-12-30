@@ -424,7 +424,8 @@ addEventListener('keyup', e => {
 });
 addEventListener('blur', lacherTout);
 
-/* ── les doigts ── chacun tient la touche qu'il a dessous, et glisse de l'une à l'autre sans se lever */
+/* ── les doigts ── chacun tient la touche qu'il a dessous ; sur la croix, il glisse de l'une à l'autre sans se lever.
+   Deux boutons montent : la flèche de la croix et le saut. Ce que fait l'un, un autre doigt sur l'autre ne le défait pas. */
 {
   const pad = $('#pad'),
     doigts = new Map();
@@ -433,16 +434,19 @@ addEventListener('blur', lacherTout);
     if (a === b) return;
     if (a) {
       a.classList.remove('on');
-      presse(a.dataset.k, 0);
+      doigts.delete(id);
+      if (![...doigts.values()].some(q => q.dataset.k === a.dataset.k)) presse(a.dataset.k, 0);
     }
     if (b) {
       b.classList.add('on');
-      if (b.dataset.k === 'a' && N?.cine) passer();
-      else presse(b.dataset.k, 1);
       doigts.set(id, b);
-    } else doigts.delete(id);
+      if (b.dataset.k === 'a' && N?.cine) return passer();
+      /* un doigt qui se pose est toujours un nouvel appui, même si un autre tient déjà cette touche */
+      I[b.dataset.k] = 0;
+      presse(b.dataset.k, 1);
+    }
   };
-  const dessous = e => document.elementFromPoint(e.clientX, e.clientY)?.closest('#pad button');
+  const dessous = e => document.elementFromPoint(e.clientX, e.clientY)?.closest('.croix button');
   pad.addEventListener('pointerdown', e => {
     const b = e.target.closest('button');
     if (!b) return;
@@ -452,8 +456,8 @@ addEventListener('blur', lacherTout);
   });
   pad.addEventListener('pointermove', e => {
     const a = doigts.get(e.pointerId),
-      b = a && a.dataset.k !== 'a' && dessous(e);
-    if (b && b.dataset.k !== 'a') tenir(e.pointerId, b);
+      b = a?.closest('.croix') && dessous(e);
+    if (b) tenir(e.pointerId, b);
   });
   for (const q of ['pointerup', 'pointercancel']) pad.addEventListener(q, e => tenir(e.pointerId, null));
   pad.addEventListener('contextmenu', e => e.preventDefault());
