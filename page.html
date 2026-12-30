@@ -100,8 +100,7 @@
   #essais header { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; margin: 0 -20px; padding: max(8px, env(safe-area-inset-top)) 20px 8px; background: #0b0720; font-size: 18px }
   #essais header button { width: 44px; height: 44px; display: grid; place-items: center }
   #essais header svg { width: 20px; height: 20px }
-  #essais h2 { margin: 26px 0 10px; font-size: 15px; font-weight: 500; color: var(--bronze) }
-  #essais .cartes { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(220px, 44vw), 1fr)); gap: 14px }
+  #essais .cartes { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(220px, 40vw), 1fr)); gap: 14px }
   #essais .cartes button { display: flex; flex-direction: column; text-align: left; background: #1b1036; padding-bottom: 9px }
   #essais .cartes button:hover, #essais .cartes button[aria-pressed=true] { background: #37245f }
   #essais .cartes button[aria-pressed=true] { box-shadow: 0 0 0 3px var(--bronze) }
@@ -109,9 +108,22 @@
   #essais .cartes span, #essais .cartes small { display: block; margin: 7px 10px 0 }
   #essais .cartes small { margin-top: 2px; font-size: 13px; opacity: .75 }
   #essais .cartes .faite span::after { content: ' ✓'; color: var(--bronze) }
-  #essais .rubriques { display: flex; min-width: 0; overflow-x: auto; scrollbar-width: none; margin-left: -12px }
-  #essais header .rubriques button { flex: none; display: block; width: auto; padding: 0 12px; font-size: 16px; border-bottom: 3px solid transparent; opacity: .75 }
-  #essais header .rubriques button[aria-pressed=true] { border-color: var(--bronze); opacity: 1 }
+  /* où l'on est : chaque étape du chemin est un bouton */
+  #essais .chemin { display: flex; flex-wrap: wrap; min-width: 0; margin-left: -10px }
+  #essais header .chemin button { display: block; width: auto; min-width: 0; padding: 0 10px; font-size: 16px; color: var(--bronze) }
+  #essais header .chemin button + button::before { content: '›'; margin: 0 16px 0 -4px; color: var(--ivoire); opacity: .5 }
+  #essais header .chemin [aria-current] { color: var(--ivoire) }
+  #essais .liste { padding-top: 10px }
+  #essais .liste > [hidden] { display: none }
+  #essais .dossiers { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(200px, 42vw), 1fr)); gap: 12px }
+  #essais .dossiers button { display: grid; grid-template-columns: 34px 1fr; column-gap: 12px; align-items: center; min-height: 64px; padding: 10px 12px; text-align: left; background: #1b1036 }
+  #essais .dossiers button:hover { background: #37245f }
+  #essais .dossiers i { grid-row: span 2; height: 26px; background: var(--bronze); clip-path: polygon(0 0, 38% 0, 48% 16%, 100% 16%, 100% 100%, 0 100%) }
+  #essais .dossiers span { align-self: end }
+  #essais .dossiers small { align-self: start; font-size: 12px; opacity: .7 }
+  #essais .moment { display: flex; flex-direction: column; justify-content: center; width: 100%; min-height: 64px; margin-bottom: 14px; padding: 8px 16px; text-align: left; background: var(--bronze); color: var(--nuit) }
+  #essais .moment span { font-size: 18px }
+  .mot.moment { background: var(--bronze); color: var(--nuit); border-color: var(--ivoire) }
   html:not([data-essai=oui]) [data-voisin], html:not([data-refaire=oui]) #refaire { display: none }
   /* pendant un essai : ses voisins, sous la barre */
   #voisins { position: relative; display: flex; gap: 6px 18px; overflow-x: auto; scrollbar-width: none; padding: 2px 0 6px }
@@ -133,7 +145,7 @@
 <canvas id="toile" aria-label="La nuit sans mer"></canvas>
 <div id="affiche" class="carte">
   <button id="commencer" class="hublot" aria-label="Commencer"><svg viewBox="0 0 24 24"><path d="M5 2.500 21 12 5 21.500z"/></svg></button>
-  <div class="rangee"><button class="mot" data-va="phare">Le phare</button><button class="mot" data-va="descente">La descente</button><button class="mot" data-essais>Essais</button></div>
+  <div class="rangee"><button id="moment" class="mot moment"></button><button class="mot" data-va="phare">Le phare</button><button class="mot" data-va="descente">La descente</button><button class="mot" data-essais>Essais</button></div>
   <p class="touches">Flèches : marcher, grimper · Espace : agir · R : recommencer ici · C : tout voir · T : essais</p>
 </div>
 <div id="fin" class="carte"><div class="rangee"><button class="mot" data-va="descente">Rejouer la descente</button><button class="mot" data-va="phare">Le phare</button><button class="mot" data-va="film">Le film</button></div></div>
@@ -157,7 +169,7 @@
   <footer><input id="ecrit" readonly aria-label="Les réglages, à recopier"><button id="copier">Copier</button></footer>
 </section>
 <section id="essais" aria-label="Essais" hidden>
-  <header><nav class="rubriques" aria-label="Rubriques"></nav><button data-essais aria-label="Fermer" title="Fermer (T)"><svg viewBox="0 0 24 24"><path d="M4 6.200 6.200 4 12 9.800 17.800 4 20 6.200 14.200 12 20 17.800 17.800 20 12 14.200 6.200 20 4 17.800 9.800 12z"/></svg></button></header>
+  <header><nav class="chemin" aria-label="Où l’on est"></nav><button data-essais aria-label="Fermer" title="Fermer (T)"><svg viewBox="0 0 24 24"><path d="M4 6.200 6.200 4 12 9.800 17.800 4 20 6.200 14.200 12 20 17.800 17.800 20 12 14.200 6.200 20 4 17.800 9.800 12z"/></svg></button></header>
   <div class="liste"></div>
 </section>
 <div id="barre">

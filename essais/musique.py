@@ -19,14 +19,14 @@ with sync_playwright() as p:
         g.keyboard.press('p');suivre(3);g.keyboard.press('p');suivre(2);g.evaluate("NUIT.film(112)");suivre(20)
     elif quoi=='descente':
         g.keyboard.press('t');g.wait_for_timeout(1500)
-        g.evaluate("n=>[...document.querySelectorAll('#essais .cartes button')].find(b=>b.querySelector('span').textContent===n).click()",'L’échelle et le canot');suivre(4)
+        g.evaluate("n=>NUIT.allerA(NUIT.zone.essais.find(q=>q.nom===n))",'L’échelle et le canot');suivre(4)
         for nom,x,y in [('la grotte',600,620),('l’épaule',700,1500),('le sable',2300,2120),('les algues',3000,2060),('le chenal',3660,2205),('le bout',4460,2230)]:
             g.evaluate("([x,y])=>NUIT.N.P.poser(x,y,0,0)",[x,y]);g.evaluate("NUIT.N.lanterne(1)");print('→',nom);suivre(duree)
     else:
         g.keyboard.press('t');g.wait_for_timeout(1500)
         for nom in ['Les bancs de sable','La forêt d’algues','Les deux caisses','Le réveil']:
             g.evaluate("()=>NUIT.zone.ouverte||NUIT.essayer(true)");g.wait_for_timeout(300)
-            g.evaluate("n=>[...document.querySelectorAll('#essais .cartes button')].find(b=>b.querySelector('span').textContent===n).click()",nom);print('→',nom);suivre(5)
+            g.evaluate("n=>NUIT.allerA(NUIT.zone.essais.find(q=>q.nom===n))",nom);print('→',nom);suivre(5)
         g.evaluate("[...document.querySelectorAll('#voisins button')].find(b=>b.textContent==='The Final Note').click()");suivre(8);g.screenshot(path='/tmp/mus/zone.png')
         g.evaluate("[...document.querySelectorAll('#voisins button')].find(b=>b.textContent==='aucune').click()");suivre(9)
     print('erreurs',er);b.close()

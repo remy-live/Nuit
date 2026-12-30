@@ -17,6 +17,7 @@ import { charger } from './musique.js';
 import { Son } from './son.js';
 import { Atelier } from './visage/atelier.js';
 import { Zone } from './zone/zone.js';
+import { EN_COURS } from './zone/encours.js';
 
 Film.monter();
 PAL[0] = '#130a26'; // ses cheveux ont la couleur de l'intro, même quand elle est loin
@@ -52,14 +53,15 @@ const zone = Zone($('#essais'), $('#voisins'), {
     film(i ? TABLEAUX[i].debut + TABLEAUX[i - 1].fondu : 0);
     partir();
   },
-  jouer(q) {
-    /* deux versions du même endroit : on les compare sans bouger */
-    const ou = essai && q.endroit && essai.endroit === q.endroit ? N.ou() : undefined;
-    essayer(false);
-    essai = q;
-    jouerA(q.monter(ou));
-  },
+  jouer: allerA,
 });
+function allerA(q) {
+  /* deux versions du même endroit : on les compare sans bouger */
+  const ou = essai && q.endroit && essai.endroit === q.endroit ? N.ou() : undefined;
+  essayer(false);
+  essai = q;
+  jouerA(q.monter(ou));
+}
 /* la dernière image de la scène d'avant, qui s'efface */
 const voile = { toile: document.createElement('canvas'), a: 0, duree: 1 };
 
@@ -481,6 +483,9 @@ addEventListener('blur', lacherTout);
 toile.addEventListener('click', () => (scene === 'jeu' && marche ? N.cine && passer() : basculer()));
 $('#jouer').addEventListener('click', basculer);
 $('#commencer').addEventListener('click', basculer);
+/* la scène du moment, sans passer par la zone d'essais */
+$('#moment').textContent = EN_COURS.nom;
+$('#moment').addEventListener('click', () => allerA(EN_COURS));
 for (const b of document.querySelectorAll('[data-va]'))
   b.addEventListener('click', () => {
     b.blur();
@@ -547,6 +552,7 @@ window.NUIT = {
   regarder,
   regler,
   essayer,
+  allerA,
   zone,
   lieux: () => lieux,
   pas: avancerDUnPas,
