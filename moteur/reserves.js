@@ -1,6 +1,6 @@
 /* ═════════════ L'EAU EN RÉSERVE ═════════════
    Des façons de la retenir, et de la lâcher. C'est toujours la même eau : ce qui sort d'ici arrive là-bas.
-   vantail : une plaque dans une glissière. Levée, l'eau passe dessous, de plus en plus. barreaux : c'est une herse, l'eau et la lumière passent au travers ; pas elle.
+   vantail : une plaque dans une glissière. Levée, l'eau passe dessous, de plus en plus. barreaux : c'est une herse, l'eau et la lumière passent au travers ; pas elle. battant : une porte ; entrouverte, on passe, et fermée, elle retient l'eau.
    levier  : un bras de fer qu'on bascule. Il commande à distance ce qu'on lui attelle ; un même levier peut fermer ici et ouvrir là-bas.
              sc.leviers : { x, y (son pied), but (0 ou 1, au départ), agit: [[quoi, numéro, sens]…], cable } — quoi : 'vantaux', 'robinets', 'souffles' ou 'sabliers' (chaque bascule le renverse) ; sens -1 : le contraire ; ou ['pluie', force]
    robinet : un tuyau au pied d'une cuve. Plus il y a d'eau au-dessus, plus ça sort fort.
@@ -363,8 +363,9 @@ function Reserves(m, sc) {
     }
     for (const v of vantaux)
       if (v.k !== v.but) {
-        v.k = v.but > v.k ? Math.min(v.but, v.k + dt / 1.3) : Math.max(v.but, v.k - dt / 1.3);
-        const e = ease(v.k);
+        const pas = dt / (v.battant ? 0.45 : 1.3);
+        v.k = v.but > v.k ? Math.min(v.but, v.k + pas) : Math.max(v.but, v.k - pas);
+        const e = v.battant ? +(v.k > 0.3) : ease(v.k);
         m.pose(v.b, v.x, (v.y0 + v.y1) / 2 - e * (v.h - 4), true);
         m.eau.lever(v.passages, v.k >= 1 ? 1e9 : e * v.h);
         if (v.k === v.but && v.prise) m.sons.push(['choc', 0.5, 'fer']);

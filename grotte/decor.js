@@ -2,17 +2,35 @@
    En haut, le bout du quai, celui des vieilles rues. Dessous, la roche en coupe, et le vide : des pans de pierre l'un derrière l'autre, de plus en plus bleus au loin. Peu de tons, de grandes formes : ici, c'est la lumière qui dessine. */
 import { T, borne, dans, doux, entre, halo, hasard, lumiere, melange, placer, poly, trait } from '../film/dessin.js';
 import { fanal, fanalPendu, teinte } from '../descente/decor.js';
-import { rayonner } from '../monde/clarte.js';
 import { carteDeLaLanterne, dansLeCadre, horizon } from '../monde/paysage.js';
 import { K, PLAN } from '../monde/plan.js';
 import { viser } from '../monde/vue.js';
-import { FENTE, QUAI } from '../quartier/plan.js';
+import { QUAI } from '../quartier/plan.js';
 import { LOINTAINS, rue } from '../quartier/decor.js';
-import { BALANCE, BLOC, CORDE, CORNICHES, EAU, EPAIS, FOND, GAUCHE, LARGE, NOYE, PONTON, PUITS, TROU, VOUTE } from './plan.js';
+import { PANS, couches, flammes, murDuGrandPuits } from './coupe.js';
+import {
+  BALANCE,
+  BLOC,
+  CORDE,
+  CORNICHES,
+  EAU,
+  EPAIS,
+  FOND,
+  GAUCHE,
+  GRAND,
+  LARGE,
+  MASSES,
+  NOYE,
+  PONTON,
+  PUITS,
+  TROU,
+  VEILLEUSE,
+  VIDE,
+  VOUTE,
+  paires,
+} from './plan.js';
 
 const LOIN = '#22325a', // le fond de la grotte, là où l'air est bleu
-  PANS = [0, 1, 2, 3, 4].map(i => melange('#1b2748', '#0d1024', i / 4)),
-  ROCHE = ['#5a4c67', '#483d5e', '#352f52', '#20213f', '#151830', '#0d1022'], // la roche en coupe, de sous les pavés au plus profond
   PAVE = '#6a5a74',
   DESSUS = '#9a8398';
 /* une suite de points, coupée entre deux abscisses, et sa hauteur en un point */
@@ -26,12 +44,21 @@ const hauteur = L => {
   };
 };
 /* le plafond et le sol, pour y suspendre et y poser les pans du fond. À gauche du trou, la voûte est le début de GAUCHE, à l'envers. */
-const paires = L => Array.from({ length: L.length / 2 }, (_, i) => [L[i * 2], L[i * 2 + 1]]),
-  BASSE = paires(GAUCHE).findIndex(([, y]) => y < -5),
-  plafond = hauteur([...paires(GAUCHE).slice(1, BASSE).reverse(), ...paires(VOUTE).slice(1)].flat()),
-  sol = hauteur(paires(GAUCHE).slice(BASSE).flat());
-/* le vide : ce qu'il y a entre les deux masses, le trou compris */
-const VIDE = [...GAUCHE, ...paires(VOUTE).reverse().flat()];
+const BASSE = paires(GAUCHE).findIndex(([, y]) => y < -5),
+  avant = p => p.filter(([x]) => x < GRAND.de - 0.1), // jusqu'au grand puits ; lui, il n'a ni plafond ni sol proches
+  plafond = hauteur(
+    [
+      ...paires(GAUCHE).slice(1, BASSE).reverse(),
+      ...avant(paires(VOUTE).slice(1)),
+      ...[
+        [GRAND.de, 3],
+        [GRAND.a, 3],
+        [GRAND.a + 0.2, -4.6],
+        [LARGE[1], -4.6],
+      ],
+    ].flat(),
+  ),
+  sol = hauteur([...avant(paires(GAUCHE).slice(BASSE)), [GRAND.de, GRAND.fond], [LARGE[1], GRAND.fond]].flat());
 
 export function Decor(N, { px, py, DX }) {
   const { m, P, e } = N,
@@ -39,26 +66,7 @@ export function Decor(N, { px, py, DX }) {
     /* tant que la dalle tient, le vide s'arrête dessous */
     vide = points(VIDE),
     ferme = points(VIDE.slice(2, -2)),
-    masses = [
-      /* elles commencent sous le lit des pavés : au-dessus, c'est encore la rue */
-      [
-        ...paires(GAUCHE).slice(1).flat(),
-        LARGE[1] + 40,
-        -7.2,
-        LARGE[1] + 40,
-        FOND - 20,
-        LARGE[0] - 40,
-        FOND - 20,
-        LARGE[0] - 40,
-        -1.1,
-        45.2,
-        -1.1,
-        45.2,
-        QUAI - EPAIS + 0.1,
-      ],
-      BLOC,
-      [...paires(VOUTE).slice(1).flat(), 96, -7.5, LARGE[1] + 40, -7.5, LARGE[1] + 40, QUAI - EPAIS + 0.1],
-    ].map(points);
+    masses = MASSES.map(points);
 
   /* ── la ville, au-dessus ── la même qu'en haut, vue par la même caméra */
   const ville = [...LOINTAINS, ...rue(0, { fissure: () => 1 })];
@@ -75,13 +83,10 @@ export function Decor(N, { px, py, DX }) {
     );
     eclairer(0.8, true);
   };
-  /* ce que les flammes ravivent : le fanal, et sa lanterne. Le quai est épais : d'un côté à l'autre, il ne passe de lumière que par le trou. */
-  const [feu, basse, haute, lampe] = m.torches,
-    eclairer = (a, dehors) => {
-      const passe = q => (q.y < py(QUAI) === dehors ? 1 : e.casse ? 0.25 : 0);
-      for (const q of m.torches) if (q.feu) rayonner({ x: q.x, y: q.y, lum: 0.85 }, m.t, a * passe(q));
-      rayonner(m.lampe, m.t, a * passe(m.lampe));
-    };
+  /* ce que les flammes ravivent : le fanal, et sa lanterne */
+  const [feu, basse, haute, ...suite] = m.torches,
+    lampe = suite.at(-1),
+    eclairer = flammes(m, py(QUAI), () => (e.casse ? 0.25 : 0));
 
   /* ── le vide ── */
   const suspendre = (r, i) => {
@@ -201,36 +206,36 @@ export function Decor(N, { px, py, DX }) {
       for (const [c, p] of PILIER) poly(c, points(p));
       CORNICHES.forEach(dresser);
       laisses();
+      murDuGrandPuits(r, points);
       eclairer(0.9, false);
       jour();
     });
 
-  /* ── la roche en coupe ── ses couches, de la couleur du quai à la nuit */
-  const COUCHES = [9, 0.9, -1.9, -4.9, -8.4, -12.2],
-    /* à gauche, la rue est plus basse : les premières couches descendent avec elle */
-    pente = (u, i) => (i < 3 ? (-3.2 + i) * doux(47 - u, 0, 6) : 0);
-  const couches = r => {
-    const [a, b] = [r.cx - 5, r.cx + r.vw + 5],
-      u0 = (a - px(0)) / K,
-      u1 = (b - px(0)) / K;
-    COUCHES.forEach((v, i) => {
-      const p = [];
-      for (let u = Math.floor(u0 / 3) * 3; u <= u1 + 3; u += 3)
-        p.push(px(u), py(v + pente(u, i) + 0.7 * Math.sin(u * 0.23 + i * 1.9) + 0.5 * (hasard(u, i) - 0.5)));
-      poly(ROCHE[i], [...p, b + 80, py(FOND) + 200, a - 80, py(FOND) + 200]);
-    });
-  };
   /* le bord de la roche : là où l'on marche, un filet de lumière ; ailleurs, rien */
   const bords = [paires(GAUCHE).slice(BASSE + 7), paires(BLOC)];
   const roche = r => {
-    for (const p of masses) dans(p, () => couches(r));
+    for (const p of masses) dans(p, () => couches(r, { px, py }, FOND));
     for (const bord of bords)
       for (let i = 1; i < bord.length; i++) {
         const [[a, b], [c, d]] = [bord[i - 1], bord[i]];
         if (c > a) poly('#4a5680', points([a, b, c, d, c, d - 0.1, a, b - 0.1]), Math.min(b, d) < -9.1 ? 0.35 : 0.9);
       }
     if (e.casse) trou();
+    conduit(r);
     eclairer(0.8, false);
+  };
+  /* du lac au grand puits : un conduit plein d'eau, une grille à chaque bout */
+  const conduit = r => {
+    const {
+      a,
+      lac,
+      conduit: [y0, y1],
+    } = GRAND;
+    if (px(lac.de) < r.cx || px(a) > r.cx + r.vw) return;
+    poly('#0f3f5a', points([a - 0.02, y0, lac.de + 0.02, y0, lac.de + 0.02, y1, a - 0.02, y1]));
+    poly('#5b5272', points([a, y1, lac.de, y1, lac.de, y1 + 0.12, a, y1 + 0.12]), 0.7);
+    for (const x of [a - 0.06, lac.de - 0.06])
+      for (let y = y0; y < y1; y += 0.16) poly('#39436a', points([x, y, x + 0.12, y, x + 0.12, y + 0.06, x, y + 0.06]));
   };
   /* le trou, dans l'épaisseur du quai : les pavés cassés de part et d'autre, et le noir entre les deux */
   const [G, D] = TROU;
@@ -321,7 +326,7 @@ export function Decor(N, { px, py, DX }) {
     fanal({ ...t, pied: null })(g);
   };
   feu.dessin = lampadaire(feu);
-  /* deux lampes pendent au plafond : celle de la vasque, celle du puits */
+  /* trois lampes pendent au plafond : celle de la vasque, celle du puits, et la veilleuse */
   const pendre = (q, haut) => g => {
     const avant = T.g;
     T.g = g;
@@ -331,6 +336,37 @@ export function Decor(N, { px, py, DX }) {
   };
   basse.dessin = pendre(basse, plafond(NOYE.lampe[0]));
   haute.dessin = pendre(haute, PUITS.plafond);
+  suite.at(-2).dessin = pendre(suite.at(-2), plafond(VEILLEUSE[0]));
+  /* celles des niches : sur le mur du fond, chacune dans son creux */
+  for (const q of suite.slice(0, GRAND.niches.length)) q.dessin = g => fanal({ ...q, pied: null })(g);
+  /* la porte du grand puits : fermée, on la voit par la tranche ; ouverte, sa face fuit vers le fond */
+  m.vantaux[1].dessin = (g, v) => {
+    const dehors = T.g;
+    T.g = g;
+    const l = 26 * Math.sin(1.35 * doux(v.k, 0, 1)),
+      [x, y0, y1] = [v.x, v.y0 - 2, v.y1],
+      hautA = u => y0 + 3.4 * u * (l / 26),
+      basA = u => y1 - 2.2 * u * (l / 26),
+      P = (u, w) => [x + 2 + l * u, entre(hautA(u), basA(u), w)],
+      planche = (u0, u1, c) => poly(c, [...P(u0, 0), ...P(u1, 0), ...P(u1, 1), ...P(u0, 1)]);
+    for (let i = 0; i < 4 && l > 1; i++) planche(i / 4, (i + 0.94) / 4, melange('#5a4048', '#7a5a56', i / 3));
+    if (l > 1)
+      for (const w of [0.16, 0.78]) poly('#39436a', [...P(0, w), ...P(0.94, w), ...P(0.94, w + 0.07), ...P(0, w + 0.07)]);
+    poly('#6b4a4c', [x - 2.6, y0, x + 2.6, y0, x + 2.6, y1, x - 2.6, y1]);
+    poly('#8f6a60', [x - 2.6, y0, x - 1.4, y0, x - 1.4, y1, x - 2.6, y1]);
+    for (const w of [0.16, 0.78])
+      poly('#39436a', [
+        x - 3.2,
+        entre(y0, y1, w),
+        x + 3.2,
+        entre(y0, y1, w),
+        x + 3.2,
+        entre(y0, y1, w + 0.07),
+        x - 3.2,
+        entre(y0, y1, w + 0.07),
+      ]);
+    T.g = dehors;
+  };
   lampe.dessin = fanalPendu(lampe);
   lampe.b.dessin = () => {};
   /* dans l'épaisseur du quai, tant qu'il tient, on ne voit que la rue */
@@ -365,11 +401,13 @@ export function Decor(N, { px, py, DX }) {
         puits = borne(2.4 - Math.abs(P.x - px(PUITS.de)) / (2.6 * K), 0, 1) * borne((P.y - py(-7.5)) / 20, 0, 1),
         /* de la vasque au creux, on voit les deux eaux à la fois */
         deux = borne((6.6 - Math.abs(P.x - px(65.2)) / K) / 1.6, 0, 1) * dessous,
-        vh = entre(entre(240, 250, dessous), 320, Math.max(eau, puits, deux * 0.75)),
+        /* le grand puits : on le tient au milieu, avec le lac qui baisse à côté */
+        grand = borne((P.x - px(95.6)) / (2 * K), 0, 1) * borne((px(106) - P.x) / K, 0, 1),
+        vh = entre(entre(240, 250, dessous), 320, Math.max(eau, puits, deux * 0.75, grand)),
         w = (vh * r.vw0) / r.vh0;
       viser(r, k, {
-        x: entre(P.x + P.f * w * 0.06, px(64.6), deux * 0.7),
-        y: entre(P.y - vh * entre(entre(0.2, 0.4, eau), 0, puits) - 14, py(-6.1), deux * 0.8) + 40 * vite,
+        x: entre(entre(P.x + P.f * w * 0.06, px(64.6), deux * 0.7), px(102.4), grand),
+        y: entre(P.y - vh * entre(entre(0.2, 0.4, eau), 0, puits) - 14, py(-6.1), deux * 0.8) + 40 * vite + 24 * grand,
         vh,
         vif: entre(0.06, 0.2, vite),
         tout: { x: px(66), y: py(-2.5), vh: borne((66 * K * r.vh0) / r.vw0, 420, 950) },

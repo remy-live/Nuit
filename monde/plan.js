@@ -114,12 +114,14 @@ export const relief = (x, z) => {
 export const cime = x => (x > 240 ? VASE + QUAI + 1 : -40);
 const VASE = 1.4, // le fond du bassin, en mètres : quatre mètres sous l'ancienne mer
   QUAI = 4.5, // et la ville au-dessus, derrière son quai
+  VIDE = 523, // et puis plus rien : la falaise, au bout de la ville
   lisse = k => k * k * (3 - 2 * k),
   borne01 = k => Math.min(1, Math.max(0, k)),
   /* d'un rang à l'autre, elle recule un peu, comme une côte */
   cote = (x, z) =>
     lisse(borne01((x - 258 - 6 * lisse(borne01((z - PLAN - 5) / 4)) - 0.13 * (z - PLAN) - 1.5 * Math.sin(z * 0.53)) / 9)) *
-    lisse(borne01((76 - Math.abs(z - PLAN)) / 26));
+    lisse(borne01((76 - Math.abs(z - PLAN)) / 26)) *
+    lisse(borne01((VIDE - 0.3 * Math.max(0, z - PLAN) + 1.2 * Math.sin(z * 0.41) - x) / 5));
 const bosse = (x, z, u, l) => Math.exp(-(((x - u) / l) ** 2) - ((z - PLAN) / 60) ** 2);
 export const sable = x => enY(-relief((x - X0) / K + AXE, PLAN)); // le sol de sable, là où elle marche
 

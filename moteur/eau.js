@@ -380,7 +380,7 @@ function Eau(m, sc, lire) {
       for (let k = 0; k < N; k++)
         if (!TMP[k])
           for (const j of VO[k])
-            if (TMP[j]) {
+            if (TMP[j] && !separe(k, j)) {
               PRES[k] = 1;
               /* à sec, ou presque, elle prend pour repère le niveau de l'eau voisine */ BASE[k] = BASE[j];
             }
@@ -494,7 +494,7 @@ function Eau(m, sc, lire) {
       for (let n = 0; n < CH.length; n++) CIB[CH[n]] = lp(a, z, (n + 1) / (CH.length + 1));
     }
     /* un aimant n'a pas de bord : jamais plus raide que la peau de l'eau ne peut l'être, puis étalé d'une colonne à l'autre, sans angle. */
-    const jointe = (k, j, e) => PRES[j] && YL[k] < SEUIL[e] + 11 && YL[j] < SEUIL[e] + 11, // mais pas par-dessus une chute
+    const jointe = (k, j, e) => PRES[j] && YL[k] < SEUIL[e] + 11 && YL[j] < SEUIL[e] + 11 && !separe(k, j), // mais ni par-dessus une chute, ni à travers une porte
       /* un plafond à fleur d'eau, comme le dessous d'une corniche, ne coupe pas la nappe en deux. Au pied d'un puits, si : la surface est bien plus haut. */
       libre = (k, j) => !COUV[k] || YL[j] > plaf[k] - 12,
       lie = (k, j, e) => jointe(k, j, e) && libre(k, j) && libre(j, k),

@@ -1045,6 +1045,10 @@ function Rendu(cv) {
       disc('#d9634a', u - 0.5, v - 0.6, 1.8, 1.8, 10);
     }
     for (const v of m.vantaux) {
+      if (v.dessin) {
+        v.dessin(G, v);
+        continue;
+      }
       const h = v.h;
       for (const s of [-1, 1]) rect(TOLE3, v.x + s * 4 - 1, v.y0 - h + 6, 2, h * 2 - 6);
       rect(TOLE2, v.x - 6, v.y0 - h + 4, 12, 3);

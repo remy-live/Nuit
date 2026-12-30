@@ -22,7 +22,8 @@ export function terrasse(d, L, haut, fond, cle, plein = () => true) {
     const face = M.flatMap(u => [u, haut(u)]),
       derriere = M.toReversed().flatMap(u => d.a(fond, u, haut(u)));
     d.p(QUAI, [...face, M.at(-1), -14, M[0], -14]);
-    d.p(PAVE, [...face, ...derriere]);
+    /* d'en dessous, on n'en voit pas le dessus */
+    if (derriere.at(-1) > haut(M[0])) d.p(PAVE, [...face, ...derriere]);
     d.p('#c4b0b8', [...face, ...M.toReversed().flatMap(u => [u, haut(u) - 0.09])]);
   }
   for (let i = 0; i < 60; i++) {

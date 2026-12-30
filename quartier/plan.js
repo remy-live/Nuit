@@ -26,7 +26,8 @@ export const CITERNE = {
   fuite: 62,
   recolte: 14,
 };
-export const QUAI = 3.75; // le haut du quai
+export const QUAI = 3.75, // le haut du quai
+  FALAISE = 124.5; // là où la ville s'arrête, au bord du vide
 /* tout au bout, de l'eau sort du mur, on ne sait d'où, court sur les pavés et se perd dans une fente. Dessous, c'est creux (grotte/). */
 export const FENTE = { x: 47.15, l: 0.16, y: QUAI - 0.5, debit: 26 },
   SOURCE = { x: 51, y: QUAI + 0.55, debit: 0.16 };
@@ -45,7 +46,7 @@ export const RUES = [
       [CITERNE.bonde[1], CITERNE.x1, 0],
       [CITERNE.x1, FENTE.x + 0.2, QUAI],
       [FENTE.x + 0.2, SOURCE.x, QUAI, 0, QUAI + 0.1], // le pavé penche : l'eau du mur va à la fente
-      [SOURCE.x, 110, QUAI + 0.1],
+      [SOURCE.x, FALAISE, QUAI + 0.1],
     ],
     murs: [bloc(-3, 0, -0.4, MUR), bloc(23.6, 0, 24.3, ETAGE), bloc(35.2, 0, 36, MUR), bloc(51, QUAI, 54, QUAI + MUR)],
     /* la margelle, de part et d'autre du trop-plein */

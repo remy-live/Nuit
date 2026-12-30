@@ -13,13 +13,27 @@ window.HISSE=(x,s)=>{let n=0,y=OU().y;while(OU().y<y+x&&n++<9){TIENS(s,.15);TIEN
 window.AUPRES=(x)=>{let n=0;while(Math.abs(OU().x-x)>.06&&n++<500){const d=OU().x<x?'r':'l',loin=Math.abs(OU().x-x);TIENS(loin>.7||n%4===0?d:'',1/60)}TIENS('',.3)};
 window.POUSSE=()=>{const L=NUIT.N.m.torches.at(-1),X=()=>(L.x-NUIT.N.P.x)/23.5+OU().x;let a=X(),i=0;while(i++<400){J('',1/60);const b=X();if((b>=a&&b<84.75&&NUIT.N.but?.nom?.startsWith('pousser'))||(i>30&&Math.abs(b-a)<.0005))break;a=b}J('a',1/60);J('',1.1)};
 /* le robot : d'où qu'elle soit dans la grotte, elle reprend du feu et va au bout */
-window.FINIR=(jusque=60)=>{let n=0;window.VU=[];while(NUIT.N.m.sc.nom==='Sous la ville'&&NUIT.scene==='jeu'&&n++<jusque){const {N}=NUIT,{x,y}=OU();VU.push(x.toFixed(1)+','+y.toFixed(1)+' '+N.P.mode);
-  if(N.e.fin||N.occupe()){TIENS('',.5);continue}
-  const L=N.m.torches.at(-1),creux=N.m.torches[1],puits=N.m.torches[2],herse=i=>N.m.vantaux.at(i).k,LX=()=>(L.x-N.P.x)/23.5+OU().x,flamme=N.m.lampe.feu,rad=N.m.corps.find(q=>q.k==='caisse'),RY=()=>(N.P.y-rad.y)/23.5+OU().y;
+window.FINIR=(jusque=130)=>{let n=0;window.VU=[];while(NUIT.scene==='jeu'&&!NUIT.zone.ouverte&&n++<jusque){const {N}=NUIT,{x,y}=OU();VU.push(x.toFixed(1)+','+y.toFixed(1)+' '+N.P.mode);
+  if(N.cine||N.occupe()){TIENS('',.5);continue}
+  const L=N.m.torches.at(-1)||{},creux=N.m.torches[1],puits=N.m.torches[2],herse=i=>N.m.vantaux[0].k,LX=()=>(L.x-N.P.x)/23.5+OU().x,flamme=N.m.lampe.feu,rad=N.m.corps.find(q=>q.k==='caisse'),RY=()=>(N.P.y-rad.y)/23.5+OU().y;
+  /* 5. LE BOUT DE LA VILLE : jusqu'au bord, un saut, et la corde jusqu'en bas */
+  if(N.m.sc.nom==='Le bout de la ville'){
+    if(N.P.mode==='corde')TIENS('d',1);else if(y<3&&x>101){VA(100.7,3);HISSE(1.2,'r')}else if(y<3)HISSE(1.2,'r');else if(x<121)VA(122.5,12);else{let k=0;while(OU().x<123.7&&k++<120)TIENS('r',1/60);TIENS('ru',.1);TIENS('r',.6)}
+    continue}
   if(N.P.mode==='echelle'){TIENS('u',1);continue}
   /* 3. LA CORDE : elle penche vers la herse jusqu'à ce qu'elle s'ouvre, puis elle saute */
   if(N.P.mode==='corde'){if(!L.feu){TIENS('d',.1);TIENS('lu',.5);TIENS('',.6);continue}let k=0;while(k++<900&&N.P.mode==='corde'&&!(herse(-1)>.85&&OU().x>85.6))TIENS('r',1/60);TIENS('ru',.1);TIENS('r',.9);continue}
-  if(x>89.4){VA(93.2,8);continue}
+  /* 4. LE GRAND PUITS : de niche en niche ; tout en haut, elle frappe. Sans flamme, elle en reprend à la veilleuse, ou à la dernière lampe allumée */
+  if(x>89.4){
+    const T=N.m.torches.slice(3,6),i=T.findLastIndex(t=>t.feu),sol=[-5.35,-2.45,.45],prend=(c)=>{AUPRES(c>0?103.25:97.35);TIENS(c>0?'l':'r',.03);TIENS('',.1);TIENS('a',.05);TIENS('',1.2)};
+    if(x<96.9){if(!flamme){AUPRES(93.9);TIENS('r',.03);TIENS('',.1);TIENS('a',.05);TIENS('',1.4)}else VA(98.6,8);continue}
+    if(i===2){if(Math.abs(x-100.3)>.3){VA(100.3,6);continue}if(y<1.2){TIENS('',.5);continue}TIENS('a',.05);TIENS('',.9);continue}
+    const j=flamme?i+1:i,c=j%2?-1:1;
+    if(j<0){VA(94,8);continue}
+    if(Math.abs(y-sol[j])<.3&&(c>0?x>102.9:x<97.7)){prend(c);continue}
+    const p=N.m.corps.filter(q=>q.rails).at(-1),haut=(N.P.y-p.y)/23.5+y+p.h/47,but=i<0?-7.4:(N.P.y-T[i].y)/23.5+y-.6;
+    if(haut<but-.35){TIENS('',.5);continue}
+    HISSE(1.2,c>0?'r':'l');continue}
   if(x>86.9){if(y<-8)VA(89.1,3);HISSE(1.2,'r');continue}
   if(x>81.7&&y<-7){VA(85.2,4);TIENS('l',.4);TIENS('lu',.8);TIENS('',.6);continue}
   if(x>86.3){TIENS('ru',.5);TIENS('r',.3);continue}
@@ -63,8 +77,9 @@ with sync_playwright() as p:
     lance=lambda nom:g.evaluate("n=>NUIT.allerA(NUIT.zone.essais.find(q=>q.nom===n))",nom)
     if sys.argv[1]=='partie':
         V=[];lance(sys.argv[3] if len(sys.argv)>3 else 'Le filet d’eau')
-        suite=["J('',3)",'*',"VA(46.8)","TIENS('',.1);TIENS('a',.05);J('',1.6)",'*',"J('',1.5)",'*',"J('',.75)",'*',"J('',1)",'*',"J('',.75)",'*',"J('',.45)",'*',"J('',.15)",'*',"J('',.4)",'*',"J('',.35)",'*',"J('',.4)",'*',"J('',2.6)",'*',"FINIR.pas=1;VA(54.6);HISSE(1.2,'r');J('',1)",'*',"HISSE(1.2,'l');HISSE(1.2,'r');HISSE(1.2,'l');VA(49.1);TIENS('a',.05);J('',1.5)",'*',"VA(55,4);TIENS('r',.5);TIENS('',.5);VA(57.9);J('',.3)",'*',"VA(61);AUPRES(61.2);J('',1)",'*',"TIENS('r',.03);TIENS('a',.05);J('',2)",'*',"J('',5)",'*',"VA(65.9);J('',.3)",'*',"J('d',2.4);J('r',.6);J('',.2)",'*',"while(OU().x<72)FINIR(1);J('',.3)",'*',"AUPRES(75.95);TIENS('r',.02);TIENS('a',.05);J('',2.5)",'*',"J('',6)",'*',"J('r',.6);J('',1)",'*',"while(OU().x<79.5)FINIR(1);AUPRES(80.6)",'*',"while(!NUIT.N.m.torches.at(-1).feu)FINIR(1);J('',1)",'*',"POUSSE()",'*',"POUSSE();POUSSE()",'*',"J('ru',.3);J('r',.5)",'*',"while(OU().x<86.6)FINIR(1);J('',.1)",'*',"while(!NUIT.N.e.fin)FINIR(1);J('',1.2)",'*',"J('',2.5)",'*',"J('',6)"]
+        suite=["J('',3)",'*',"VA(46.8)","TIENS('',.1);TIENS('a',.05);J('',1.6)",'*',"J('',1.5)",'*',"J('',.75)",'*',"J('',1)",'*',"J('',.75)",'*',"J('',.45)",'*',"J('',.15)",'*',"J('',.4)",'*',"J('',.35)",'*',"J('',.4)",'*',"J('',2.6)",'*',"FINIR.pas=1;VA(54.6);HISSE(1.2,'r');J('',1)",'*',"HISSE(1.2,'l');HISSE(1.2,'r');HISSE(1.2,'l');VA(49.1);TIENS('a',.05);J('',1.5)",'*',"VA(55,4);TIENS('r',.5);TIENS('',.5);VA(57.9);J('',.3)",'*',"VA(61);AUPRES(61.2);J('',1)",'*',"TIENS('r',.03);TIENS('a',.05);J('',2)",'*',"J('',5)",'*',"VA(65.9);J('',.3)",'*',"J('d',2.4);J('r',.6);J('',.2)",'*',"while(OU().x<72)FINIR(1);J('',.3)",'*',"AUPRES(75.95);TIENS('r',.02);TIENS('a',.05);J('',2.5)",'*',"J('',6)",'*',"J('r',.6);J('',1)",'*',"while(OU().x<79.5)FINIR(1);AUPRES(80.6)",'*',"while(!NUIT.N.m.torches.at(-1).feu)FINIR(1);J('',1)",'*',"POUSSE()",'*',"POUSSE();POUSSE()",'*',"J('ru',.3);J('r',.5)",'*',"while(OU().x<86.6)FINIR(1);J('',.1)",'*',"while(OU().x<98)FINIR(1);J('',.2)",'*',"while(!NUIT.N.m.torches[3].feu)FINIR(1);J('',1)",'*',"while(!NUIT.N.m.torches[4].feu)FINIR(1);J('',1)",'*',"while(!NUIT.N.m.torches[5].feu)FINIR(1);J('',1)",'*',"while(!NUIT.N.e.coups)FINIR(1);J('',.1)",'*',"while(!NUIT.N.cine)FINIR(1);J('',3)",'*',"J('',1.4)",'*',"J('',2.2)",'*',"J('',1)",'*']
         if len(sys.argv)>3 and sys.argv[3]=='La galerie':suite=suite[next(i for i,q in enumerate(suite) if 'VA(61)' in q):]
+        if len(sys.argv)>3 and sys.argv[3]=='Le grand puits':suite=suite[next(i for i,q in enumerate(suite) if 'OU().x<98' in q):]
         for q in suite:
             if q=='*':g.evaluate("NUIT.peindre()");V.append(Image.open(io.BytesIO(g.screenshot())).convert('RGB'));continue
             g.evaluate('()=>{'+q+'}');print(q[:40].ljust(41),g.evaluate("NUIT.N?O():''"),flush=True)
@@ -73,7 +88,7 @@ with sync_playwright() as p:
         S.save(sys.argv[2])
     else:
         for i in range(int(sys.argv[4]) if len(sys.argv)>4 else 0,int(sys.argv[2])):
-            lance(['La chute','Le lac','La corniche','La galerie','Le puits','La corde'][i%6])
+            lance(['La chute','Le lac','La corniche','La galerie','Le puits','La corde','Le grand puits','Le bout de la ville'][i%8])
             r=g.evaluate("""([i,s])=>{let a=i*7919+13;const H=()=>(a=(a*16807)%2147483647)/2147483647;let t=0;const vus={};while(t<s&&NUIT.scene==='jeu'){const k=['r','l','r','l','ru','lu','u','d','a','','rd','ra'][H()*12|0],d=.1+H()*1.2;TIENS(k,d);t+=d;vus[NUIT.N.P.mode]=1}const o=O();const n=FINIR();return [o,Object.keys(vus).join(' '),'robot '+n+' → '+(NUIT.zone.ouverte?'FINI':'BLOQUÉE '+O()+' '+VU.slice(-12).join(' | '))]}""",[i,float(sys.argv[3])])
             print(i,*r,sep=' | ',flush=True)
             if g.evaluate("NUIT.zone.ouverte"):g.evaluate("NUIT.essayer(false)")
