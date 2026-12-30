@@ -3,6 +3,7 @@
    Une salle, c'est des données ; ce que les choses font, le moteur le sait déjà. */
 import { lieu } from '../monde/niveau.js';
 import { barque, greer } from './barque.js';
+import { ALLURES } from './ondees.js';
 
 const terre = (...p) => [-60, p[1], ...p, p.at(-2) + 60, p.at(-1), p.at(-2) + 60, 320, -60, 320];
 export const salle = q => ({
@@ -336,22 +337,24 @@ export const TEMPS = [
 ];
 
 /* ═════════════ LES ENNEMIS D'EAU ═════════════ on ne les tue pas : on leur donne une autre lumière, ou on rend l'eau à l'eau */
-export const ENNEMIS = [
+const chezLOndee = (nom, mot, allure, plafond = 108) =>
   salle({
-    nom: 'L’ondée',
-    mot: 'Elle suit la flamme pour l’éteindre. Rends-la à l’eau.',
+    nom,
+    mot,
     L: 520,
     depart: [40, 150],
     but: [480, 121],
     feux: [[14, 121]],
     rocs: [
       [-60, 150, 296, 150, 297, 206, 340, 206, 341, 150, 580, 150, 580, 320, -60, 320],
-      [150, 108, 226, 108, 226, 114, 150, 114],
+      [150, plafond, 226, plafond, 226, plafond + 6, 150, plafond + 6],
     ],
     eaux: [[297, 166, 341, 206, 1]],
     objets: [{ k: 'caisse', x: 116, y: 139, w: 24, h: 22 }],
-    ennemis: [{ k: 'ondee', x: 236, y: 150, w: 28 }],
-  }),
+    ennemis: [{ k: 'ondee', x: 236, y: 150, w: 28, allure }],
+  });
+export const ENNEMIS = [
+  chezLOndee('L’ondée', 'Elle suit la flamme pour l’éteindre. Rends-la à l’eau.'),
   salle({
     nom: 'Les méduses',
     mot: 'Elles montent vers ce qui brille. Dessous, il n’y a plus personne.',
@@ -388,3 +391,5 @@ export const ENNEMIS = [
     ],
   }),
 ];
+/* huit façons de la peindre, à choisir */
+export const ONDEES = ALLURES.map(q => chezLOndee(...q, 92));

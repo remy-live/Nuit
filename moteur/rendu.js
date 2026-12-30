@@ -2451,7 +2451,7 @@ function Rendu(cv) {
     const L = (nappes = m.contours(r.cx, r.cx + r.vw));
     eau(L);
     /* ce qui est fait d'eau passe, comme elle, derrière la roche et les choses */
-    for (const e of m.ennemis || []) e.dessine();
+    for (const e of m.ennemis || []) e.dessine(r);
     for (const s of m.sabliers) sablier(s);
     for (const t of m.torches) if (VU(t.x)) t.dessin ? t.dessin(g, t) : torche(t);
     /* une mèche passe derrière ce qu'elle traverse */

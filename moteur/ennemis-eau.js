@@ -17,7 +17,7 @@ const appelDe = (m, x, y, porte) => {
   return best;
 };
 /* L'ONDÉE : une flaque qui dort. Une lumière passe, elle se lève en vague, et la suit sur le sol. Elle ne grimpe pas, elle tombe dans les trous ; dans un bassin, elle s'enfonce et redevient de l'eau.
-   { k: 'ondee', x, y, w (sa largeur) } */
+   { k: 'ondee', x, y, w (sa largeur), allure (comment la peindre ; sinon, une vague) } */
 /* son profil, du dos à la lèvre, tournée vers la lumière : [de long, de haut]. Couchée, ce n'est qu'une flaque. */
 const VAGUE = [
   [-1.15, 0],
@@ -113,7 +113,22 @@ function dresserVague({ x, y, l, H, sens, k, t, mince = 1, corps = '#1b6076' }) 
   }
 }
 function Ondee(m, P, o) {
-  const g = { k: 'ondee', x: o.x, y: o.y, w: o.w || 26, h: 0, vx: 0, vy: 0, f: 1, sens: 1, repos: 0, eau: null, fini: 0 };
+  const g = {
+    k: 'ondee',
+    x: o.x,
+    y: o.y,
+    w: o.w || 26,
+    h: 0,
+    vx: 0,
+    vy: 0,
+    f: 1,
+    sens: 1,
+    repos: 0,
+    eau: null,
+    fini: 0,
+    vers: null,
+    pres: 0,
+  };
   const sous = (x, y) => m.sonde(x, y - 12, x, y + 5);
   const dt = 1 / 60;
   const HAUT = 34;
@@ -136,6 +151,9 @@ function Ondee(m, P, o) {
     g.repos = Math.max(0, g.repos - dt);
     const l = g.repos ? null : appelDe(m, g.x, g.y - 14, 160),
       debout = l ? 1 : 0;
+    /* où elle regarde, et si elle y touche presque */
+    if (l) g.vers = [l.x, l.y];
+    g.pres += ((l ? cl(1.5 - Math.hypot(l.x - g.x, l.y - g.y + 18) / 40, 0, 1) : 0) - g.pres) * dt * 6;
     g.h += (debout - g.h) * dt * (debout ? 1.6 : 2.6);
     /* elle avance quand elle est levée, par poussées, comme la mer sur le sable */
     const but = l && g.h > 0.55 ? cl((l.x - g.x) * 1.4, -44, 44) * (0.72 + 0.28 * Math.sin(m.t * 3.4)) : 0;
@@ -177,10 +195,23 @@ function Ondee(m, P, o) {
       g.vx = -g.f * 30;
     }
   };
-  g.dessine = () => {
+  g.dessine = r => {
     if (g.fini) return;
-    const lever = () =>
-      dresserVague({ x: g.x, y: g.y, l: g.w * 0.68, H: HAUT, sens: g.sens, k: g.h * g.h * (3 - 2 * g.h), t: m.t });
+    const { x, y, sens, vers, pres } = g,
+      lever = () =>
+        (o.allure || dresserVague)({
+          x,
+          y,
+          l: g.w * 0.68,
+          H: HAUT,
+          sens,
+          k: g.h * g.h * (3 - 2 * g.h),
+          t: m.t,
+          vers,
+          pres,
+          r,
+          P,
+        });
     if (!g.eau) return lever();
     /* ce qui est sous la surface est déjà de l'eau comme une autre */
     G.save();

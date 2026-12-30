@@ -6,7 +6,7 @@ import { Film, TABLEAUX } from '../film/film.js';
 import { MER, MERS } from '../film/mers.js';
 import { FOND, PORT, VILLES } from '../decors/decors.js';
 import { MORCEAUX } from '../musique.js';
-import { ATTIRANCE, ENIGMES, ENNEMIS, FEU, TEMPS } from './enigmes.js';
+import { ATTIRANCE, ENIGMES, ENNEMIS, FEU, ONDEES, TEMPS } from './enigmes.js';
 import { AU_PHARE, AUTOUR, DEHORS } from './etapes.js';
 import { ETATS } from './etats.js';
 
@@ -51,6 +51,7 @@ const ranger = () => [
       ['La glace, la vapeur et la grande lampe', ETATS],
       ['Le feu et la pluie', FEU],
       ['Les ennemis d’eau', ENNEMIS],
+      ['L’ondée, huit allures', ONDEES],
     ],
   },
   {
