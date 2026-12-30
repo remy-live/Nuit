@@ -143,8 +143,11 @@ export const fanal = t => g => {
   const avant = T.g,
     { x, y } = t;
   T.g = g;
-  trait('#54303a', x - 9.2, y + (t.pied || 38), 0.9, x - 8, y - 11, 0.8);
-  trait('#54303a', x - 8.4, y - 10.6, 0.7, x + 0.4, y - 11, 0.6);
+  /* pied: null : ce qui le porte est peint ailleurs */
+  if (t.pied !== null) {
+    trait('#54303a', x - 9.2, y + (t.pied || 38), 0.9, x - 8, y - 11, 0.8);
+    trait('#54303a', x - 8.4, y - 10.6, 0.7, x + 0.4, y - 11, 0.6);
+  }
   verre(x, y, t.feu);
   eclat(t);
   T.g = avant;

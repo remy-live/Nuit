@@ -14,32 +14,49 @@ const bloc = (x0, y0, x1, y1) => [x0, y0, x1, y0, x1, y1, x0, y1],
   BAS = -2.2;
 export const PLANCHE = 0.26; // l'épaisseur d'un plancher d'échafaudage
 /* la rue du quai : le trou où le pavé s'est effondré, l'échafaudage, la cour, le bout du quai */
-const TROU = { x0: 8.6, x1: 10.72, fond: -0.76 },
-  FIN = { x: 43, y: 1.9 }; // une marche trop haute pour ses jambes, pas pour ses mains
-/* sol : ses morceaux [de, à, hauteur] ; murs : ce qui barre la rue, qu'on voit en coupe ; planchers : [de, à, hauteur] ; toits : des auvents, au sec dessous ;
-   feux : [x, hauteur du sol, allumé] ; caisses : [x, sol, large, haut] ; rideau : là où une gouttière percée verse, [x, sol, d'où elle tombe] ; bout : jusqu'où va la rue */
+/* la citerne : une margelle, un bassin, et le haut du quai derrière, hors d'atteinte. La bonde, au fond, laisse filer plus d'eau que la pluie n'en apporte ; mais la pluie va à la lumière. Pleine, elle déborde par un trop-plein percé dans la margelle : l'eau n'en atteint jamais le bord, et ce qui flotte n'en sort pas. */
+export const CITERNE = {
+  bord: 41,
+  x0: 42.2,
+  x1: 45.2,
+  y: 1.9,
+  trop: [1.36, 1.6],
+  bonde: [42.4, 42.7],
+  fond: -0.3,
+  fuite: 62,
+  recolte: 14,
+};
+const QUAI = 3.75; // le haut du quai
+/* sol : ses morceaux [de, à, hauteur, un trou ?], bout à bout ; murs : ce qui barre la rue, qu'on voit en coupe ; planchers : [de, à, hauteur] ; toits : des auvents, au sec dessous ;
+   feux : [x, hauteur du sol, allumé, ce qu'il a de particulier] ; caisses : [x, sol, large, haut, densité] ; rideau : là où une gouttière percée verse, [x, sol, d'où elle tombe] ; bout : jusqu'où va la rue */
 export const RUES = [
   {
     z: PLAN,
     y: 0,
-    bout: [-0.4, 47.4],
+    bout: [-0.4, 51],
     sol: [
-      [-14, TROU.x0, 0],
-      [TROU.x1, FIN.x, 0],
-      [FIN.x, 62, FIN.y],
+      [-14, 8.6, 0],
+      [8.6, 10.72, -0.76, 1],
+      [10.72, CITERNE.bonde[0], 0],
+      [...CITERNE.bonde, CITERNE.fond, 1],
+      [CITERNE.bonde[1], CITERNE.x1, 0],
+      [CITERNE.x1, 66, QUAI],
     ],
-    trou: TROU,
-    murs: [bloc(-3, 0, -0.4, MUR), bloc(23.6, 0, 24.3, ETAGE), bloc(35.2, 0, 36, MUR), bloc(47.4, FIN.y, 50, FIN.y + MUR)],
+    murs: [bloc(-3, 0, -0.4, MUR), bloc(23.6, 0, 24.3, ETAGE), bloc(35.2, 0, 36, MUR), bloc(51, QUAI, 54, QUAI + MUR)],
+    /* la margelle, de part et d'autre du trop-plein */
+    margelle: [bloc(CITERNE.bord, 0, CITERNE.x0, CITERNE.trop[0]), bloc(CITERNE.bord, CITERNE.trop[1], CITERNE.x0, CITERNE.y)],
     planchers: [[12.4, 23.6, ETAGE]],
-    toits: [bloc(-0.4, 3.3, 3.1, 3.56), bloc(43.8, 5.3, 47.4, 5.56)],
+    toits: [bloc(-0.4, 3.3, 3.1, 3.56), bloc(47.4, QUAI + 3.3, 51, QUAI + 3.56)],
     feux: [
       [1.2, 0, 1],
       [25.1, 0, 1],
-      [45.2, FIN.y, 0],
+      [43.1, CITERNE.y + 0.82, 0, 'potence'],
+      [48.8, QUAI, 0, 'fin'],
     ],
     caisses: [
       [7.2, 0, 1.84, 0.74],
       [3.6, 0, 1.28, 1.2],
+      [44.2, 0, 1.6, 0.6, 0.45],
     ],
     rideau: [18.3, ETAGE, 9.2],
   },
@@ -47,7 +64,7 @@ export const RUES = [
     z: PLAN + RUE_A_RUE,
     y: ETAGE,
     bout: [12.3, 40.6],
-    sol: [[-14, 62, ETAGE]],
+    sol: [[-14, 66, ETAGE]],
     murs: [
       bloc(11.6, ETAGE, 12.3, ETAGE + MUR),
       bloc(23.3, ETAGE, 23.9, ETAGE + MUR),
@@ -66,7 +83,7 @@ export const RUES = [
     z: PLAN + 2 * RUE_A_RUE,
     y: 2 * ETAGE,
     bout: [22, 41],
-    sol: [[-14, 62, 2 * ETAGE]],
+    sol: [[-14, 66, 2 * ETAGE]],
     murs: [bloc(21.3, 2 * ETAGE, 22, 2 * ETAGE + MUR), bloc(41, 2 * ETAGE, 41.7, 2 * ETAGE + MUR)],
     planchers: [],
     toits: [],
@@ -86,5 +103,5 @@ export const PASSAGES = [
   { rue: 0, de: 37.4, a: 40, sols: [0, ETAGE], marches }, // derrière la herse, le bout du quai
 ];
 /* où l'on peut commencer : [x, sol, rue] */
-export const DEPARTS = { quai: [5.1, 0, 0], cour: [25.8, 0, 0], haute: [28.6, 2 * ETAGE, 2] };
+export const DEPARTS = { quai: [5.1, 0, 0], cour: [25.8, 0, 0], haute: [28.6, 2 * ETAGE, 2], citerne: [38.7, 0, 0] };
 export { HAUT, BAS };

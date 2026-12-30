@@ -3,15 +3,16 @@
      les deux caisses : l'une comble le trou, on glisse l'autre dessus, elle fait la marche pour l'échafaudage
      le rideau d'eau : il barre l'échafaudage ; on le contourne par la rue de derrière
      la cour : on s'y laisse tomber, on n'en remonte pas ; deux escaliers, et la herse au bout du second
-     la rue haute : le levier qui la lève est de l'autre côté d'un second rideau */
+     la rue haute : le levier qui la lève est de l'autre côté d'un second rideau
+     la citerne : elle fuit, la pluie n'y reste pas. Un fanal au-dessus appelle la pluie de toute la rue : l'eau monte, la caisse aussi, et Doriane dessus */
 import { lieu } from '../monde/niveau.js';
 import { K, enX, enY } from '../monde/plan.js';
 import { Plans } from '../monde/plans.js';
 import { fanal } from '../descente/decor.js';
-import { Decor } from './decor.js';
-import { BAS, DEPARTS, HAUT, PASSAGES, PLANCHE, RUES, X, Y } from './plan.js';
+import { Decor, fanalSurLEau } from './decor.js';
+import { BAS, CITERNE, DEPARTS, HAUT, PASSAGES, PLANCHE, RUES, X, Y } from './plan.js';
 
-const LARGE = [-3, 50], // ce qu'il y a de monde de part et d'autre de chaque rue
+const LARGE = [-3, 54], // ce qu'il y a de monde de part et d'autre de chaque rue
   ECART = (LARGE[1] - LARGE[0] + 8) * K, // elles sont posées l'une à côté de l'autre
   dx = i => 80 + i * ECART - enX(X + LARGE[0]),
   AVERSE = 0.5;
@@ -23,13 +24,15 @@ const px = (i, u) => enX(X + u) + dx(i),
 export function Quartier(depart = 'quai') {
   const [u0, v0, rue0] = DEPARTS[depart],
     planche = ([a, b, h]) => [a, h - PLANCHE, b, h - PLANCHE, b, h, a, h],
-    sols = ({ sol, trou }) => {
-      const L = sol.flatMap(([a, b, h]) => [Math.max(a, LARGE[0]), h, Math.min(b, LARGE[1]), h]);
-      /* entre deux morceaux, le trou */
-      if (trou) L.splice(4, 0, trou.x0 + 0.02, trou.fond, trou.x1 - 0.02, trou.fond);
-      return [...L, LARGE[1], BAS, LARGE[0], BAS];
-    },
-    feux = RUES.flatMap(({ feux }, i) => feux.map(([x, sol, feu]) => ({ x: px(i, x), y: py(sol) - 30, feu }))),
+    /* le fond d'un trou est un rien plus étroit que sa bouche */
+    sols = ({ sol }) => [
+      ...sol.flatMap(([a, b, h, trou]) => {
+        const e = trou ? 0.02 : 0;
+        return [Math.max(a, LARGE[0]) + e, h, Math.min(b, LARGE[1]) - e, h];
+      }),
+      ...[LARGE[1], BAS, LARGE[0], BAS],
+    ],
+    feux = RUES.flatMap(({ feux }, i) => feux.map(([x, sol, feu, role]) => ({ x: px(i, x), y: py(sol) - 30, feu, role }))),
     herse = RUES[1].herse,
     sc = {
       nom: 'Le quartier',
@@ -38,11 +41,25 @@ export function Quartier(depart = 'quai') {
       bas: py(BAS),
       allure: 1,
       gardeLampe: 1,
-      attirance: 420,
+      attirance: 1,
+      recoltes: [[px(0, CITERNE.x0), px(0, CITERNE.x1), CITERNE.recolte]],
+      fuites: [
+        { x0: px(0, CITERNE.bonde[0]), x1: px(0, CITERNE.bonde[1]), y0: py(0), y1: py(CITERNE.fond), debit: CITERNE.fuite },
+      ],
       lampe: [px(rue0, u0), py(v0) - 6],
-      rocs: RUES.flatMap((q, i) => [sols(q), ...q.murs, ...q.toits, ...q.planchers.map(planche)].map(p => points(i, p))),
+      rocs: RUES.flatMap((q, i) =>
+        [sols(q), ...q.murs, ...(q.margelle || []), ...q.toits, ...q.planchers.map(planche)].map(p => points(i, p)),
+      ),
       objets: RUES.flatMap(({ caisses }, i) =>
-        caisses.map(([x, sol, l, h]) => ({ k: 'caisse', x: px(i, x), y: py(sol + h / 2), w: l * K, h: h * K, d: 0.34, mu: 0.3 })),
+        caisses.map(([x, sol, l, h, d = 0.34]) => ({
+          k: 'caisse',
+          x: px(i, x),
+          y: py(sol + h / 2),
+          w: l * K,
+          h: h * K,
+          d,
+          mu: 0.3,
+        })),
       ),
       torches: feux.map(({ x, y }) => [x, y]),
       vantaux: [{ x: px(1, herse.x), y0: py(herse.y1), y1: py(herse.y0) }],
@@ -53,7 +70,16 @@ export function Quartier(depart = 'quai') {
     e = (N.e = { fin: 0, carte: 0 });
   P.cire = 1;
   m.vent0 = 0;
-  m.torches.forEach((t, i) => Object.assign(t, { feu: feux[i].feu, pied: 30, dessin: fanal(t) }));
+  m.torches.forEach((t, i) => {
+    const { feu, role } = feux[i];
+    Object.assign(t, {
+      feu,
+      role,
+      pied: 30,
+      dessin: role === 'potence' ? fanalSurLEau(t, px(0, CITERNE.bord + 0.4), py(CITERNE.y)) : fanal(t),
+    });
+  });
+  const dernier = m.torches.find(t => t.role === 'fin');
   N.lanterne(1);
   P.prendreLampe();
   const plans = Plans(N, {
@@ -77,12 +103,16 @@ export function Quartier(depart = 'quai') {
     /* il pleut là où l'on regarde ; les caniveaux emportent l'eau */
     m.pluie = AVERSE;
     m.averse = e.carte ? [cadre[i][0], cadre[i][2], py(HAUT)] : [P.x - 420, P.x + 420, P.y - 330];
-    m.vider(cadre[i][0], cadre[i][2], 0.06);
+    if (i) m.vider(cadre[i][0], cadre[i][2], 0.06);
+    else {
+      m.vider(cadre[0][0], px(0, CITERNE.x0) - 2, 0.06);
+      m.vider(px(0, CITERNE.x1) + 4, cadre[0][2], 0.06);
+    }
     if (i === 0) m.vider(px(0, 8.4), px(0, 10.8), 0.2);
     verser(i);
     if (!P.lampe && P.mode === 'releve') P.prendreLampe();
     /* le dernier fanal : on recule, et on voit tout le quartier, avec les feux qu'elle y a laissés */
-    if (m.torches[2].feu) {
+    if (dernier.feu) {
       e.fin += dt;
       e.carte = e.fin > 1.2 ? 1 : 0;
       if (e.fin > 9) N.fini = 1;

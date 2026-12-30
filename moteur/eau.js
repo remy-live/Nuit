@@ -848,7 +848,7 @@ function Eau(m, sc, lire) {
       }
     }
   }
-  /* ── la pluie ── m.pluie : de 0 à 1. m.averse : [gauche, droite, haut], là où il pleut, si ce n'est pas partout. sc.attirance : la lumière attire aussi l'eau qui tombe, la pluie penche vers elle, de tant. Chaque goutte tombe pour de vrai, penchée par le vent, et laisse son eau là où elle s'arrête : dans un bassin, sur une pente, dans un seau. */
+  /* ── la pluie ── m.pluie : de 0 à 1. m.averse : [gauche, droite, haut], là où il pleut, si ce n'est pas partout. sc.attirance : la lumière attire aussi l'eau qui tombe, la pluie se rassemble sous elle, plus ou moins (de 0 à 1) ; un fanal l'appelle de deux fois plus loin que la lanterne. sc.recoltes : [gauche, droite, fois], là où elle vaut davantage (un bassin qui ramasse aussi l'eau des toits). Chaque goutte tombe pour de vrai, penchée par le vent, et laisse son eau là où elle s'arrête : dans un bassin, sur une pente, dans un seau. */
   const pluie = o0 => {
       const P = (m.gouttesPluie ??= []);
       const [g, d, haut] = m.averse || [-80, LW + 80, -24],
@@ -867,12 +867,15 @@ function Eau(m, sc, lire) {
           if (q.t > 0.16) P.splice(i, 1);
           continue;
         }
+        /* elle se rassemble en colonne sous la lumière : tirée vers elle, et d'autant plus freinée qu'elle va vite */
         if (attirance)
           for (const l of m.lumieres) {
-            const dx = l.x - q.x,
-              dy = l.y - q.y,
-              e = Math.hypot(dx, dy);
-            if (e < 130 && dy > -10) q.vx += ((dx / (e + 12)) * attirance * (l.k ?? 1) * (1 - e / 130)) / 60;
+            const R = l.torche ? 250 : 120,
+              dx = l.x - q.x,
+              e = Math.hypot(dx, l.y - q.y);
+            if (e > R) continue;
+            const f = attirance * (l.torche ? 1 : 0.45) * Math.min(1, 1.6 * (1 - e / R));
+            q.vx += (f * (Math.max(-900, Math.min(900, dx * 40)) - q.vx * 11)) / 60;
           }
         q.x += q.vx / 60;
         q.y += q.vy / 60;
@@ -901,13 +904,16 @@ function Eau(m, sc, lire) {
             }
         if (pose) {
           q.t = 0.001;
-          if (pose === 2 && Math.random() < 0.34)
-            goutte(q.x, q.y - 1, q.vx * 0.1 + (Math.random() - 0.5) * 20, -18, EAU_PLUIE * 3);
-          else if (pose === 1 && q.y > 0 && dist(q.x, q.y) > -6)
+          const part = EAU_PLUIE * (m.sc.recoltes?.find(([g, d]) => q.x > g && q.x < d)?.[2] ?? 1);
+          if (pose === 2) {
+            if (Math.random() < 0.34) goutte(q.x, q.y - 1, q.vx * 0.1 + (Math.random() - 0.5) * 20, -18, EAU_PLUIE * 3);
+            if (part > EAU_PLUIE) rendre({ x: q.x, y: q.y, a: part - EAU_PLUIE });
+          }
+          if (pose === 1 && q.y > (m.averse ? haut + 40 : 0) && dist(q.x, q.y) > -6)
             /* ce que le vent pousse dans l'épaisseur des murs, ou qui tombe sur leur sommet, coule ailleurs */ rendre({
               x: q.x,
               y: q.y - 1,
-              a: EAU_PLUIE,
+              a: part,
             });
         }
       }

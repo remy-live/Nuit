@@ -1059,9 +1059,9 @@ function Monde(sc) {
     for (const c of [...m.cordes]) if (c.casse) m.coupe(c, c.casse);
     for (const c of m.cordes) if (!c.dort) user(c, dt);
     for (const c of m.cordes) sommeil(c);
-    /* une vraie chute qui passe sur le verre l'éteint, comme l'eau où l'on tombe. Une éclaboussure, non : elle ne dure pas assez. */
+    /* une vraie chute qui passe sur le verre l'éteint, comme l'eau où l'on tombe. Une éclaboussure, non : elle ne tombe pas, elle rebondit. */
     const sousLaChute = ({ x, y }) =>
-      eau.gouttes.reduce((s, q) => s + (Math.abs(q.x - x) < 8 && Math.abs(q.y - y) < 9 ? q.a : 0), 0) > 4;
+      eau.gouttes.reduce((s, q) => s + (q.vy > 60 && Math.abs(q.x - x) < 8 && Math.abs(q.y - y) < 9 ? q.a : 0), 0) > 4;
     if (l.feu) {
       let clos = 0;
       for (let i = 0; i < 16; i++) {

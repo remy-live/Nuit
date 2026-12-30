@@ -1,15 +1,15 @@
 /* ═════════════ LE QUARTIER, CE QU'ON VOIT ═════════════ (maquette)
    Rue par rue, de la plus lointaine à la plus proche : ses façades et leurs passages, son sol, ce qui la barre, ce qui y vit. Les maisons sont celles des vieilles rues (decors/toile.js). */
-import { teinte } from '../descente/decor.js';
+import { fanal, teinte } from '../descente/decor.js';
 import { LARGE, passage, terrasse } from '../decors/passages.js';
 import { STYLES } from '../decors/styles.js';
 import { barre, boite, clocher, maison, sombre, toile, toits, tonneau } from '../decors/toile.js';
-import { T, borne, entre, halo, hasard, lumiere, placer, polys } from '../film/dessin.js';
+import { T, borne, entre, halo, hasard, lumiere, placer, polys, trait } from '../film/dessin.js';
 import { rayonner } from '../monde/clarte.js';
 import { camera, carteDeLaLanterne, dansLImage, dansLeCadre, horizon } from '../monde/paysage.js';
 import { K, PLAN, enX, enY } from '../monde/plan.js';
 import { viser } from '../monde/vue.js';
-import { ETAGE, PASSAGES, PLANCHE, RUES, X, Y } from './plan.js';
+import { CITERNE, ETAGE, PASSAGES, PLANCHE, RUES, X, Y } from './plan.js';
 
 const ROSE = '#cf8c80',
   BLEU = '#7f92bc',
@@ -50,10 +50,10 @@ const FACADES = [
       [22.9, 26.4, 8.4, 2.2, BLEU],
       [29, 31.4, 7.2, 2, BRIQUE],
       [34, 37.4, 7.6, 2.4, CREME],
-      [40, 43, 7.4, 2.4, MAUVE],
-      [43, 48.4, 5.6, 3.4, ROSE, 1, 0, 1.9],
-      [48.4, 54, 6.2, 2.4, BLEU, 0, 0, 1.9],
-      [54, 60, 5.6, 3.2, CREME, 1, 0, 1.9],
+      [40, 45.2, 7.4, 3.4, MAUVE, 1],
+      [45.2, 50.6, 5.6, 2.4, ROSE, 0, 0, 3.75],
+      [50.6, 56.2, 5.4, 3.4, BLEU, 1, 0, 3.75],
+      [56.2, 62, 5.8, 2.4, CREME, 0, 0, 3.75],
     ],
     3,
   ),
@@ -129,6 +129,33 @@ function echafaudage(d, [a, b, h], sol, haut) {
   d.p(BOIS, boite(a, h - 0.1, b, h));
   for (let u = a + 0.9, i = 0; u < b; u += 1.3 + 0.5 * hasard(i++, 9)) d.p(sombre(BOIS, 0.5), boite(u, h - PLANCHE, u + 0.05, h));
 }
+/* la citerne : son mur du fond, plus sombre vers le bas, et la pierre qui en fait le tour */
+function citerne(d) {
+  const { bord, x0, x1, y, trop } = CITERNE;
+  if (!d.voit(x0 - 2, x1 + 2)) return;
+  d.p('#57475f', boite(x0, 0, x1, y));
+  d.p('#4a3c54', boite(x0, 0, x1, y * 0.45));
+  for (let v = 0.12, i = 0; v < y - 0.4; v += 0.46, i++)
+    for (let u = x0 + 0.1 - 0.4 * (i % 2); u < x1; u += 0.95)
+      d.p('#64536c', boite(Math.max(x0, u), v, Math.min(x1, u + 0.86), v + 0.37), 0.55);
+  d.p('#9a86a0', boite(x0, y - 0.12, x1, y + 0.06));
+  d.p('#c4b0b8', boite(x0, y, x1, y + 0.06));
+  /* la margelle, percée de son trop-plein ; une coulée verte dessous */
+  coupe(d, [bord, 0, x0, 0, x0, y]);
+  d.p('#3a2c44', boite(bord, trop[0], x0, trop[1]));
+  d.p('#34504e', [bord - 0.03, trop[0], bord + 0.1, trop[0], bord + 0.05, 0, bord - 0.03, 0], 0.7);
+}
+/* un fanal au bout d'un long bras, au-dessus de l'eau. x, y : son pied, sur la margelle */
+export const fanalSurLEau = (t, x, y) => g => {
+  const avant = T.g,
+    haut = t.y - 11;
+  T.g = g;
+  trait('#54303a', x, y, 1.1, x + 0.6, haut - 3, 0.9);
+  trait('#54303a', x - 3, haut, 0.9, t.x + 2, haut, 0.6);
+  trait('#54303a', x + 0.4, haut + 15, 0.6, x + 15, haut + 0.6, 0.5);
+  T.g = avant;
+  fanal({ ...t, pied: null })(g);
+};
 /* la gouttière percée : le chéneau qui ramasse l'eau du toit, et sa gueule de pierre. Elle passe devant l'eau : c'est d'elle que l'eau sort. */
 const gargouille = (d, [x, , haut]) => {
   d.p('#4c4e78', boite(x - 2, haut - 0.02, x + 2, haut + 0.34));
@@ -244,19 +271,28 @@ export function Decor(N, plans, { dx, cadre }) {
       la(
         bord,
         d => {
-          for (const [a, b, h] of q.sol)
-            terrasse(
-              d,
-              [[a, b]],
-              () => h,
-              mur,
-              3 + i * 10 + a,
-              (u, v) => u > a && v < b,
-            );
-          if (q.trou) {
-            d.p('#3a2c44', boite(q.trou.x0, q.trou.fond, q.trou.x1, 0));
-            d.p('#7d6a80', boite(q.trou.x0 - 0.02, -14, q.trou.x1 + 0.02, q.trou.fond));
-            d.p('#8b7790', boite(q.trou.x0, q.trou.fond - 0.1, q.trou.x1, q.trou.fond));
+          /* là où le sol monte d'un coup, on voit le côté de la marche, qui file vers les façades */
+          q.sol.forEach(([a, , h, trou], k) => {
+            const [, , bas, creux] = q.sol[k - 1] || [0, 0, h];
+            if (trou || creux || h < bas + 0.5) return;
+            const loin = d.a(mur, a, h);
+            if (loin[0] < a) d.p('#5f4d66', [a, bas, a, h, ...loin, ...d.a(mur, a, bas)]);
+          });
+          for (const [a, b, h, trou] of q.sol) {
+            if (!trou)
+              terrasse(
+                d,
+                [[a, b]],
+                () => h,
+                mur,
+                3 + i * 10 + a,
+                (u, v) => u > a && v < b,
+              );
+            else {
+              d.p('#3a2c44', boite(a, h, b, q.y));
+              d.p('#7d6a80', boite(a - 0.02, -14, b + 0.02, h));
+              d.p('#8b7790', boite(a, h - 0.1, b, h));
+            }
           }
         },
         { coulisse, rang: q.z + 0.12 },
@@ -265,6 +301,7 @@ export function Decor(N, plans, { dx, cadre }) {
         q.z,
         d => {
           q.planchers.forEach(p => echafaudage(d, p, q.y, p[2] + (i ? 1.4 : 4.6)));
+          if (!i) citerne(d);
           q.murs.forEach(p => coupe(d, p));
           q.toits.forEach(p => auvent(d, p));
         },
@@ -308,7 +345,7 @@ export function Decor(N, plans, { dx, cadre }) {
         y: y - h * 0.2 - 14,
         vh: h,
         plan: z,
-        tout: { x: enX(X + 24), y: enY(-(Y + 9.5)), vh: borne((52 * K * r.vh0) / r.vw0, 420, 900) },
+        tout: { x: enX(X + 25.5), y: enY(-(Y + 9.5)), vh: borne((55 * K * r.vh0) / r.vw0, 420, 900) },
       });
     },
   };
