@@ -1,16 +1,19 @@
 /* ═════════════ L'EAU EN RÉSERVE ═════════════
-   Trois façons de la retenir, et de la lâcher. C'est toujours la même eau : ce qui sort d'ici arrive là-bas.
+   Des façons de la retenir, et de la lâcher. C'est toujours la même eau : ce qui sort d'ici arrive là-bas.
    vantail : une plaque dans une glissière. Levée, l'eau passe dessous, de plus en plus.
    levier  : un bras de fer qu'on bascule. Il commande à distance ce qu'on lui attelle ; un même levier peut fermer ici et ouvrir là-bas.
-             sc.leviers : { x, y (son pied), but (0 ou 1, au départ), agit: [[quoi, numéro, sens]…], cable } — quoi : 'vantaux', 'robinets' ou 'souffles' ; sens -1 : le contraire ; ou ['pluie', force]
+             sc.leviers : { x, y (son pied), but (0 ou 1, au départ), agit: [[quoi, numéro, sens]…], cable } — quoi : 'vantaux', 'robinets', 'souffles' ou 'sabliers' (chaque bascule le renverse) ; sens -1 : le contraire ; ou ['pluie', force]
    robinet : un tuyau au pied d'une cuve. Plus il y a d'eau au-dessus, plus ça sort fort.
    seau, bac : un contenant ouvert. On le plonge, il se remplit ; on le penche, l'eau y reste à plat et passe par-dessus le bord. Il pèse ce qu'il contient.
+   sablier : deux ampoules de verre, un col, un axe. On le remplit par le haut, on le renverse.
+             sc.sabliers : { x, y (l'axe), w et h (une ampoule : demi-largeur, hauteur), col (l'ouverture), sol, porte (le vantail que son flotteur lève), cable }
    ballon  : une peau pleine d'eau. Elle crève sur un choc, une pointe, une pierre lancée, une pince, un saut à pieds joints, ou un doigt.
              Comme l'eau qu'il contient, la lumière l'attire. */
 function Reserves(m, sc) {
   const S1 = GRAV,
     vantaux = (m.vantaux = []),
-    robinets = (m.robinets = []);
+    robinets = (m.robinets = []),
+    sabliers = (m.sabliers = []);
   for (const o of sc.vantaux || []) {
     const h = o.y1 - o.y0,
       v = { k: 0, but: 0, h, ...o };
@@ -194,6 +197,103 @@ function Reserves(m, sc) {
     }
     return (a + b) / 2;
   };
+  /* ── les sabliers ── L'eau y reste à plat, même quand il tourne. Elle passe le col d'autant plus vite qu'elle pèse au-dessus (Torricelli), et la lumière
+     la retient : une lanterne près de l'ampoule pleine ralentit l'écoulement. À chaque bout, un clapet cède sous l'eau qui tombe et se ferme sous celle qu'il porte. */
+  const PROFIL = [
+    [0.04, 0],
+    [0.04, 0.07],
+    [0.42, 0.25],
+    [0.8, 0.48],
+    [1, 0.74],
+    [1, 0.92],
+    [0.93, 1],
+  ];
+  for (const o of sc.sabliers || []) {
+    const s = {
+      w: 34,
+      h: 62,
+      col: 1.6,
+      sol: o.y + 74,
+      but: 0,
+      vu: 0,
+      cible: 0,
+      a: 0,
+      om: 0,
+      V: [0, 0],
+      debit: 0,
+      verse: 0,
+      pe: 0,
+      pv: 0,
+      ...o,
+    };
+    s.bouche = s.w * 0.42;
+    s.en = (u, v) => [s.x + u * Math.cos(s.a) - v * Math.sin(s.a), s.y + u * Math.sin(s.a) + v * Math.cos(s.a)];
+    s.verre = i => {
+      const e = i ? 1 : -1;
+      return [...PROFIL, ...PROFIL.map(([u, v]) => [-u, v]).reverse()].map(([u, v]) => s.en(u * s.w, e * v * s.h));
+    };
+    s.cap = aire(s.verre(0));
+    sabliers.push(s);
+  }
+  /* de combien les lumières soulèvent l'eau, à cet endroit */
+  const souleve = (x, y) => {
+    let v = 0;
+    for (const l of m.lueurs)
+      if (!l.tache && l.vue && m.voit(l, x, y))
+        v += (l.torche ? 24 : lp(32, 88, l.loin)) * l.p * bosse(Math.hypot(x - l.x, y - l.y) / l.P);
+    return v;
+  };
+  function sablier(s, dt) {
+    if (s.vu !== s.but) {
+      s.cible += Math.PI;
+      s.vu = s.but;
+    }
+    const om = s.om;
+    s.om += ((s.cible - s.a) * 26 - s.om * 9.6) * dt;
+    s.a += s.om * dt;
+    /* l'eau ballotte quand il s'arrête */
+    s.pv += (-s.pe * 120 - s.pv * 3.4 + ((s.om - om) / dt) * 0.9) * dt;
+    s.pe = cl(s.pe + s.pv * dt, -0.3, 0.3);
+    const P = [s.verre(0), s.verre(1)],
+      Y = P.map((q, i) => niveauDe(q, s.V[i])),
+      charge = Y.map((y, i) => (s.V[i] > 0 ? Math.max(0, s.y - y) : 0)),
+      clarte = [-1, 1].map(e => souleve(...s.en(0, e * s.h * 0.6))),
+      d = charge[0] - charge[1] - clarte[0] + clarte[1],
+      [de, vers] = d > 0 ? [0, 1] : [1, 0],
+      q = charge[de] ? Math.min(s.V[de], s.cap - s.V[vers], Math.sqrt(2 * S1 * Math.abs(d)) * 0.62 * s.col * dt) : 0;
+    s.V[de] -= q;
+    s.V[vers] += q;
+    s.debit += (q / dt - s.debit) * 0.2;
+    s.P = P;
+    s.Y = Y;
+    /* on le remplit : ce qui tombe dans l'entonnoir pousse le clapet. Plein, ça déborde. */
+    const c = Math.cos(s.a),
+      haut = c > 0 ? 0 : 1,
+      my = s.y - s.h - 8;
+    s.verse *= 1 - dt * 3;
+    if (Math.abs(c) > 0.96)
+      for (const g of m.eau.gouttes) {
+        if (g.vy <= 0 || Math.abs(g.x - s.x) > s.bouche || Math.abs(g.y - my) > 4 + g.vy * dt) continue;
+        const t = Math.min(g.a, s.cap - s.V[haut]);
+        s.V[haut] += t;
+        g.a -= t;
+        s.verse = 1;
+        if (g.a > 0) {
+          g.vx = (Math.sign(g.x - s.x) || 1) * 34;
+          g.vy = -12;
+          g.x = s.x + Math.sign(g.vx) * (s.bouche + 1);
+        }
+      }
+    if (s.porte != null) vantaux[s.porte].but = cl(charge[haut] / (s.h * 0.9), 0, 1);
+  }
+  /* l'eau d'une ampoule ; ep : seulement ce qui est à moins de tant de la surface */
+  m.sable = (s, i, ep) => {
+    if (s.V[i] <= 0.5) return [];
+    const E = sousLigne(s.P[i], s.Y[i], s.pe, s.x);
+    if (!ep) return E;
+    const f = ([x, y]) => [x, -y];
+    return sousLigne(E.map(f), -s.Y[i] - ep, -s.pe, s.x).map(f);
+  };
   m.contenu = b => {
     const P = creux(b);
     return b.V > 0.5 ? sousLigne(P, niveauDe(P, b.V), cl(b.pe || 0, -0.5, 0.5), b.x) : [];
@@ -282,6 +382,7 @@ function Reserves(m, sc) {
         r.reste = 0;
       }
     }
+    for (const s of sabliers) sablier(s, dt);
     for (const b of [...m.corps])
       if (b.k === 'ballon') ballon(b, dt);
       else if (b.creux) contenant(b, dt);

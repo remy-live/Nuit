@@ -6,7 +6,7 @@ import { Film, TABLEAUX } from '../film/film.js';
 import { MER, MERS } from '../film/mers.js';
 import { FOND, PORT, VILLES } from '../decors/decors.js';
 import { MORCEAUX } from '../musique.js';
-import { ATTIRANCE, ENIGMES, ENNEMIS, FEU } from './enigmes.js';
+import { ATTIRANCE, ENIGMES, ENNEMIS, FEU, TEMPS } from './enigmes.js';
 import { AU_PHARE, AUTOUR, DEHORS } from './etapes.js';
 import { ETATS } from './etats.js';
 
@@ -47,6 +47,7 @@ const ranger = () => [
     rayons: [
       ['Pour commencer', ENIGMES],
       ['L’eau suit la lumière, et les leviers', ATTIRANCE],
+      ['Le temps', TEMPS],
       ['La glace, la vapeur et la grande lampe', ETATS],
       ['Le feu et la pluie', FEU],
       ['Les ennemis d’eau', ENNEMIS],

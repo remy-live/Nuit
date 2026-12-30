@@ -1,24 +1,10 @@
 /* ═════════════ DES ÉNIGMES POUR VOIR ═════════════
    Des salles d'un seul écran, hors de l'histoire. Partout le même but : porter la flamme jusqu'au fanal éteint. L'eau l'éteint ; un fanal allumé la rend.
    Une salle, c'est des données ; ce que les choses font, le moteur le sait déjà. */
-import { T, poly } from '../film/dessin.js';
 import { lieu } from '../monde/niveau.js';
 import { barque, greer } from './barque.js';
 
 const terre = (...p) => [-60, p[1], ...p, p.at(-2) + 60, p.at(-1), p.at(-2) + 60, 320, -60, 320];
-/* une grille d'égout, scellée d'un bord à l'autre */
-function grille(g, b) {
-  const avant = T.g;
-  T.g = g;
-  const [l, h] = [b.w / 2 + 1, b.h / 2];
-  for (let i = 0; i < 4; i++) {
-    const x = b.x - l + ((i + 0.5) * l) / 2;
-    poly('#1a2138', [x - 0.6, b.y - h, x + 0.6, b.y - h, x + 0.6, b.y + h + 1.4, x - 0.6, b.y + h + 1.4]);
-  }
-  poly('#5d6c88', [b.x - l, b.y - h, b.x + l, b.y - h, b.x + l, b.y - h + 1.1, b.x - l, b.y - h + 1.1]);
-  poly('#2b3550', [b.x - l, b.y - h + 1.1, b.x + l, b.y - h + 1.1, b.x + l, b.y - h + 1.8, b.x - l, b.y - h + 1.8]);
-  T.g = avant;
-}
 export const salle = q => ({
   nom: q.nom,
   mot: q.mot,
@@ -219,19 +205,17 @@ export const FEU = [
     depart: [40, 150],
     but: [470, 121],
     rocs: [
-      /* le sol penche, l'eau s'en va par une fente ; le toit s'arrête avant la falaise */
-      [-60, 150, 141, 150, 141, 340, -60, 340],
-      [151, 155, 272, 150, 560, 150, 560, 340, 151, 340],
+      /* le sol penche, l'eau s'en va par une fente, tant que rien ne la bouche ; le toit s'arrête avant la falaise */
+      [-60, 150, 141, 150, 141, 226, 151, 226, 151, 155, 272, 150, 560, 150, 560, 340, -60, 340],
       [128, 92, 254, 92, 254, 100, 128, 100],
       [281, -160, 560, -160, 560, 100, 281, 100],
       [-60, 88, 60, 88, 60, 96, -60, 96],
     ],
+    fuites: [{ x0: 141, x1: 151, y0: 152, y1: 226, debit: 150 }],
     echelles: [{ x: 121, y0: 92, y1: 150, s: 1 }],
     objets: [
       { k: 'caisse', x: 200, y: 82, w: 74, h: 19, d: 0.3 },
       { k: 'dynamite', x: 344, y: 144, w: 17, h: 11, petit: 1, d: 0.9, souffle: 104, anneaux: [[-8, -4]] },
-      /* la fente a sa grille : l'eau y passe, les pierres restent dessus */
-      { k: 'grille', x: 146, y: 152.6, w: 9.6, h: 3, fixe: 1, grille: 1, mat: 'fer', dessin: grille },
     ],
     cordes: [
       {
@@ -323,6 +307,31 @@ export const ATTIRANCE = [
     ],
     roues: [{ x: 232, y: 132, r: 21, n: 10, porte: 1 }],
     leviers: [{ x: 66, y: 150, agit: [['vantaux', 0]], cable: [66, 147, 92, 147, 92, 46, 194, 46] }],
+  }),
+];
+
+/* ═════════════ LE SABLIER ═════════════ (une idée de Rémy) la porte ne s'ouvre qu'autant qu'il reste d'eau en haut */
+export const TEMPS = [
+  salle({
+    nom: 'Le sablier',
+    mot: 'La porte s’ouvre tant qu’il reste de l’eau en haut.',
+    L: 520,
+    large: 1.4,
+    depart: [36, 150],
+    but: [486, 121],
+    feux: [[14, 121]],
+    rocs: [
+      [-60, 150, 580, 150, 580, 320, -60, 320],
+      [-60, -78, 70, -78, 70, -26, 132, -26, 132, -72, 142, -72, 142, -14, 60, -14, 36, -4, -60, -4],
+      [404, -160, 416, -160, 416, 100, 404, 100],
+    ],
+    eaux: [[70, -68, 132, -26, 1]],
+    robinets: [{ src: [124, -28], x: 216, y: -4, l: 1.2, tuyau: [124, -26, 124, -9, 216, -9, 216, -6], prise: [160, -9] }],
+    leviers: [{ x: 84, y: 150, agit: [['robinets', 0]], cable: [84, 147, 160, 147, 160, -9] }],
+    vantaux: [{ x: 410, y0: 100, y1: 150 }],
+    sabliers: [
+      { x: 216, y: 76, w: 34, h: 62, col: 1.6, sol: 150, porte: 0, prise: [196, 126], cable: [216, 76, 216, 153, 410, 153] },
+    ],
   }),
 ];
 

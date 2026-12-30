@@ -1012,6 +1012,113 @@ function Rendu(cv) {
       }
     }
   }
+  /* d'où à où va une forme, à cette hauteur */
+  const largeur = (P, y) => {
+    let a = 1e9,
+      b = -1e9;
+    P.forEach((p, i) => {
+      const q = P[(i + 1) % P.length];
+      if (p[1] <= y === q[1] <= y) return;
+      const x = lp(p[0], q[0], (y - p[1]) / (q[1] - p[1]));
+      a = Math.min(a, x);
+      b = Math.max(b, x);
+    });
+    return a < b ? [a, b] : [P[0][0], P[0][0]];
+  };
+  /* un sablier : son pied, ses deux montants, le verre, l'eau à plat dans chaque ampoule, le filet qui passe le col, et un flotteur qui dit la hauteur */
+  function sablier(s) {
+    const P = (...L) => L.flatMap(([u, v]) => s.en(u, v)),
+      { w, h, bouche: b } = s,
+      bois = [T0.bois2, T0.bois, T0.bois4];
+    const c = s.cable || [];
+    for (let i = 0; i + 3 < c.length; i += 2) limb(TOLE3, c[i], c[i + 1], 0.8, c[i + 2], c[i + 3], 0.8);
+    /* le pied, derrière */
+    for (const e of [-1, 1]) limb(T0.bois3, s.x + e * 19, s.sol, 2.6, s.x + e * 1.5, s.y, 2);
+    limb(T0.bois3, s.x - 13, s.sol - 24, 1.3, s.x + 13, s.sol - 24, 1.3);
+    rect(T0.bois3, s.x - 25, s.sol - 3, 50, 3);
+    if (!s.P) return;
+    /* le verre, et l'eau dedans */
+    for (const i of [0, 1]) {
+      poly('#13233a', s.P[i].flat());
+      const E = m.sable(s, i);
+      if (E.length > 2) {
+        poly(T0.eau, E.flat());
+        poly(T0.eau2, m.sable(s, i, 5).flat(), 0.55);
+        const y = s.Y[i],
+          H = E.filter(q => q[1] < y + Math.abs(s.pe) * w * 2 + 1.2 && Math.abs(q[1] - y - (q[0] - s.x) * s.pe) < 0.6).sort(
+            (a, b) => a[0] - b[0],
+          );
+        if (H.length > 1) {
+          limb(clair(s.x, y) > 0.2 ? T0.crete : T0.vive, ...H[0], 0.6, ...H.at(-1), 0.6);
+          const x = (H[0][0] + H.at(-1)[0]) / 2,
+            yf = y + (x - s.x) * s.pe;
+          disc('#8c3a2e', x, yf - 1.2, 2.6, 2.2, 10);
+          disc('#d9634a', x - 0.5, yf - 1.9, 1.5, 1.1, 8);
+        }
+      }
+    }
+    /* le filet : du col à la surface d'en dessous, plus fin en tombant ; quand le verre penche, il en suit la paroi */
+    const f = Math.abs(s.debit),
+      bas = Math.cos(s.a) > 0 ? 1 : 0;
+    if (f > 4) {
+      const y1 = s.V[bas] > 0.5 ? s.Y[bas] : s.y + h * 0.98,
+        e = Math.min(1.3, 0.35 + f * 0.007),
+        D = [],
+        G = [];
+      for (let i = 0; i <= 12; i++) {
+        const u = i / 12,
+          y = lp(s.y - 1, y1, u),
+          [x0, x1] = largeur(s.P[bas], y),
+          x = Math.max(x0 + e, Math.min(x1 - e, s.x + Math.sin(y * 0.24 - m.t * 16) * 0.28 * u)),
+          l = e * (1 - 0.35 * u);
+        D.push([x + l, y]);
+        G.unshift([x - l, y]);
+      }
+      poly(T0.vive2, [...D, ...G].flat());
+    }
+    for (const i of [0, 1]) {
+      const e = i ? 1 : -1;
+      /* un reflet le long du verre, toujours du même côté du verre */
+      poly(
+        '#ffffff',
+        P(
+          [-w * 0.86, e * h * 0.92],
+          [-w * 0.78, e * h * 0.92],
+          [-w * 0.78, e * h * 0.72],
+          [-w * 0.5, e * h * 0.44],
+          [-w * 0.56, e * h * 0.42],
+          [-w * 0.86, e * h * 0.7],
+        ),
+        0.1,
+      );
+      /* le plateau, son entonnoir, et le clapet qui cède */
+      poly(bois[1], P([-w - 7, e * h], [w + 7, e * h], [w + 7, e * (h + 5)], [-w - 7, e * (h + 5)]));
+      poly(
+        e * Math.cos(s.a) < 0 ? bois[2] : bois[0],
+        P([-w - 7, e * (h + 3.6)], [w + 7, e * (h + 3.6)], [w + 7, e * (h + 5)], [-w - 7, e * (h + 5)]),
+      );
+      poly(TOLE2, P([-b, e * (h + 10)], [b, e * (h + 10)], [b * 0.4, e * (h + 3)], [-b * 0.4, e * (h + 3)]));
+      poly(TOLE3, P([-b * 0.86, e * (h + 9)], [b * 0.86, e * (h + 9)], [b * 0.34, e * (h + 4)], [-b * 0.34, e * (h + 4)]));
+      const o = e * Math.cos(s.a) < 0 ? s.verse * 1.1 : 0,
+        [x, y] = s.en(-b * 0.34, e * (h - 0.4)),
+        a = s.a + (e < 0 ? o : -o);
+      limb('#8f9bb0', x, y, 0.6, x + Math.cos(a) * b * 0.68, y + Math.sin(a) * b * 0.68, 0.5);
+    }
+    for (const e of [-1, 1]) {
+      const [a, z] = [s.en(e * (w + 4), -h), s.en(e * (w + 4), h)];
+      limb(bois[e < 0 ? 0 : 1], ...a, 1.7, ...z, 1.7);
+      for (const u of [-0.5, 0.5]) disc(bois[2], ...s.en(e * (w + 4), u * h), 2.3, 2.3, 9);
+    }
+    limb(TOLE2, ...s.en(-w - 4, 0), 1.1, ...s.en(-5, 0), 1.1);
+    limb(TOLE2, ...s.en(w + 4, 0), 1.1, ...s.en(5, 0), 1.1);
+    /* l'axe, et la roue qui le mène */
+    poly(TOLE, P([-5, -4], [5, -4], [5, 4], [-5, 4]));
+    disc('#6c7c92', s.x, s.y, 2.2, 2.2, 9);
+    if (s.prise) {
+      limb(TOLE3, ...s.prise, 0.8, s.x, s.y, 0.8);
+      roue(...s.prise, s.a * 3, 6);
+    }
+  }
   /* un contenant : l'intérieur sombre, l'eau à plat, puis la paroi devant */
   function contenant(b) {
     const W = (u, v) => m.monter(b, u, v),
@@ -2206,7 +2313,7 @@ function Rendu(cv) {
       r.vh = r.vw * a;
       r.zoom = 1;
     } else if (r.vw0) {
-      r.zoom = lp(r.zoom || 1, mn ? 0.7 : P.mode === 'miroir' ? 1.18 : m.sc.banc ? 1.45 : 1, r.saut ? 1 : 0.07 * suit);
+      r.zoom = lp(r.zoom || 1, mn ? 0.7 : P.mode === 'miroir' ? 1.18 : m.sc.large || 1, r.saut ? 1 : 0.07 * suit);
       /* la loupe de celui qui regarde : de tout près, jusqu'à voir la salle entière */
       r.ampleur = Math.max(1.3, (m.LW + 90) / (r.vw0 * r.zoom));
       r.recul = lp(r.recul || 1, r.loupe || 1, r.saut ? 1 : 0.14 * suit);
@@ -2345,6 +2452,7 @@ function Rendu(cv) {
     eau(L);
     /* ce qui est fait d'eau passe, comme elle, derrière la roche et les choses */
     for (const e of m.ennemis || []) e.dessine();
+    for (const s of m.sabliers) sablier(s);
     for (const t of m.torches) if (VU(t.x)) t.dessin ? t.dessin(g, t) : torche(t);
     /* une mèche passe derrière ce qu'elle traverse */
     for (const c of m.cordes) if (c.meche) corde(c);

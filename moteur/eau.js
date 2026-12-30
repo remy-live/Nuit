@@ -187,7 +187,7 @@ function Eau(m, sc, lire) {
     barres.length = 0;
     BARRES.clear();
     for (const b of m.corps) {
-      if (b.fantome || b.lampe || b.rond || b.creux || b.bete || b.grille || Math.abs(b.w > b.h ? b.s : b.c) > 0.06) continue;
+      if (b.fantome || b.lampe || b.rond || b.creux || b.bete || Math.abs(b.w > b.h ? b.s : b.c) > 0.06) continue;
       if (!b.fixe && Math.abs(m.vitesse(b)[1]) > 14) continue;
       const [l, h] = b.w > b.h || Math.abs(b.s) < 0.5 ? [b.w / 2, b.h / 2] : [b.h / 2, b.w / 2],
         [haut, bas] = [b.y - h, b.y + h];
@@ -786,9 +786,7 @@ function Eau(m, sc, lire) {
     }
   }
   function voler(dt) {
-    const solides = m.corps.filter(
-      b => !b.fantome && !b.lampe && !b.bete && !b.creux && !b.oriane && !b.grille && b.mat !== 'corde',
-    );
+    const solides = m.corps.filter(b => !b.fantome && !b.lampe && !b.bete && !b.creux && !b.oriane && b.mat !== 'corde');
     for (let i = gouttes.length - 1; i >= 0; i--) {
       const q = gouttes[i];
       if (q.a <= 0) {
@@ -875,14 +873,7 @@ function Eau(m, sc, lire) {
         } else if (dist(q.x, q.y) < 0.8) pose = 1;
         else
           for (const b of m.corps)
-            if (
-              !b.fantome &&
-              !b.lampe &&
-              !b.grille &&
-              Math.abs(q.x - b.x) < b.R &&
-              Math.abs(q.y - b.y) < b.R &&
-              m.contient(b, q.x, q.y, 0)
-            ) {
+            if (!b.fantome && !b.lampe && Math.abs(q.x - b.x) < b.R && Math.abs(q.y - b.y) < b.R && m.contient(b, q.x, q.y, 0)) {
               pose = 2;
               if (b.creux && b.c > 0.6 && (b.V || 0) < b.cap - 1) {
                 b.V += EAU_PLUIE;
@@ -995,6 +986,31 @@ function Eau(m, sc, lire) {
       const f = cl((SERRE[k] / DX / Math.max(1, profond(k)) - 0.4) / 0.55, 0, 1);
       if (f) FILTRE[k] = (5 * f * f) / (1.08 - f);
     }
+  }
+  /* une fente : tout au fond, l'eau s'en va dans les fissures de la roche, d'autant plus vite qu'elle est haute (Torricelli). Ce qui tombe dedans, ou en travers, la bouche :
+     de chaque pierre, il ne passe que ce qu'elle laisse de libre, et un filet autour. Trop peu, et l'eau remonte.
+     sc.fuites : { x0, x1 (ses bords), y0 (sa bouche), y1 (son fond), debit } */
+  const FUITES = (sc.fuites || []).map(f => ({
+      ...f,
+      cases: sol.flatMap((s, k) => (xc(col[k]) > f.x0 && xc(col[k]) < f.x1 && Math.abs(s - f.y1) < 6 ? [k] : [])),
+    })),
+    FILET = 0.04;
+  function fuir(f, dt) {
+    let r = 1,
+      v = 0,
+      h = 0;
+    for (const b of m.corps) {
+      if (b.fantome || b.lampe || b.bete || b.fixe || b.mat === 'corde' || b.y + b.ly < f.y0 - 2 || b.y - b.ly > f.y1) continue;
+      const w = Math.min(b.x + b.lx, f.x1) - Math.max(b.x - b.lx, f.x0);
+      if (w > 0) r += Math.max(FILET, 1 - w / (f.x1 - f.x0)) ** -2;
+    }
+    for (const k of f.cases) {
+      v += V[k];
+      h = Math.max(h, profond(k));
+    }
+    if (v <= 0) return;
+    const part = Math.min(1, (f.debit * Math.sqrt(h / r) * dt) / v);
+    for (const k of f.cases) V[k] *= 1 - part;
   }
   /* avant de faire couler l'eau : la place que chaque objet prend, dans chaque colonne */
   const pris = [];
@@ -1175,6 +1191,7 @@ function Eau(m, sc, lire) {
       for (let k = 0; k < N; k++) v += V[k];
       for (const q of gouttes) v += q.a;
       for (const b of m.corps) if (b.creux) v += (b.V || 0) + (b.reste || 0);
+      for (const s of m.sabliers || []) v += s.V[0] + s.V[1];
       for (let e = 0; e < NE; e++) v += CHUTE[e];
       return v;
     },
@@ -1199,6 +1216,7 @@ function Eau(m, sc, lire) {
       filtrer();
       couler(dt);
       for (const k of VIDE) V[k] = 0;
+      for (const f of FUITES) fuir(f, dt);
       for (const k of pris) Y[k] = surface(k);
       for (const b of m.corps) {
         b.sub = b.fantome || b.fixe ? null : tremper(b);

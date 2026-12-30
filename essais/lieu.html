@@ -40,12 +40,12 @@
 import { Descente } from './descente/niveau.js';
 import { Tour } from './tour/niveau.js';
 import { PAS, cap, ou } from './tour/plan.js';
-import { ATTIRANCE, ENIGMES, ENNEMIS, FEU } from './zone/enigmes.js';
+import { ATTIRANCE, ENIGMES, ENNEMIS, FEU, TEMPS } from './zone/enigmes.js';
 import { ETAPES } from './zone/etapes.js';
 import { ETATS } from './zone/etats.js';
 window.AUTOUR = { ou, cap, y: d => { const q = PAS.find(p => d >= p[0] && d <= p[1]); return q[2] + ((q[3] - q[2]) * (d - q[0])) / (q[1] - q[0]); } };
 window.COMMENCER = quoi => {
-  const t0 = performance.now(), N = (window.N = /^g\d/.test(quoi) ? ETATS[quoi.slice(1)].monter() : /^e\d/.test(quoi) ? ENIGMES[quoi.slice(1)].monter() : /^m\d/.test(quoi) ? ENNEMIS[quoi.slice(1)].monter() : /^f\d/.test(quoi) ? FEU[quoi.slice(1)].monter() : /^a\d/.test(quoi) ? ATTIRANCE[quoi.slice(1)].monter() : /^t\d/.test(quoi) ? ETAPES[quoi.slice(1)].monter() : /^d\d/.test(quoi) ? DECORS[quoi.slice(1)].monter() : { descente: Descente, tour: Tour }[quoi]());
+  const t0 = performance.now(), N = (window.N = /^g\d/.test(quoi) ? ETATS[quoi.slice(1)].monter() : /^s\d/.test(quoi) ? TEMPS[quoi.slice(1)].monter() : /^e\d/.test(quoi) ? ENIGMES[quoi.slice(1)].monter() : /^m\d/.test(quoi) ? ENNEMIS[quoi.slice(1)].monter() : /^f\d/.test(quoi) ? FEU[quoi.slice(1)].monter() : /^a\d/.test(quoi) ? ATTIRANCE[quoi.slice(1)].monter() : /^t\d/.test(quoi) ? ETAPES[quoi.slice(1)].monter() : /^d\d/.test(quoi) ? DECORS[quoi.slice(1)].monter() : { descente: Descente, tour: Tour }[quoi]());
   window.I = { l: 0, r: 0, u: 0, d: 0, a: 0, up: 0, ap: 0 };
   return performance.now() - t0;
 };
