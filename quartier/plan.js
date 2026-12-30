@@ -26,8 +26,11 @@ export const CITERNE = {
   fuite: 62,
   recolte: 14,
 };
-const QUAI = 3.75; // le haut du quai
-/* sol : ses morceaux [de, à, hauteur, un trou ?], bout à bout ; murs : ce qui barre la rue, qu'on voit en coupe ; planchers : [de, à, hauteur] ; toits : des auvents, au sec dessous ;
+export const QUAI = 3.75; // le haut du quai
+/* tout au bout, de l'eau sort du mur, on ne sait d'où, court sur les pavés et se perd dans une fente. Dessous, c'est creux (grotte/). */
+export const FENTE = { x: 47.15, l: 0.16, y: QUAI - 0.5, debit: 26 },
+  SOURCE = { x: 51, y: QUAI + 0.55, debit: 0.16 };
+/* sol : ses morceaux [de, à, hauteur, un trou ?, hauteur au bout s'il penche], bout à bout ; murs : ce qui barre la rue, qu'on voit en coupe ; planchers : [de, à, hauteur] ; toits : des auvents, au sec dessous ;
    feux : [x, hauteur du sol, allumé, ce qu'il a de particulier] ; caisses : [x, sol, large, haut, densité] ; rideau : là où une gouttière percée verse, [x, sol, d'où elle tombe] ; bout : jusqu'où va la rue */
 export const RUES = [
   {
@@ -40,11 +43,14 @@ export const RUES = [
       [10.72, CITERNE.bonde[0], 0],
       [...CITERNE.bonde, CITERNE.fond, 1],
       [CITERNE.bonde[1], CITERNE.x1, 0],
-      [CITERNE.x1, 66, QUAI],
+      [CITERNE.x1, FENTE.x + 0.2, QUAI],
+      [FENTE.x + 0.2, SOURCE.x, QUAI, 0, QUAI + 0.1], // le pavé penche : l'eau du mur va à la fente
+      [SOURCE.x, 110, QUAI + 0.1],
     ],
     murs: [bloc(-3, 0, -0.4, MUR), bloc(23.6, 0, 24.3, ETAGE), bloc(35.2, 0, 36, MUR), bloc(51, QUAI, 54, QUAI + MUR)],
     /* la margelle, de part et d'autre du trop-plein */
     margelle: [bloc(CITERNE.bord, 0, CITERNE.x0, CITERNE.trop[0]), bloc(CITERNE.bord, CITERNE.trop[1], CITERNE.x0, CITERNE.y)],
+    fente: FENTE,
     planchers: [[12.4, 23.6, ETAGE]],
     toits: [bloc(-0.4, 3.3, 3.1, 3.56), bloc(47.4, QUAI + 3.3, 51, QUAI + 3.56)],
     feux: [
@@ -103,5 +109,11 @@ export const PASSAGES = [
   { rue: 0, de: 37.4, a: 40, sols: [0, ETAGE], marches }, // derrière la herse, le bout du quai
 ];
 /* où l'on peut commencer : [x, sol, rue] */
-export const DEPARTS = { quai: [5.1, 0, 0], cour: [25.8, 0, 0], haute: [28.6, 2 * ETAGE, 2], citerne: [38.7, 0, 0] };
+export const DEPARTS = {
+  quai: [5.1, 0, 0],
+  cour: [25.8, 0, 0],
+  haute: [28.6, 2 * ETAGE, 2],
+  citerne: [38.7, 0, 0],
+  filet: [45.8, QUAI, 0],
+};
 export { HAUT, BAS };

@@ -10,6 +10,7 @@ import { ATTIRANCE, ENIGMES, ENNEMIS, FEU, ONDEES, TEMPS } from './enigmes.js';
 import { AU_PHARE, AUTOUR, FALAISE, FOND_DE_LA_MER, VERS_LE_PORT } from './etapes.js';
 import { ETATS } from './etats.js';
 import { QUARTIER } from './quartier.js';
+import { SOUS_LA_VILLE } from './sous-la-ville.js';
 import { EN_COURS } from './encours.js';
 
 const W = 340,
@@ -46,6 +47,7 @@ const ranger = () =>
       dossier('Autour du phare', AUTOUR),
     ]),
     dossier('La ville', QUARTIER),
+    dossier('Sous la ville', SOUS_LA_VILLE),
     dossier('Les énigmes', [
       dossier('Pour commencer', ENIGMES),
       dossier('L’eau et la lumière', ATTIRANCE),

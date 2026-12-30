@@ -4,12 +4,12 @@ import { fanal, teinte } from '../descente/decor.js';
 import { LARGE, passage, terrasse } from '../decors/passages.js';
 import { STYLES } from '../decors/styles.js';
 import { barre, boite, clocher, maison, sombre, toile, toits, tonneau } from '../decors/toile.js';
-import { T, borne, entre, halo, hasard, lumiere, placer, polys, trait } from '../film/dessin.js';
+import { T, borne, doux, entre, halo, hasard, lumiere, placer, polys, trait } from '../film/dessin.js';
 import { rayonner } from '../monde/clarte.js';
 import { camera, carteDeLaLanterne, dansLImage, dansLeCadre, horizon } from '../monde/paysage.js';
 import { K, PLAN, enX, enY } from '../monde/plan.js';
 import { viser } from '../monde/vue.js';
-import { CITERNE, ETAGE, PASSAGES, PLANCHE, RUES, X, Y } from './plan.js';
+import { CITERNE, ETAGE, FENTE, PASSAGES, PLANCHE, QUAI, RUES, SOURCE, X, Y } from './plan.js';
 
 const ROSE = '#cf8c80',
   BLEU = '#7f92bc',
@@ -54,6 +54,13 @@ const FACADES = [
       [45.2, 50.6, 5.6, 2.4, ROSE, 0, 0, 3.75],
       [50.6, 56.2, 5.4, 3.4, BLEU, 1, 0, 3.75],
       [56.2, 62, 5.8, 2.4, CREME, 0, 0, 3.75],
+      /* là où elle n'ira pas, la ville continue : on la voit en reculant */
+      [62, 67.4, 5.2, 3.6, MAUVE, 1, 0, 3.75],
+      [67.4, 73, 6.4, 2.4, BRIQUE, 0, 0, 3.75],
+      [73, 78.4, 5.4, 3.4, CREME, 1, 0, 3.75],
+      [78.4, 84.2, 5.8, 2.6, BLEU, 0, 0, 3.75],
+      [84.2, 90, 5.4, 3.4, ROSE, 1, 0, 3.75],
+      [90, 96, 6.2, 2.4, MAUVE, 0, 0, 3.75],
     ],
     3,
   ),
@@ -129,6 +136,52 @@ function echafaudage(d, [a, b, h], sol, haut) {
   d.p(BOIS, boite(a, h - 0.1, b, h));
   for (let u = a + 0.9, i = 0; u < b; u += 1.3 + 0.5 * hasard(i++, 9)) d.p(sombre(BOIS, 0.5), boite(u, h - PLANCHE, u + 0.05, h));
 }
+/* la fente du quai : un trait entre deux pavés, qui descend dans la pierre ; puis elle s'ouvre, et elle en fait d'autres. k : de 0 à 1 */
+const LEZARDES = [
+    /* d'où elle part le long de la première, puis où elle va : [quand, x, y…] */
+    [0, 0, 0, 0.05, -0.34, -0.07, -0.62, 0.03, -0.98, -0.04, -1.3],
+    [0.15, -0.04, -0.4, -0.34, -0.62, -0.5, -0.98, -0.86, -1.2],
+    [0.3, 0.02, -0.55, 0.4, -0.7, 0.56, -1.02, 0.95, -1.24],
+    [0.45, 0, -1.2, 0.12, -1.6, -0.06, -2.1],
+    [0.6, -0.4, -0.8, -0.8, -0.72, -1.05, -0.05],
+    [0.7, 0.5, -0.9, 0.86, -0.72, 1.05, -0.05],
+  ],
+  SUR_LE_PAVE = [
+    [0, 0, 0, 0.1, 0.3, -0.04, 0.62],
+    [0.35, 0, 0.2, -0.5, 0.36, -0.95, 0.3],
+    [0.5, 0.06, 0.32, 0.55, 0.42, 0.98, 0.34],
+  ];
+function fendre(d, k) {
+  const { x } = FENTE;
+  if (!d.voit(x - 2, x + 2)) return;
+  /* une ligne brisée, large au départ, qui n'est longue que de ce qu'elle a déjà parcouru */
+  const lezarde = ([debut, ...L], P) => {
+    const f = borne((k - debut) / 0.35, debut ? 0 : 0.6, 1),
+      n = L.length / 2 - 1,
+      p = Array.from({ length: n + 1 }, (_, i) => [L[i * 2], L[i * 2 + 1]]);
+    if (f <= 0) return;
+    const l = (0.035 + 0.05 * k) * (debut ? 0.7 : 1),
+      A = [],
+      B = [];
+    p.forEach(([u, v], i) => {
+      const q = i / n;
+      if (q > f + 0.001) return;
+      A.push(...P(u - l * (1 - q / (f + 0.15)), v));
+      B.unshift(...P(u + l * (1 - q / (f + 0.15)), v));
+    });
+    if (A.length > 2) d.p('#2a1f38', [...A, ...B]);
+  };
+  for (const L of LEZARDES) lezarde(L, (u, v) => [x + u, QUAI + v]);
+  /* sur le pavé, elles filent vers les façades : ici v est une profondeur */
+  for (const L of SUR_LE_PAVE) lezarde(L, (u, v) => d.a(RUES[0].z - LARGE[0] + v * (LARGE[0] + LARGE[1]), x + u, QUAI));
+}
+/* d'où l'eau sort : une pierre manque au pied du mur, et tout est mouillé dessous */
+function source(d) {
+  const { x, y } = SOURCE;
+  if (!d.voit(x - 1, x + 1)) return;
+  d.p('#2a1f38', [x - 0.01, y - 0.12, x + 0.42, y - 0.1, x + 0.46, y + 0.16, x - 0.01, y + 0.2]);
+  d.p('#34504e', [x - 0.02, y - 0.1, x + 0.14, y - 0.1, x + 0.1, QUAI, x - 0.02, QUAI], 0.7);
+}
 /* la citerne : son mur du fond, plus sombre vers le bas, et la pierre qui en fait le tour */
 function citerne(d) {
   const { bord, x0, x1, y, trop } = CITERNE;
@@ -186,10 +239,113 @@ const averse = (z, n, cle, a) => ({
   },
 });
 
+/* où tout se peint : dans les mesures du quartier */
+const la = (z, peindre, o) => toile(STYLES[0], X, Y, z, peindre, o);
+/* derrière les trois rues : les toits de la ville, le clocher, et la pluie */
+export const LOINTAINS = [
+  la(RUES[2].z + 26, d => {
+    toits(d, -30, 84, u => 9 + 13 * Math.exp(-(((u - 26) / 28) ** 2)), 5, { l: 6, h: 5 });
+    clocher(d, 31, 20, 12);
+  }),
+  la(RUES[2].z + 12, d => toits(d, -22, 74, u => 8 + 4 * Math.exp(-(((u - 24) / 24) ** 2)), 23, { l: 5.4, h: 5 })),
+  averse(RUES[2].z + 9, 60, 11, 0.16),
+  averse(RUES[1].z + 3, 60, 21, 0.2),
+  averse(PLAN + 4, 60, 31, 0.22),
+];
+/* une rue : ses maisons, ses passages, son sol, ce qui la barre. coulisse : comme elle s'écarte ; fissure() : où en est la fente du quai, de 0 à 1 */
+export function rue(i, { coulisse = null, fissure = () => 0 } = {}) {
+  const q = RUES[i],
+    mur = q.z + LARGE[1],
+    bord = q.z - LARGE[0],
+    voisine = (k, x) => FACADES[i].find(h => h[k] === x);
+  return [
+    ...PASSAGES.filter(p => p.rue === i).flatMap(p =>
+      passage(
+        la,
+        {
+          a: p.de,
+          b: p.a,
+          bas: p.sols[0],
+          haut: p.sols[1],
+          pied: q.y,
+          z: q.z,
+          murs: [voisine('x1', p.de), voisine('x0', p.a)],
+        },
+        coulisse,
+      ),
+    ),
+    ...FACADES[i].map(h => la(mur, (d, t) => maison(d, h, t), { coulisse, fixe: 1 })),
+    la(
+      mur - 0.1,
+      d => {
+        if (!i) [2.6, 30.3, 33.6, 42].forEach((x, k) => tonneau(d, x, q.y, 0.32 + 0.05 * (k % 2), k % 2 ? '#94664f' : undefined));
+      },
+      { coulisse },
+    ),
+    /* le câble du levier : il court au bord de la rue haute, descend le long de la suivante, et tient la herse */
+    ...(q.levier
+      ? [
+          la(
+            bord,
+            d => {
+              d.p('#3a2c44', barre(q.levier, q.y + 0.08, RUES[1].herse.x, q.y + 0.08, 0.06));
+              d.p('#3a2c44', barre(RUES[1].herse.x, q.y + 0.08, RUES[1].herse.x, q.y - 4, 0.06));
+            },
+            { rang: q.z + 0.11 },
+          ),
+        ]
+      : []),
+    ...(q.herse
+      ? [la(q.z, d => d.p('#3a2c44', barre(q.herse.x, q.y + 5.3, q.herse.x, q.y + 12, 0.06)), { coulisse, rang: q.z + 0.11 })]
+      : []),
+    /* le sol, puis ce qui le barre */
+    la(
+      bord,
+      d => {
+        /* là où le sol monte d'un coup, on voit le côté de la marche, qui file vers les façades */
+        q.sol.forEach(([a, , h, trou], k) => {
+          const [, , bas, creux] = q.sol[k - 1] || [0, 0, h];
+          if (trou || creux || h < bas + 0.5) return;
+          const loin = d.a(mur, a, h);
+          if (loin[0] < a) d.p('#5f4d66', [a, bas, a, h, ...loin, ...d.a(mur, a, bas)]);
+        });
+        for (const [a, b, h, trou, h1 = h] of q.sol) {
+          if (!trou)
+            terrasse(
+              d,
+              [[a, b]],
+              u => entre(h, h1, (u - a) / (b - a)),
+              mur,
+              3 + i * 10 + a,
+              (u, v) => u > a && v < b,
+            );
+          else {
+            d.p('#3a2c44', boite(a, h, b, q.y));
+            d.p('#7d6a80', boite(a - 0.02, -14, b + 0.02, h));
+            d.p('#8b7790', boite(a, h - 0.1, b, h));
+          }
+        }
+        if (q.fente) fendre(d, fissure());
+      },
+      { coulisse, rang: q.z + 0.12 },
+    ),
+    la(
+      q.z,
+      d => {
+        q.planchers.forEach(p => echafaudage(d, p, q.y, p[2] + (i ? 1.4 : 4.6)));
+        if (!i) citerne(d);
+        q.murs.forEach(p => coupe(d, p));
+        if (q.fente) source(d);
+        q.toits.forEach(p => auvent(d, p));
+      },
+      { coulisse, rang: q.z + 0.1 },
+    ),
+    ...(q.rideau ? [la(q.z, d => gargouille(d, q.rideau), { coulisse, rang: q.z + 0.04 })] : []),
+  ];
+}
+
 export function Decor(N, plans, { dx, cadre }) {
-  const { m, P } = N,
-    style = STYLES[0],
-    la = (z, peindre, o) => toile(style, X, Y, z, peindre, o);
+  const { m } = N;
   /* ce qui vit dans une rue : le moteur le peint, dans son repère, posé à sa distance */
   const vie = (i, coulisse) => ({
     z: RUES[i].z + 0.05,
@@ -220,108 +376,13 @@ export function Decor(N, plans, { dx, cadre }) {
       );
     },
   });
-  const deLaRue = i => {
-    const q = RUES[i],
-      coulisse = i < RUES.length - 1 ? plans.coulisse(i) : null,
-      mur = q.z + LARGE[1],
-      bord = q.z - LARGE[0],
-      voisine = (k, x) => FACADES[i].find(h => h[k] === x);
-    return [
-      ...PASSAGES.filter(p => p.rue === i).flatMap(p =>
-        passage(
-          la,
-          {
-            a: p.de,
-            b: p.a,
-            bas: p.sols[0],
-            haut: p.sols[1],
-            pied: q.y,
-            z: q.z,
-            murs: [voisine('x1', p.de), voisine('x0', p.a)],
-          },
-          coulisse,
-        ),
-      ),
-      ...FACADES[i].map(h => la(mur, (d, t) => maison(d, h, t), { coulisse, fixe: 1 })),
-      la(
-        mur - 0.1,
-        d => {
-          if (!i)
-            [2.6, 30.3, 33.6, 42].forEach((x, k) => tonneau(d, x, q.y, 0.32 + 0.05 * (k % 2), k % 2 ? '#94664f' : undefined));
-        },
-        { coulisse },
-      ),
-      /* le câble du levier : il court au bord de la rue haute, descend le long de la suivante, et tient la herse */
-      ...(q.levier
-        ? [
-            la(
-              bord,
-              d => {
-                d.p('#3a2c44', barre(q.levier, q.y + 0.08, RUES[1].herse.x, q.y + 0.08, 0.06));
-                d.p('#3a2c44', barre(RUES[1].herse.x, q.y + 0.08, RUES[1].herse.x, q.y - 4, 0.06));
-              },
-              { rang: q.z + 0.11 },
-            ),
-          ]
-        : []),
-      ...(q.herse
-        ? [la(q.z, d => d.p('#3a2c44', barre(q.herse.x, q.y + 5.3, q.herse.x, q.y + 12, 0.06)), { coulisse, rang: q.z + 0.11 })]
-        : []),
-      /* le sol, puis ce qui le barre */
-      la(
-        bord,
-        d => {
-          /* là où le sol monte d'un coup, on voit le côté de la marche, qui file vers les façades */
-          q.sol.forEach(([a, , h, trou], k) => {
-            const [, , bas, creux] = q.sol[k - 1] || [0, 0, h];
-            if (trou || creux || h < bas + 0.5) return;
-            const loin = d.a(mur, a, h);
-            if (loin[0] < a) d.p('#5f4d66', [a, bas, a, h, ...loin, ...d.a(mur, a, bas)]);
-          });
-          for (const [a, b, h, trou] of q.sol) {
-            if (!trou)
-              terrasse(
-                d,
-                [[a, b]],
-                () => h,
-                mur,
-                3 + i * 10 + a,
-                (u, v) => u > a && v < b,
-              );
-            else {
-              d.p('#3a2c44', boite(a, h, b, q.y));
-              d.p('#7d6a80', boite(a - 0.02, -14, b + 0.02, h));
-              d.p('#8b7790', boite(a, h - 0.1, b, h));
-            }
-          }
-        },
-        { coulisse, rang: q.z + 0.12 },
-      ),
-      la(
-        q.z,
-        d => {
-          q.planchers.forEach(p => echafaudage(d, p, q.y, p[2] + (i ? 1.4 : 4.6)));
-          if (!i) citerne(d);
-          q.murs.forEach(p => coupe(d, p));
-          q.toits.forEach(p => auvent(d, p));
-        },
-        { coulisse, rang: q.z + 0.1 },
-      ),
-      vie(i, coulisse),
-      ...(q.rideau ? [la(q.z, d => gargouille(d, q.rideau), { coulisse, rang: q.z + 0.04 })] : []),
-    ];
-  };
-  const fond = [
-    la(RUES[2].z + 26, d => {
-      toits(d, -30, 84, u => 9 + 13 * Math.exp(-(((u - 26) / 28) ** 2)), 5, { l: 6, h: 5 });
-      clocher(d, 31, 20, 12);
-    }),
-    la(RUES[2].z + 12, d => toits(d, -22, 74, u => 8 + 4 * Math.exp(-(((u - 24) / 24) ** 2)), 23, { l: 5.4, h: 5 })),
-    averse(RUES[2].z + 9, 60, 11, 0.16),
-    averse(RUES[1].z + 3, 60, 21, 0.2),
-    averse(PLAN + 4, 60, 31, 0.22),
-  ];
-  const choses = [...fond, ...RUES.flatMap((_, i) => deLaRue(i))],
+  const choses = [
+      ...LOINTAINS,
+      ...RUES.flatMap((_, i) => {
+        const coulisse = i < RUES.length - 1 ? plans.coulisse(i) : null;
+        return [...rue(i, { coulisse, fissure: () => N.e.fissure }), vie(i, coulisse)];
+      }),
+    ],
     pres = averse(PLAN - 4, 26, 41, 0.3),
     ici = f => (g, r) => dansLeCadre(g, r, () => f(r)),
     peinte = r => q => ({ z: q.z, dessin: oe => q.dessin(oe, m.lampe, m.t, r) });
@@ -338,12 +399,15 @@ export function Decor(N, plans, { dx, cadre }) {
     teinte: teinte(m),
     cadrer(r, P, m, k) {
       const { x, y, z, avance } = plans.vu(),
-        h = 240,
+        /* penchée sur la fente, on s'approche avec elle */
+        pres = doux(N.e.penchee, 0.2, 1.4),
+        h = entre(240, 84, pres),
         w = (h * r.vw0) / r.vh0;
       viser(r, k, {
-        x: x + avance * w * 0.1,
-        y: y - h * 0.2 - 14,
+        x: entre(x + avance * w * 0.1, enX(X + FENTE.x), pres),
+        y: entre(y - h * 0.2 - 14, enY(-(Y + QUAI)) - 6, pres),
         vh: h,
+        vif: entre(0.06, 0.1, pres),
         plan: z,
         tout: { x: enX(X + 25.5), y: enY(-(Y + 9.5)), vh: borne((55 * K * r.vh0) / r.vw0, 420, 900) },
       });

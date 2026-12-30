@@ -1,7 +1,9 @@
 /* ═════════════ UN LIEU DU MONDE ═════════════
    Tous les lieux tournent de la même façon : un monde, Doriane dedans, ce qui s'y passe tout seul, et parfois un tableau ou un gros plan qui interrompt.
-   vivre(dt)  : ce que le lieu fait à chaque pas           · occupe() : vrai quand elle ne répond plus aux touches
-   montrer(q) : un tableau (dessine) ou un gros plan (main) · passe    : le nom du lieu où elle s'en va */
+   vivre(dt)  : ce que le lieu fait à chaque pas
+   occupe()   : vrai quand elle ne répond plus aux touches ; ou les touches que le lieu tient pour elle, { d: 1 }
+   montrer(q) : un tableau (dessine) ou un gros plan (main) ; net : on y va et on en revient d'un coup, sans fondu
+   passe      : le nom du lieu où elle s'en va ; ou de quoi le faire, quand on n'en revient pas : on y est d'un coup */
 const RIEN = { l: 0, r: 0, u: 0, d: 0, a: 0, up: 0, ap: 0 };
 export function lieu(sc, x, y) {
   const m = Monde(sc),
@@ -31,7 +33,8 @@ export function lieu(sc, x, y) {
       if (N.cine) return tourner();
       for (const c of m.cordes) c.charge.fill(0);
       m.poids.length = 0;
-      const J = N.occupe() ? { ...RIEN } : I;
+      const tenu = N.occupe(),
+        J = tenu ? { ...RIEN, ...tenu } : I;
       N.but = P.contexte(J);
       P.pas(J);
       m.pas();

@@ -1,0 +1,9 @@
+/* ═════════════ SOUS LA VILLE ═════════════ de l'eau qui coule on ne sait d'où, la dalle qui cède, et la grotte */
+import { Grotte } from '../grotte/niveau.js';
+import { Quartier } from '../quartier/niveau.js';
+export const SOUS_LA_VILLE = [
+  { nom: 'Le filet d’eau', mot: 'Au bout du quai.', monter: () => Quartier('filet') },
+  { nom: 'La chute', mot: 'La dalle cède.', monter: () => Grotte() },
+  { nom: 'Le lac', mot: 'Dans le noir.', monter: () => Grotte({ depart: 'eau' }) },
+  { nom: 'La corniche', mot: 'Sous le fanal.', monter: () => Grotte({ depart: 'corniche' }) },
+];

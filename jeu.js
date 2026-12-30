@@ -184,7 +184,7 @@ function avancerDUnPas() {
   if (carte && (I.l || I.r || I.u || I.d || I.a)) regarder(false);
   N.pas(I);
   /* un gros plan coupe net ; un tableau se fond */
-  if (N.cine !== cine && (N.cine || cine).dessine) garderImage(REGARD);
+  if (N.cine !== cine && (N.cine || cine).dessine && !(N.cine || cine).net) garderImage(REGARD);
   /* elle se réveille à son dernier endroit sûr */
   if (N.reveil) {
     garderImage(PASSAGE);
@@ -238,8 +238,14 @@ function jouerA(lieu, autour = lieu.autour || {}) {
   scene = 'jeu';
   partir();
 }
-/* d'un lieu à l'autre : la vue ne bouge pas, une image se fond dans l'autre */
+/* d'un lieu à l'autre : la vue ne bouge pas, une image se fond dans l'autre. Sans retour, on coupe net. */
 function passerLaPorte(vers) {
+  if (typeof vers === 'function') {
+    N = vers();
+    lieux = {};
+    rendu.saut = 1;
+    return montrer();
+  }
   const { feu } = N.m.lampe,
     { phare } = lieux;
   garderImage(PASSAGE);

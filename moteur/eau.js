@@ -1430,8 +1430,9 @@ function Eau(m, sc, lire) {
   };
   /* ── ce qu'on dessine : le dessus de chaque nappe, puis son fond, un peu dans la roche ── */
   const vus = new Uint8Array(N);
-  /* jusqu'où la nappe peut passer derrière une paroi sans ressortir de l'autre côté */
+  /* jusqu'où la nappe peut passer derrière une paroi sans ressortir de l'autre côté. sc.nu : la roche n'est pas repeinte devant l'eau, qui s'arrête donc au ras de la pierre. */
   const epais = (x, s, y0, y1) => {
+    if (m.sc.nu) return 0.4;
     let e = 9;
     for (const y of [y0 + 1, (y0 + y1) / 2, y1 - 2])
       for (let i = 2; i < e; i++)
@@ -1639,9 +1640,11 @@ function Eau(m, sc, lire) {
         const x = xc(col[R[i]]),
           b = sol[R[i]] + 3,
           p = i < n - 1 ? sol[R[i + 1]] + 3 : b;
-        /* une marche du fond se dessine dans la roche, pas dans l'eau */ if (p > b + 4) l.push([x - 3, p], [x - 3, b]);
+        /* une marche du fond se dessine dans la roche, pas dans l'eau ; ou juste à sa place, si l'on voit la pierre */
+        const m0 = m.sc.nu ? -DX / 2 : 3;
+        if (p > b + 4) l.push([x - m0, p], [x - m0, b]);
         else if (b > p + 4) {
-          const X = xc(col[R[i + 1]]) + 3;
+          const X = xc(col[R[i + 1]]) + m0;
           l.push([X, p], [X, b]);
         }
         l.push([x, b]);

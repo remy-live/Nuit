@@ -219,7 +219,18 @@ const niveauxDeLaTour = ({ e }) => ({ mer: 0.4, creux: 0.2, vent: 0.16 + 0.42 * 
 /* ailleurs : presque rien, pour entendre ce qu'on fait */
 const PARTOUT = [[() => true, [38, 50, 57, 62]]];
 const niveauxPartout = () => ({ mer: 0, creux: 0.14, vent: 0.12, lampe: 0, feu: 0, nappe: 0.7 });
+/* sous la ville : presque rien, et tout résonne. L'accord s'ouvre quand elle a repris du feu. */
+const DANS_LA_GROTTE = [
+  [N => N.e.fin, [43, 50, 55, 59, 62]],
+  [N => N.e.tombee && N.m.lampe.feu, [38, 45, 53, 57, 62]],
+  [() => true, [36, 43, 51, 58]],
+];
+const niveauxDeLaGrotte = ({ e }) => {
+  const dessous = borne(e.tombee, 0, 1);
+  return { mer: 0, creux: 0.14 + 0.3 * dessous, vent: 0.12 - 0.07 * dessous, lampe: 0, feu: 0, nappe: 0.75 };
+};
 const PARTITIONS = {
+  'Sous la ville': [DANS_LA_GROTTE, niveauxDeLaGrotte],
   'Le phare': [DANS_LE_PHARE, niveauxDuPhare],
   'La descente': [EN_DESCENDANT, niveauxDeLaDescente],
   'Autour du phare': [EN_TOURNANT, niveauxDeLaTour],

@@ -36,6 +36,8 @@ const LIEUX = {
     return [x < 650 && y > 545 && y < 760 ? 'grotte' : 'cathedrale'];
   },
   'Autour du phare': () => ['cathedrale'],
+  /* la chute, sans rien ; puis les gouttes, dans le noir ; et quand on recule, tout ce qu'il y a sous la ville */
+  'Sous la ville': ({ e }) => [e.fin ? 'cathedrale' : e.tombee > 2.5 ? 'grotte' : null],
   'Les bancs de sable': () => ['sable'],
   'Le cimetière des bateaux': () => ['harmonie'],
   'La forêt d’algues': () => ['algues'],
