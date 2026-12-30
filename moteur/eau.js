@@ -191,10 +191,10 @@ function Eau(m, sc, lire) {
       if (!b.fixe && Math.abs(m.vitesse(b)[1]) > 14) continue;
       const [l, h] = b.w > b.h || Math.abs(b.s) < 0.5 ? [b.w / 2, b.h / 2] : [b.h / 2, b.w / 2],
         [haut, bas] = [b.y - h, b.y + h];
-      /* entourée d'assez d'eau pour flotter, elle ne retient plus rien : l'eau passe dessous et la soulève */
+      /* rien n'est étanche sous une chose posée : l'eau s'y glisse et pousse, d'un bord à l'autre, comme la moyenne de ses deux bords. Assez pour la porter, et elle ne retient plus rien. */
       if (!b.fixe) {
         const cotes = [b.x - l - DX, b.x + l + DX].map(x => caseEn(x, bas - 1)).filter(k => k >= 0);
-        if (cotes.length && cotes.every(k => bas - Y[k] > b.d * h * 2 * 1.1)) continue;
+        if (cotes.reduce((v, k) => v + Math.max(0, bas - Y[k]), 0) > cotes.length * b.d * h * 2 * 1.1) continue;
       }
       for (let c = colonne(b.x - l), z = colonne(b.x + l); c <= z; c++) {
         const x = X0 + (c + 1) * DX;
@@ -477,8 +477,10 @@ function Eau(m, sc, lire) {
       for (let n = 0; n < CH.length; n++) CIB[CH[n]] = lp(a, z, (n + 1) / (CH.length + 1));
     }
     /* un aimant n'a pas de bord : jamais plus raide que la peau de l'eau ne peut l'être, puis étalé d'une colonne à l'autre, sans angle. */
-    const jointe = (k, j, e) => PRES[j] && YL[k] < SEUIL[e] + 11 && YL[j] < SEUIL[e] + 11,
-      /* mais pas par-dessus une chute */ lie = (k, j, e) => jointe(k, j, e) && !COUV[j] && !COUV[k],
+    const jointe = (k, j, e) => PRES[j] && YL[k] < SEUIL[e] + 11 && YL[j] < SEUIL[e] + 11, // mais pas par-dessus une chute
+      /* un plafond à fleur d'eau, comme le dessous d'une corniche, ne coupe pas la nappe en deux. Au pied d'un puits, si : la surface est bien plus haut. */
+      libre = (k, j) => !COUV[k] || YL[j] > plaf[k] - 12,
+      lie = (k, j, e) => jointe(k, j, e) && libre(k, j) && libre(j, k),
       raide = (k, j) => (COUV[k] || COUV[j] ? 1.3 : 0.9) * DX;
     /* d'une colonne à l'autre, dans un sens puis dans l'autre */
     const longer = f => {
@@ -763,9 +765,9 @@ function Eau(m, sc, lire) {
     q.x += nx * (e + 0.3);
     q.y += ny * (e + 0.3);
     if (ny < -0.6) {
-      /* contre une paroi, ce bord-là est fermé : elle s'en va par l'autre */
+      /* lancée, elle continue dans son sens ; arrêtée, elle va au bord le plus proche. Contre une paroi, ce bord-là est fermé : elle s'en va par l'autre. */
       const ferme = s => dist(b.x + s * (b.w / 2 + 2), q.y) < 1;
-      let vers = Math.sign(dx) || 1;
+      let vers = Math.sign(Math.abs(q.vx) > 3 ? q.vx : dx) || 1;
       if (ferme(vers)) vers = -vers;
       if (ferme(vers)) {
         /* coincé d'un mur à l'autre, l'objet n'est pas un bouchon : elle s'infiltre, et goutte dessous */
