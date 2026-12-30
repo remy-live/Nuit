@@ -150,12 +150,14 @@ function Eau(m, sc, lire) {
     if (y < plaf[k]) y = plaf[k] - (plaf[k] - y) / FENTE;
     return y;
   }
-  for (const [x0, y0, x1, , net] of sc.eaux || [])
+  for (const [x0, y0, x1, y1, net] of sc.eaux || [])
     for (let k = 0; k < N; k++) {
       const x = xc(col[k]),
         e = net ? 0 : 16;
-      if (x > x0 - e && x < x1 + e && sol[k] > y0 && plaf[k] < y0 && dist(x, Math.min(y0 + 1, sol[k] - 0.3)) > 0)
-        V[k] = (sol[k] - y0) * DX;
+      if (x <= x0 - e || x >= x1 + e || sol[k] <= y0) continue;
+      if (plaf[k] < y0 && dist(x, Math.min(y0 + 1, sol[k] - 0.3)) > 0) V[k] = (sol[k] - y0) * DX;
+      /* un boyau sous le niveau de l'eau est plein jusqu'à sa voûte */
+      if (net && plaf[k] >= y0 && sol[k] < y1 + 3) V[k] = (sol[k] - plaf[k]) * DX;
     }
   let mouille = V.some(v => v > 0),
     HAUT = HT - 80;
@@ -403,9 +405,10 @@ function Eau(m, sc, lire) {
         const d = Math.hypot(dx, y - l.y);
         if (d >= R || l.y > y + 10) continue;
         let v = 0;
-        /* la lumière voit la colonne d'eau si elle voit la place où l'eau peut monter, du niveau de repos jusque sous le verre. Rien là-dedans ne dépend du niveau du moment : si l'eau, en montant, changeait ce qui l'éclaire, elle tremblerait. La roche au bord ne compte pas pour de l'ombre. */ const Y0 =
-            Math.min(BASE[k], sol[k]) - 2,
-          Y1 = Math.min(Y0, l.y + 10);
+        /* la lumière voit la colonne d'eau si elle voit la place où l'eau peut monter, du niveau de repos jusque sous le verre. Rien là-dedans ne dépend du niveau du moment : si l'eau, en montant, changeait ce qui l'éclaire, elle tremblerait. La roche au bord ne compte pas pour de l'ombre. Sous une voûte, elle ne monte pas plus haut que la voûte : ce qui est au-dessus est une autre salle. */ const HM =
+            plaf[k] + 2,
+          Y0 = Math.max(HM, Math.min(BASE[k], sol[k]) - 2),
+          Y1 = Math.min(Y0, Math.max(HM, l.y + 10));
         let n = 0;
         for (const q of [-6, 0, 6])
           for (const u of Y0 - Y1 < 4 ? [0] : [0, 0.5, 1]) {
