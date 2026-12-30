@@ -100,7 +100,6 @@ export function Grotte({ x = 46.9, sens = 1, depart = null } = {}) {
             [px(CORDE.x), py(CORDE.bas) - 7],
           ],
           de: [px(CORDE.x), py(CORDE.haut)],
-          fil: 1,
           a: { o: 1, u: 0, v: -7 },
         },
       ],

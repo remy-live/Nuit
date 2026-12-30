@@ -49,7 +49,7 @@ export const corniche = ([a, b, y, e]) => [
 export const GOUTTIERE = [42.6, -1.7];
 /* le bassin : l'eau y sourd de la roche, et s'y arrête toujours à la même hauteur. Une lanterne pend au-dessus, au bout d'une longue corde ; un ponton mène jusqu'à elle.
    Quand elle ne bouge pas, l'eau se bombe à peine, et le mur la retient. Balancée, elle l'emmène ; assez loin, elle la fait passer par-dessus. */
-export const BASSIN = { de: 61.6, a: 66.6, y: -7.18, fond: -8.7, source: [62.2, -8.2], debit: 1.6 },
+export const BASSIN = { de: 61.6, a: 66.6, y: -7.18, fond: -8.7, source: [62.2, -8.2], debit: 4 },
   CORDE = { x: 64.7, haut: -0.72, bas: -5.5 },
   PONTON = { de: 61.3, a: 64.3, y: -6.85, e: 0.16 },
   /* sur le mur, une herse : l'eau passe, pas elle. Derrière, l'eau tombe sur une roue, qui lève la herse tant qu'elle tourne, et s'en va par une grille */

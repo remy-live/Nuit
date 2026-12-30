@@ -331,6 +331,8 @@ export function Decor(N, { px, py, DX }) {
     }),
     roches: ici(roche),
     devant: ici(r => {
+      /* elle s'accroche à la corde : la lanterne pend devant elle */
+      if (P.mode === 'corde') lampe.dessin(T.g);
       if (m.lampe.lum > 0.02) lumiere(() => halo('#ffb454', m.lampe.x, m.lampe.y, 44, 0.26 * m.lampe.lum, 5));
       for (const q of m.torches) if (q.feu) lumiere(() => halo('#ffb454', q.x, q.y, 70, 0.3, 6));
       if (r.vh > 500) carteDeLaLanterne(r, m.lampe);
