@@ -40,20 +40,22 @@ export const teinte = c => (!Array.isArray(c) ? c : `rgb(${Math.round(c[0])},${M
 /* là où l'on peint : g est la toile, W la largeur de l'image ; nuit : de combien ce qu'on dessine est dans l'ombre */
 export const T = { g: null, W: 320, nuit: 0, vue: null };
 /* T.vue : ce qu'on voit de l'image, dans les mesures où l'on peint, [gauche, haut, droite, bas] ; rien : on ne sait pas, on peint tout.
-   Ce qui tombe dehors n'est pas peint. placer et dans la tiennent à jour ; qui change le repère autrement passe par eux. */
-export const horsDeVue = p => {
+   En cinquième, la taille de ce qu'on ne distingue plus. Ce qui tombe dehors, ou ne fait pas même un point, n'est pas peint. placer et dans la tiennent à jour ; qui change le repère autrement passe par eux. */
+export const POINT = 0.3; // sur une image de 200 de haut
+/* petit : ce qui ne fait pas un point ne compte pas non plus (sauf s'il en faut beaucoup pour faire une forme) */
+export const horsDeVue = (p, a = 1, petit = true) => {
   const { vue } = T;
   if (!vue) return false;
-  let [a, b, c, d] = [Infinity, Infinity, -Infinity, -Infinity];
+  let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
   for (let i = 0; i < p.length; i += 2) {
     const x = p[i],
       y = p[i + 1];
-    if (x < a) a = x;
-    if (x > c) c = x;
-    if (y < b) b = y;
-    if (y > d) d = y;
+    if (x < x0) x0 = x;
+    if (x > x1) x1 = x;
+    if (y < y0) y0 = y;
+    if (y > y1) y1 = y;
   }
-  return a > vue[2] || c < vue[0] || b > vue[3] || d < vue[1];
+  return x0 > vue[2] || x1 < vue[0] || y0 > vue[3] || y1 < vue[1] || (petit && (x1 - x0) * (y1 - y0) * a < vue[4] * vue[4]);
 };
 /* une grande forme dont on ne voit qu'un bout : on n'en garde que ce bout, coupé juste au-delà du bord de l'image */
 const MARGE = 1.5;
@@ -137,7 +139,7 @@ export const tracer = p => {
 };
 /* plusieurs formes d'une même couleur, d'un seul geste */
 export const polys = (c, L) => {
-  L = L.filter(p => !horsDeVue(p));
+  L = L.filter(p => !horsDeVue(p, 1, false));
   if (!L.length) return;
   const { g } = T;
   g.fillStyle = teinte(nocturne(c));
@@ -159,8 +161,8 @@ const voirAinsi = (vue, f) => {
 /* la même vue, une fois l'image déplacée, tournée et agrandie */
 const vueDans = (x, y, s, r) => {
   if (!T.vue) return null;
-  const [a, b, c, d] = T.vue;
-  if (!r) return [(a - x) / s, (b - y) / s, (c - x) / s, (d - y) / s];
+  const [a, b, c, d, fin] = T.vue;
+  if (!r) return [(a - x) / s, (b - y) / s, (c - x) / s, (d - y) / s, fin / s];
   const [cos, sin] = [Math.cos(r) / s, Math.sin(r) / s],
     X = [],
     Y = [];
@@ -173,7 +175,7 @@ const vueDans = (x, y, s, r) => {
     X.push(u * cos + v * sin);
     Y.push(v * cos - u * sin);
   }
-  return [Math.min(...X), Math.min(...Y), Math.max(...X), Math.max(...Y)];
+  return [Math.min(...X), Math.min(...Y), Math.max(...X), Math.max(...Y), fin / s];
 };
 export const nocturne = c =>
   T.nuit && (typeof c === 'string' ? c[0] === '#' : Array.isArray(c)) ? melange(c, '#050c18', T.nuit) : c;
@@ -185,7 +187,7 @@ export const dansLOmbre = (k, f) => {
 };
 
 export const poly = (c, p, a = 1) => {
-  if (a <= 0.002 || horsDeVue(p)) return;
+  if (a <= 0.002 || horsDeVue(p, Math.min(1, a))) return;
   if (p.length > 60) p = tailler(p);
   const { g } = T,
     avant = g.globalAlpha;
@@ -232,7 +234,7 @@ export const retourner = f => {
   const { g, vue } = T;
   g.save();
   g.scale(-1, 1);
-  voirAinsi(vue && [-vue[2], vue[1], -vue[0], vue[3]], f);
+  voirAinsi(vue && [-vue[2], vue[1], -vue[0], vue[3], vue[4]], f);
   g.restore();
 };
 /* découper : dans ces formes, on ne voit que ce que le trou laisse voir */
@@ -254,7 +256,7 @@ export const dansTous = (L, f) => {
     }
   }
   g.clip();
-  voirAinsi(vue && [Math.max(v[0], vue[0]), Math.max(v[1], vue[1]), Math.min(v[2], vue[2]), Math.min(v[3], vue[3])], f);
+  voirAinsi(vue && [Math.max(v[0], vue[0]), Math.max(v[1], vue[1]), Math.min(v[2], vue[2]), Math.min(v[3], vue[3]), vue[4]], f);
   g.restore();
 };
 export const dans = (p, f) => dansTous([p], f);

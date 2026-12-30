@@ -9,7 +9,7 @@ import { T, borne, entre, halo, lumiere } from '../film/dessin.js';
 import { teinte } from '../descente/decor.js';
 import { rayonner } from '../monde/clarte.js';
 import { lieu } from '../monde/niveau.js';
-import { camera, carteDeLaLanterne, dansLImage, horizon, solDevant } from '../monde/paysage.js';
+import { camera, carteDeLaLanterne, dansLImage, dansLeCadre, horizon, solDevant } from '../monde/paysage.js';
 import { K, PLAN, enX, enY, relief } from '../monde/plan.js';
 import { Plans } from '../monde/plans.js';
 import { viser } from '../monde/vue.js';
@@ -94,29 +94,27 @@ export const promenade = ({
         lumiere(() => halo('#c9743a', oe.X(x, PLAN), oe.Y(y, PLAN), s * 3.4, 0.42 * l.lum, 7, borne((oe.y - y) / 5, 0.12, 0.5)));
       });
     };
+    const ici = f => (g, r) => dansLeCadre(g, r, () => f(r));
     sc.decor = {
-      derriere(g, r) {
-        T.g = g;
+      derriere: ici(r => {
         T.nuit = 0;
         horizon(r, m.t, [...loin, ...(plans ? [plans.figure(r)] : [])].map(peinte(r)), plaine, { lampe: m.lampe });
         if (!plaine) solDevant(r, m.t, { lampe: m.lampe });
         /* derrière, sa lanterne éclaire ce qui est près d'elle : c'est sa figure qui s'en charge */
         if (plans?.derriere) return;
         mur ? rayonner(m.lampe, m.t, 0.8) : clarteAuSol(r);
-      },
-      roches(g, r) {
-        T.g = g;
+      }),
+      roches: ici(r => {
         if (r.vh > 700) carteDeLaLanterne(r, m.lampe);
-      },
+      }),
       ailleurs: () => !!plans?.derriere,
-      devant(g, r) {
-        T.g = g;
+      devant: ici(r => {
         dansLImage(r, () => pres.forEach(q => q.dessin(camera(r), m.lampe, m.t, r)));
         if (plans?.derriere) return;
         const l = m.lampe;
         if (l.lum > 0.02) lumiere(() => halo('#ffb454', l.x, l.y, 44, 0.24 * l.lum, 5));
         plans?.signe();
-      },
+      }),
       teinte: teinte(m),
       cadrer(r, P, m, k) {
         const { x, y, z, k: q, avance } = vu(),

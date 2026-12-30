@@ -1,12 +1,14 @@
 /* ═════════════ DES VOLUMES ═════════════
    Un décor est fait de facettes posées dans l'espace : en mètres, x vers la droite, y vers le haut, z vers le large. La caméra est celle de tout le monde (monde/paysage.js) :
    de près ou de loin, un mur reste à sa place. Chaque facette prend la lune selon sa pente, la lanterne selon sa distance, et la brume selon son éloignement. */
-import { T, entre, gonfler, hasard, horsDeVue, melange, rvb, teinte } from '../film/dessin.js';
-import { facette } from '../monde/clarte.js';
+import { T, borne, entre, gonfler, hasard, horsDeVue, melange, rvb, teinte, tracer } from '../film/dessin.js';
+import { facette, lueur } from '../monde/clarte.js';
+import { cadreDe, deLoin, estLoin } from '../monde/loin.js';
 import { AXE, K, PLAN, X0, Y0 } from '../monde/plan.js';
 
 const PRES = 0.7; // rien n'est peint plus près de l'œil
 export const BRUME = '#33486a';
+const P0 = f => (f === Math.min ? Infinity : -Infinity);
 const moyenne = (P, k) => P.reduce((s, p) => s + p[k], 0) / P.length;
 /* ce qui passe derrière l'œil est coupé net */
 const couper = (P, z) => {
@@ -32,15 +34,55 @@ const normale = P => {
 };
 export const milieu = (p, q, k) => [entre(p[0], q[0], k), entre(p[1], q[1], k), entre(p[2], q[2], k)];
 
+/* un fil, de a à b, vu de face : de l'épaisseur w */
+export const leFil = (a, b, w) => {
+  const d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1,
+    [x, y] = [((b[1] - a[1]) / d) * w, ((a[0] - b[0]) / d) * w];
+  return [
+    [a[0] - x, a[1] - y, a[2]],
+    [a[0] + x, a[1] + y, a[2]],
+    [b[0] + x, b[1] + y, b[2]],
+    [b[0] - x, b[1] - y, b[2]],
+  ];
+};
 /* un objet : ses facettes, puis elles sont peintes de la plus lointaine à la plus proche. z : son rang parmi les autres */
-export const objet = (z, faire) => ({
-  z,
-  dessin(oe, l, t) {
+export const objet = (z, faire) => {
+  let boite = null; // la place qu'il prend, en mètres : [x, y, z] le plus petit, [x, y, z] le plus grand
+  const dresser = (oe, l, t) => {
     const v = Volume(oe, l);
     faire(v, t);
-    v.peindre();
-  },
-});
+    boite = v.boiteDe();
+    return v;
+  };
+  const moi = {
+    z,
+    dessin(oe, l, t) {
+      if (boite && estLoin(oe.S((boite[0][2] + boite[1][2]) / 2)) && image(oe, l, t)) return;
+      dresser(oe, l, t).peindre();
+    },
+  };
+  /* de loin, son image : elle change quand on le voit d'un autre côté */
+  function image(oe, l, t) {
+    const [[x0, y0, z0], [x1, y1, z1]] = boite,
+      [x, y, zm] = [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2],
+      d = zm - oe.z;
+    if (z0 - oe.z < 4 || eclairee(l, boite)) return false;
+    const [X, Y, s] = [oe.X(x, zm), oe.Y(y, zm), oe.S(zm)];
+    return deLoin(moi, X, Y, s, [((oe.x - x) / d) * 30, ((oe.y - y) / d) * 30, Math.log2(d) * 5].map(Math.round).join(), () => {
+      const v = dresser(oe, l, t),
+        coins = v.points().flatMap(p => [(oe.X(p[0], p[2]) - X) / s, (oe.Y(p[1], p[2]) - Y) / s]);
+      return [cadreDe(coins, 0.1), v.peindre];
+    });
+  }
+  return moi;
+};
+/* la lanterne l'atteint-elle ? */
+const eclairee = (l, [[x0, y0, z0], [x1, y1]]) => {
+  if (!l) return false;
+  const x = borne((l.x - X0) / K + AXE, x0, x1),
+    y = borne((Y0 - l.y) / K, y0, y1);
+  return lueur(l, X0 + (x - AXE) * K, Y0 - y * K, Math.max(0, z0 - PLAN) * K) > 0.004;
+};
 function Volume(oe, l) {
   const F = [],
     moi = {
@@ -48,7 +90,12 @@ function Volume(oe, l) {
       l,
       /* o.nu : sa couleur, sans lumière · o.a : transparence · o.avant : de combien elle passe devant (une porte sur un mur) · o.brume : moins ou plus de brume */
       face(c, P, o = {}) {
-        F.push({ c, P, o, z: moyenne(P, 2) - (o.avant || 0) });
+        F.push({ c, P, L: [P], o, z: moyenne(P, 2) - (o.avant || 0) });
+      },
+      /* beaucoup de petites, d'une même couleur, côte à côte : une seule lumière, un seul geste */
+      faces(c, L, o = {}) {
+        const P = L.flat();
+        F.push({ c, P, L, o, z: moyenne(P, 2) - (o.avant || 0) });
       },
       /* un pan fait de pièces : planches, pierres, ardoises. a, b, c, d : ses quatre coins ; n, m : combien de pièces en long, en haut.
          o.grain : de combien les pièces diffèrent · o.travers : de combien les joints bougent · o.droit : ils montent d'aplomb · o.joint : la couleur du jour entre elles · o.decale : une rangée sur deux glisse */
@@ -102,20 +149,7 @@ function Volume(oe, l) {
           moi.face(q, P, { convexe: coeur, ...r });
       },
       /* un fil : de l'épaisseur w, vu de face */
-      fil(c, a, b, w = 0.02, o = {}) {
-        const d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1,
-          [x, y] = [((b[1] - a[1]) / d) * w, ((a[0] - b[0]) / d) * w];
-        moi.face(
-          c,
-          [
-            [a[0] - x, a[1] - y, a[2]],
-            [a[0] + x, a[1] + y, a[2]],
-            [b[0] + x, b[1] + y, b[2]],
-            [b[0] - x, b[1] - y, b[2]],
-          ],
-          o,
-        );
-      },
+      fil: (c, a, b, w = 0.02, o = {}) => moi.face(c, leFil(a, b, w), o),
       /* une pierre, un dos rond : des anneaux de points un peu de travers. rx, ry, rz : ses demi-mesures, posée sur y */
       pierre(c, x, y, z, rx, ry, rz, o = {}) {
         const { cotes = 7, etages = 3, cle = 1, bosse = 0.3, clair = 0.1, ...r } = o,
@@ -184,11 +218,14 @@ function Volume(oe, l) {
             moi.face(c, [anneaux[k - 1][i], anneaux[k - 1][j], anneaux[k][j], anneaux[k][i]], { convexe: L[k], ...reste });
           }
       },
+      points: () => F.flatMap(f => f.P),
+      boiteDe: () =>
+        [Math.min, Math.max].map(f => [0, 1, 2].map(k => F.reduce((v, { P }) => P.reduce((w, p) => f(w, p[k]), v), P0(f)))),
       peindre() {
         const { g } = T;
         F.sort((a, b) => b.z - a.z);
-        for (const { c, P, o } of F) {
-          let n = normale(P);
+        for (const { c, P, L, o } of F) {
+          let n = normale(L[0]);
           const M = [0, 1, 2].map(k => moyenne(P, k)),
             vue = n[0] * (oe.x - M[0]) + n[1] * (oe.y - M[1]) + n[2] * (oe.z - M[2]);
           /* sur un tuyau, le dos ne se voit pas */
@@ -198,13 +235,10 @@ function Volume(oe, l) {
             if (dehors * vue < 0) continue;
           }
           if (vue < 0) n = n.map(v => -v);
-          const Q = couper(P, oe.z + PRES);
-          if (Q.length < 3) continue;
-          const E = Q.map(p => [oe.X(p[0], p[2]), oe.Y(p[1], p[2])]);
-          if (E.every(q => q[0] < -8) || E.every(q => q[0] > T.W + 8) || E.every(q => q[1] > 208) || E.every(q => q[1] < -8))
-            continue;
-          let e = E.flat();
-          if (horsDeVue(e)) continue;
+          const E = L.map(P => couper(P, oe.z + PRES).flatMap(p => [oe.X(p[0], p[2]), oe.Y(p[1], p[2])])).filter(
+            e => e.length > 5 && !horsDeVue(e),
+          );
+          if (!E.length) continue;
           const d = M[2] - oe.z,
             q = o.nu
               ? rvb(c)
@@ -218,11 +252,8 @@ function Volume(oe, l) {
           const a = g.globalAlpha;
           g.globalAlpha = a * (o.a ?? 1);
           g.fillStyle = teinte(w > 0.01 ? melange(q, BRUME, w) : q);
-          if (!o.a) e = gonfler(e, 0.09);
           g.beginPath();
-          g.moveTo(e[0], e[1]);
-          for (let i = 2; i < e.length; i += 2) g.lineTo(e[i], e[i + 1]);
-          g.closePath();
+          for (const e of E) tracer(o.a ? e : gonfler(e, 0.09));
           g.fill();
           g.globalAlpha = a;
         }

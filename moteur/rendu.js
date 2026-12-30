@@ -841,15 +841,22 @@ function Rendu(cv) {
     g.fill();
     g.save();
     g.clip();
-    const X0 = Math.floor(cam[0] / 26) - 2;
-    for (let i = X0; i < X0 + Math.ceil(r.vw / 26) + 4; i++) {
+    /* des reflets, là où il y a de l'eau */
+    const [ga, ha, dr, ba] = L.flat().reduce(
+        (c, p) => [Math.min(c[0], p[0]), Math.min(c[1], p[1]), Math.max(c[2], p[0]), Math.max(c[3], p[1])],
+        [cam[0] + r.vw, Infinity, cam[0], -Infinity],
+      ),
+      vagues = ha < 194 && ba > 126,
+      X0 = Math.floor(Math.max(ga, cam[0]) / 26) - 2,
+      X1 = vagues ? Math.ceil(Math.min(dr, cam[0] + r.vw) / 26) + 1 : X0;
+    for (let i = X0; i < X1; i++) {
       const x = i * 26 + Math.sin(m.t * 0.2 + i) * 9,
         y = 135 + HZ(i, 9) * 58,
         w = 16 + HZ(i, 4) * 26;
       poly(T0.eau2, [x, y, x + w * 0.4, y - 2, x + w, y + 1, x + w * 0.6, y + 3.5], 0.8);
     }
     for (const f of feux) for (const [R, c, a] of f.eau) nimbe(f.x, f.y, R, c, a * f.k);
-    for (let i = X0; i < X0 + Math.ceil(r.vw / 26) + 3; i++)
+    for (let i = X0; i < X1; i++)
       for (const q of [0, 1]) {
         const x = i * 26 + ((q * 13 + m.t * (5 + HZ(i, q) * 6)) % 26),
           y = 128 + HZ(i, 12 + q) * 62,
@@ -1833,6 +1840,8 @@ function Rendu(cv) {
       poly(col, [p[0] + p[2], p[1] + p[3], q[0] + q[2], q[1] + q[3], q[0] - q[2], q[1] - q[3], p[0] - p[2], p[1] - p[3]], a);
     };
     const enFeu = c.brule?.some(b => b > 0);
+    /* de loin, ses torons ne se voient plus : c'est un trait */
+    if (!enFeu && (E * 200) / r.vh < 0.2) return ruban(tons[1], E, -E);
     if (!enFeu) ruban(fond, E, -E);
     else
       for (let i = 0; i < N - 1; i++) {

@@ -2,15 +2,17 @@
    Le décor à plat, comme au théâtre. La distance dit seulement où est une toile, et comme elle glisse quand on marche ; ce qu'on y peint n'a ni côté ni dessous : une silhouette, deux tons proches, peu de choses.
    Une toile a son origine (x, y) sur la carte, en mètres ; tout s'y dessine en mètres, y vers le haut. */
 import { T, entre, halo, hasard, lumiere, melange, placer, poly } from '../film/dessin.js';
+import { cadreDe, deLoin, estLoin } from '../monde/loin.js';
 import { PLAN } from '../monde/plan.js';
 import { ALGUES } from './plat.js';
 
 /* plus près de l'œil que cela, on ne voit plus rien */
 const pres = oe => oe.pres ?? 1;
 /* z : à quelle distance ; peindre(d, t). d.p(couleur, points, alpha) ; d.feu(couleur, points) : ce qui brille ; d.voit(a, b) : ce morceau est-il dans l'image ; d.a(z, x, y) : ce point, à une autre distance ; d.lueur(x, y, r) : une fenêtre allumée ;
+   fixe : rien n'y bouge, une image suffit, même de près ;
    coulisse : elle s'écarte quand la vue passe devant (monde/plans.js) ;
    style : comment les couleurs se posent (styles.js) ; nuit : une silhouette tout près de nous, presque noire ; rang : quand la peindre, si ce n'est pas à son tour */
-export const toile = (style, x, y, z, peindre, { nuit = 0, rang = z, coulisse = null } = {}) => {
+export const toile = (style, x, y, z, peindre, { nuit = 0, rang = z, coulisse = null, fixe = 0 } = {}) => {
   const tons = new Map(),
     /* une couleur à travers tant de brume, par trentièmes : on ne la mélange qu'une fois */
     ton = (c, brume) => {
@@ -20,34 +22,58 @@ export const toile = (style, x, y, z, peindre, { nuit = 0, rang = z, coulisse = 
       return q;
     },
     envers = P => P.map((v, i) => (i % 2 ? -v : v));
-  return {
+  let profonde = false; // on y peint des choses à d'autres distances
+  const moi = {
     z: rang,
     dessin(large, l, t, r) {
       const oe = coulisse ? coulisse(large, r) : large;
       if (z < oe.z + pres(oe)) return;
       const s = oe.S(z),
         brume = Math.round(30 * (1 - Math.exp(-Math.max(0, z - (r.plan ?? PLAN) - 2) / 22))),
-        X = oe.X(x, z);
-      placer(X, oe.Y(y, z), s, 0, () => {
+        X = oe.X(x, z),
+        Y = oe.Y(y, z);
+      const passer = outils =>
         peindre(
           {
-            p: (c, P, a) => poly(ton(c, brume), envers(P), a),
-            feu: (c, P, a) => poly(c, envers(P), a),
             /* un point plus près ou plus loin que la toile, là où on le voit dessus */
             a: (q, u, v) => {
+              profonde = true;
               const w = Math.max(q, oe.z + pres(oe));
               return [(oe.X(x + u, w) - X) / s, (oe.Y(y, z) - oe.Y(y + v, w)) / s];
             },
-            grandeur: q => oe.S(q) / s,
-            voit: (a, b) => X + b * s > -4 && X + a * s < T.W + 4,
-            lueur: (u, v, r, a = 0.5) => lumiere(() => halo('#ffb454', u, -v, r, a, 6)),
+            grandeur: q => ((profonde = true), oe.S(q) / s),
+            ...outils,
           },
           t,
           r,
         );
-      });
+      const peinte = () =>
+        placer(X, Y, s, 0, () =>
+          passer({
+            p: (c, P, a) => poly(ton(c, brume), envers(P), a),
+            feu: (c, P, a) => poly(c, envers(P), a),
+            voit: (a, b) => !T.vue || (b > T.vue[0] - 0.2 && a < T.vue[2] + 0.2),
+            lueur: (u, v, r, a = 0.5) => lumiere(() => halo('#ffb454', u, -v, r, a, 6)),
+          }),
+        );
+      /* de loin, son image ; et de près aussi, si rien n'y bouge. On la mesure d'abord : on passe partout, sans rien peindre. */
+      if (!coulisse && (fixe || estLoin(s))) {
+        const cote = profonde ? [((oe.x - x) / (z - oe.z)) * 30, ((oe.y - y) / (z - oe.z)) * 30] : [],
+          etat = [brume, ...cote].map(Math.round).join();
+        if (
+          deLoin(moi, X, Y, s, etat, () => {
+            const C = [],
+              noter = (c, P) => C.push(...cadreDe(envers(P)));
+            passer({ p: noter, feu: noter, voit: () => true, lueur: (u, v, r) => C.push(u - r, -v - r, u + r, r - v) });
+            return [cadreDe(C, 0.05), peinte];
+          })
+        )
+          return;
+      }
+      peinte();
     },
   };
+  return moi;
 };
 export const boite = (x0, y0, x1, y1) => [x0, y0, x1, y0, x1, y1, x0, y1];
 /* un trait large de l */

@@ -6,7 +6,7 @@
      le récif est trop haut : l'algue géante se dresse vers la lanterne, et porte Doriane tant qu'elle brûle
      le chenal est trop bas pour qu'on en sorte en face. Là-bas, quatre vagues tournent sous un fanal qu'elles n'atteignent pas : la corde dénouée, il descend, elles l'éteignent ; il ne reste que sa lanterne, elles y vont, tombent dans le chenal, et il monte. */
 import { lieu } from '../monde/niveau.js';
-import { T } from '../film/dessin.js';
+import { dansLeCadre } from '../monde/paysage.js';
 import { ECHELLE, FEUX } from '../remontee/choses.js';
 import { Remontee } from '../remontee/niveau.js';
 import { Algue } from './algue.js';
@@ -89,14 +89,7 @@ export function Descente({ phare = null, feu = 1, ici: depart = null } = {}) {
   };
   /* ce que le niveau retient */
   const e = { porte: 0, carte: 0, bout: 0 };
-  const ici = f => (g, r, m, P) => {
-    const avant = T.g;
-    T.g = g;
-    T.vue = [r.cx - 2, r.cy - 2, r.cx + r.vw + 2, r.cy + r.vh + 2];
-    f(e, r, m, P);
-    T.vue = null;
-    T.g = avant;
-  };
+  const ici = f => (g, r, m, P) => dansLeCadre(g, r, () => f(e, r, m, P));
   sc.decor = { derriere: ici(derriere), roches: ici(roches), devant: ici(devant), cadrer: cadrer(e) };
   const N = lieu(sc, ...(depart || [PORTE.x, PARVIS.y])),
     { m, P } = N;

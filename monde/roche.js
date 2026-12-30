@@ -5,6 +5,7 @@ import { CONTOUR, PANS, algues, roche, tonDeLaRoche } from '../film/tableaux/6-r
 import { rocheDuPhare } from '../film/phare.js';
 import { LUNE_HAUTE, blanchir, eclaire, facetteEclairee, lueur } from './clarte.js';
 import { falaise } from './falaise.js';
+import { cadreDe, deLoin } from './loin.js';
 import { NUIT } from './paysage.js';
 import {
   BAS,
@@ -45,13 +46,18 @@ const PIED = 1023,
   [ROC, PORT] = [COTE[0], COTE.at(-2)],
   jusqu = x => CHEMIN.findIndex((v, i) => i % 2 === 0 && v > x),
   PLAGE = [PIED, BAS + 30, PIED, sable(PIED) - 4, ...CHEMIN.slice(0, jusqu(ROC)), ROC, BAS + 30],
-  QUAI = CHEMIN.slice(jusqu(PORT)),
-  FALAISE = [ROC, BAS + 30, ...COTE, ...QUAI, CHEMIN.at(-2), BAS + 30],
+  /* pour l'œil, la côte continue à droite, là où elle n'ira jamais */
+  ARRIERE = 9800,
+  QUAI = [...CHEMIN.slice(jusqu(PORT)), ARRIERE, CHEMIN.at(-1)],
+  FALAISE = [ROC, BAS + 30, ...COTE, ...QUAI, ARRIERE, BAS + 30],
   /* la vase : une couche sur la pierre, plus ou moins épaisse */
   EPAISSE = x => borne((x - PORT) / 90, 0, 1) * (20 + 5 * Math.sin(x * 0.021) + 3 * Math.sin(x * 0.053)),
   BASSIN = [
     ...[PORT, COTE.at(-1), ...QUAI],
-    ...Array.from({ length: 60 }, (_, i) => entre(CHEMIN.at(-2), PORT, i / 59)).flatMap(x => [x, solDuFond(x) + EPAISSE(x)]),
+    ...Array.from({ length: 60 }, (_, i) => entre(CHEMIN.at(-2), PORT, i / 59)).flatMap((x, i) => [
+      i ? x : ARRIERE,
+      solDuFond(x) + EPAISSE(x),
+    ]),
   ],
   /* les pierres de la côte : les mêmes que celles de la montagne, par grands pans */
   PIERRES = ['#654868', '#5a3f61', '#4b3358', '#5f4466', '#533a5e'];
@@ -342,16 +348,18 @@ export function creux(r, l) {
 }
 /* puis la roche elle-même, devant l'eau qu'elle retient */
 export function montagneDePres(r, l, t) {
-  const pres = proche(r);
-  dansTous(PLEIN, () => {
-    if (pres < 1)
-      placer(X0, Y0, K, 0, () => {
-        roche(ton);
-        rocheDuPhare((c, p) => poly(ton(c), p), 0.9);
-        algues(ton, t);
+  const pres = proche(r),
+    peindre = () =>
+      dansTous(PLEIN, () => {
+        if (pres < 1)
+          placer(X0, Y0, K, 0, () => {
+            roche(ton);
+            rocheDuPhare((c, p) => poly(ton(c), p), 0.9);
+            algues(ton, t);
+          });
+        if (pres > 0) estompe(pres, () => dansTous([BORDS, SOMMET], () => pierre(r, l, 0)));
       });
-    if (pres > 0) estompe(pres, () => dansTous([BORDS, SOMMET], () => pierre(r, l, 0)));
-  });
+  enImage(PLEIN, pres, peindre);
   /* le sable, en coupe comme la roche */
   poly(melange(NUIT.relief, NUIT.creux, 0.2), PLAGE);
   if (pres > 0) estompe(pres, () => dans(PLAGE, () => maille(r, l)));
@@ -361,14 +369,21 @@ export function montagneDePres(r, l, t) {
     restes(r, l, t);
   }
 }
+/* de loin, la roche est dans le plan de la carte, et la lanterne n'y touche pas : une seule image suffit */
+function enImage(L, pres, peindre) {
+  const [a, b, c, d] = cadreDe(L.flat());
+  if (pres > 0 || !deLoin(L, 0, 0, 1, '', () => [[a, b, c, d], () => peindre({ cx: a, cy: b, vw: c - a, vh: d - b })])) peindre();
+}
 /* la côte d'en face : de loin, ses contreforts ; de près, toute sa pierre. Puis la vase du port. */
 function cote(r, l, pres) {
   const g = Math.max(r.cx, ROC - 40),
     cadre = { ...r, cx: g, vw: r.cx + r.vw - g };
-  poly(ton('#3f2a50'), FALAISE);
-  dans(FALAISE, () => {
-    if (pres < 1) pierre(cadre, null, 0, 1);
-    if (pres > 0) estompe(pres, () => pierre(cadre, l, 0));
+  enImage(FALAISE, pres, tout => {
+    poly(ton('#3f2a50'), FALAISE);
+    dans(FALAISE, () => {
+      if (pres < 1) pierre(tout || cadre, null, 0, 1);
+      if (pres > 0) estompe(pres, () => pierre(cadre, l, 0));
+    });
   });
   if (r.cx + r.vw < PORT) return;
   poly(melange(NUIT.relief, NUIT.creux, 0.3), BASSIN);

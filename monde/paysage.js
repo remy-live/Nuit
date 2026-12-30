@@ -2,9 +2,10 @@
    Une seule caméra pour tout. Le cadre du jeu (r) dit où elle est : plus il est grand, plus elle a reculé. Le ciel, l'horizon, la plaine nue et les bateaux couchés sont vus par elle, dans la perspective du film ;
    la montagne et le phare sont dans le plan où marche Doriane, et tombent donc toujours exactement à leur place. */
 import { FOYER, HEURES, Oeil, ciel, etoiles, nuages } from '../film/ciel.js';
-import { T, borne, entre, halo, lumiere, placer, rond } from '../film/dessin.js';
+import { POINT, T, borne, entre, halo, lumiere, placer, rond } from '../film/dessin.js';
 import { voilier } from '../film/phare.js';
 import { AXE, EPAVE, K, PLAN, X0 as MILIEU, Y0, relief } from './plan.js';
+import { deLoin, estLoin, nouvelleImage } from './loin.js';
 import { RANGS, bande } from './sable.js';
 export { sableA } from './sable.js';
 
@@ -19,6 +20,15 @@ export function camera(r) {
     hz = entre(...HORIZON, recul(r)),
     d = FOYER / (K / q); // à quelle distance du plan
   return Oeil({ x: (r.cx + r.vw / 2 - MILIEU) / K + AXE, y: -(r.cy + hz * q - Y0) / K, z: (r.plan ?? PLAN) - d, hz });
+}
+/* tout ce que le lieu peint : là, dans ce cadre, et rien de ce qui en sort */
+export function dansLeCadre(g, r, f) {
+  const avant = T.g;
+  T.g = g;
+  T.vue = [r.cx - 2, r.cy - 2, r.cx + r.vw + 2, r.cy + r.vh + 2, (POINT * r.vh) / 200];
+  f();
+  T.vue = null;
+  T.g = avant;
 }
 /* dessiner dans l'image, 200 de haut, alors que la toile est déjà réglée sur le cadre */
 export function dansLImage(r, f) {
@@ -55,18 +65,27 @@ export const BATEAUX = [
   [104, 236, 1.4, 0.36],
 ];
 /* l'épave, au pied de la montagne, vue de loin : le voilier du film */
-export const epave = oe =>
-  voilier(oe, EPAVE.x, EPAVE.y, EPAVE.z, { h: NUIT, nuit: 0.82, taille: EPAVE.taille, couche: EPAVE.couche, feu: 0.9 });
+export const epave = oe => bateau(EPAVE, oe, EPAVE.x, EPAVE.y, EPAVE.z, EPAVE.taille, EPAVE.couche, 0.9);
+/* un voilier couché, comme dans le film ; de très loin, son image */
+const bateau = (qui, oe, x, y, z, taille, couche, feu) => {
+  const s = oe.S(z),
+    L = 19 * taille,
+    peindre = () => voilier(oe, x, y, z, { h: NUIT, nuit: 0.82, taille, couche, feu });
+  if (estLoin(s * taille) && deLoin(qui, oe.X(x, z), oe.Y(y, z), s, Math.round((z - oe.z) / 60), () => [[-L, -L, L, L], peindre]))
+    return;
+  peindre();
+};
 /* tout ce qui est derrière le plan : le ciel, puis la plaine jusqu'à nous, et ce qui est posé dessus à son rang. depuis : là où une ville la cache, elle s'arrête à cette distance ; sol : ce que le sable doit savoir (monde/sable.js) */
 export function horizon(r, t, choses = [], depuis = 0, sol) {
+  nouvelleImage();
   dansLImage(r, () => {
     const oe = camera(r),
       L = [
         ...choses,
-        ...BATEAUX.map(([x, z, q, couche]) => ({
-          z,
-          dessin: () => voilier(oe, x, relief(x, z) + 2.4 * q, z, { h: NUIT, nuit: 0.82, taille: q, couche, feu: 0.6 }),
-        })),
+        ...BATEAUX.map(b => {
+          const [x, z, q, couche] = b;
+          return { z, dessin: () => bateau(b, oe, x, relief(x, z) + 2.4 * q, z, q, couche, 0.6) };
+        }),
       ].sort((a, b) => b.z - a.z);
     let i = 0;
     voute(oe, t);

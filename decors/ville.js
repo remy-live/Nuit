@@ -35,23 +35,23 @@ export const mur = (v, x0, x1, y0, y1, z, o = {}) => {
 };
 /* des algues qui pendent d'un rebord : de fines lanières, par touffes */
 export const pendre = (v, x0, x1, y, z, n, l = 0.6, cle = 1) => {
+  const L = new Map(); // par paquets de quelques mètres, couleur par couleur
   for (let i = 0; i < n * 3; i++) {
     const x = entre(x0, x1, (Math.floor(i / 3) + 0.5 + (hasard(i, cle) - 0.5) * 0.7) / n),
       h = l * (0.25 + 1.1 * hasard(i, cle + 1) ** 1.5),
       w = 0.022 + 0.02 * hasard(i, cle + 2),
       p = 0.05 * (hasard(i, cle + 3) - 0.5);
-    v.face(
-      ALGUES[i % ALGUES.length],
-      [
-        [x - w, y, z],
-        [x + w, y, z],
-        [x + w * 1.2 + p, y - h * 0.6, z],
-        [x + p * 2, y - h, z],
-        [x - w * 0.8 + p, y - h * 0.55, z],
-      ],
-      { avant: 0.12 },
-    );
+    const q = Math.floor((x - x0) / 4) * ALGUES.length + (i % ALGUES.length);
+    if (!L.has(q)) L.set(q, []);
+    L.get(q).push([
+      [x - w, y, z],
+      [x + w, y, z],
+      [x + w * 1.2 + p, y - h * 0.6, z],
+      [x + p * 2, y - h, z],
+      [x - w * 0.8 + p, y - h * 0.55, z],
+    ]);
   }
+  for (const [q, P] of L) v.faces(ALGUES[q % ALGUES.length], P, { avant: 0.12 });
 };
 /* un tonneau, une caisse, un casier à homards */
 export const tonneau = (x, y, z, r = 0.34, c = '#8a5f4c') =>

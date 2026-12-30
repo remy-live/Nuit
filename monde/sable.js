@@ -67,7 +67,9 @@ export function lame(q, oe, lampe, t, { h = NUIT, vue = 1 } = {}) {
   const { x, z, L, l, cle } = q;
   const s = oe.S(z),
     d = z - oe.z;
-  if (d < 1.6 || oe.X(x + L, z) < -10 || oe.X(x - L, z) > T.W + 10) return;
+  /* l'eau est à plat : d'en dessous, on ne la voit pas */
+  vue *= borne(oe.y - relief(x, z), 0, 1);
+  if (!vue || d < 1.6 || oe.X(x + L, z) < -10 || oe.X(x - L, z) > T.W + 10) return;
   const y = (u, q) => oe.Y(relief(u, q) + 0.02, Math.max(q, oe.z + 1.3)),
     [autour, eau, coeur] = rivages(q).map(P =>
       P.flatMap(([u, v, w]) => [oe.X(u, Math.max(w, oe.z + 1.3)), oe.Y(v, Math.max(w, oe.z + 1.3))]),
@@ -206,7 +208,7 @@ function rive(A, B, niveau, { X, Y, g, eau }) {
     });
     if (M.length < 3) return;
     const p = M.flatMap(q => [X(q), Y(q)]);
-    if (horsDeVue(p)) return;
+    if (horsDeVue(p, 1, false)) return;
     tracer(p);
   };
   let i = 0,

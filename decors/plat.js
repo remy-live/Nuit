@@ -5,18 +5,26 @@ import { T, TAU, borne, doux, entre, halo, hasard, lumiere, melange, placer, pol
 import { lueur } from '../monde/clarte.js';
 import { NUIT, sableA } from '../monde/paysage.js';
 import { AXE, K, PLAN, X0, Y0, relief } from '../monde/plan.js';
+import { cadreDe, deLoin, estLoin } from '../monde/loin.js';
 import { BRUME } from './volume.js';
 
 export const chemin = (n, f) => Array.from({ length: n + 1 }, (_, i) => f(i / n));
 /* faire(d, t) dessine en mètres, le pied en (0, 0), y vers le haut. d.p(couleur, points, alpha) ; d.nu(…) la même, sans que la nuit touche à la couleur ; d.k : ce qu'elle reçoit de la lanterne ; d.dist : sa distance ; pied : la largeur du sable qui la recouvre */
-export const plat = (x, z, haut, faire, { y = relief(x, z), pied = 0 } = {}) => ({
-  x,
-  z,
-  dessin(oe, l, t) {
-    const s = oe.S(z),
-      X = oe.X(x, z),
-      dist = z - oe.z;
-    if (dist < 1 || X < -haut * s - 40 || X > T.W + haut * s + 40) return;
+export const plat = (x, z, haut, faire, { y = relief(x, z), pied = 0 } = {}) => {
+  let large = haut; // de combien elle s'étend, à gauche ou à droite
+  const moi = {
+    x,
+    z,
+    dessin(oe, l, t) {
+      const s = oe.S(z),
+        X = oe.X(x, z),
+        Y = oe.Y(y, z),
+        dist = z - oe.z;
+      if (dist < 1 || X < -large * s - 40 || X > T.W + large * s + 40) return;
+      peindre(oe, l, t, s, X, Y, dist);
+    },
+  };
+  function peindre(oe, l, t, s, X, Y, dist) {
     const brume = 1 - Math.exp(-Math.max(0, dist - 9) / 60),
       /* l.partout : une lumière qui vient de lui-même, et l'éclaire tout entier */
       k = Math.min(
@@ -28,37 +36,54 @@ export const plat = (x, z, haut, faire, { y = relief(x, z), pied = 0 } = {}) => 
         return k > 0.01 ? melange(nuit, melange(c, '#ffd894', 0.16), k) : nuit;
       },
       retourne = P => P.map((v, i) => (i % 2 ? -v : v));
-    placer(X, oe.Y(y, z), s, 0, () => {
-      faire({ p: (c, P, a) => poly(ton(c), retourne(P), a), nu: (c, P, a) => poly(c, retourne(P), a), dist, k, l, oe, ton }, t);
-      if (!pied) return;
-      /* le sable, ramené contre son pied */
-      const c = melange(sableA(dist), NUIT.relief, 0.3);
-      poly(c, [
-        -pied,
-        0.03,
-        -pied * 0.62,
-        -0.05,
-        -pied * 0.2,
-        -0.1,
-        pied * 0.3,
-        -0.085,
-        pied * 0.7,
-        -0.035,
-        pied,
-        0.03,
-        pied * 0.5,
-        0.09,
-        -pied * 0.5,
-        0.09,
-      ]);
-      poly(
-        NUIT.rive,
-        [-pied * 0.7, -0.04, -pied * 0.2, -0.1, pied * 0.3, -0.085, pied * 0.66, -0.04, pied * 0.2, -0.06, -pied * 0.25, -0.07],
-        0.2,
-      );
-    });
-  },
-});
+    /* la place qu'elle prend : on passe partout, sans rien peindre */
+    const mesurer = () => {
+      const C = [-pied, -0.1, pied, 0.1],
+        noter = (c, P) => C.push(...cadreDe(P));
+      faire({ p: noter, nu: noter, dist, k, l, oe, ton }, t);
+      const [g, b, d, h] = cadreDe(C, 0.05);
+      large = Math.max(haut, -g, d);
+      return [g, -h, d, -b];
+    };
+    const dessiner = () =>
+      placer(X, Y, s, 0, () => {
+        faire({ p: (c, P, a) => poly(ton(c), retourne(P), a), nu: (c, P, a) => poly(c, retourne(P), a), dist, k, l, oe, ton }, t);
+        if (!pied) return;
+        /* le sable, ramené contre son pied */
+        const c = melange(sableA(dist), NUIT.relief, 0.3);
+        poly(c, [
+          -pied,
+          0.03,
+          -pied * 0.62,
+          -0.05,
+          -pied * 0.2,
+          -0.1,
+          pied * 0.3,
+          -0.085,
+          pied * 0.7,
+          -0.035,
+          pied,
+          0.03,
+          pied * 0.5,
+          0.09,
+          -pied * 0.5,
+          0.09,
+        ]);
+        poly(
+          NUIT.rive,
+          [-pied * 0.7, -0.04, -pied * 0.2, -0.1, pied * 0.3, -0.085, pied * 0.66, -0.04, pied * 0.2, -0.06, -pied * 0.25, -0.07],
+          0.2,
+        );
+      });
+    /* de loin, son image : elle ne change qu'avec la lumière, la brume et la hauteur d'où on la voit */
+    if (estLoin(s)) {
+      const etat = [k * 12, brume * 20, ((oe.y - y) / dist) * 40].map(Math.round).join();
+      if (deLoin(moi, X, Y, s, etat, () => [mesurer(), dessiner])) return;
+    }
+    dessiner();
+  }
+  return moi;
+};
 export const clair = (c, k = 0.14) => melange(c, '#f0e6d0', k);
 export const sombre = (c, k = 0.2) => melange(c, '#1c1434', k);
 /* un ruban le long d'un chemin : large(u) sa demi-largeur. Rend tout le contour, et la moitié qui prend la lumière */

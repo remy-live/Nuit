@@ -93,14 +93,14 @@ export function lePort(X, de = -40) {
       return [...L, { x0, x1: x0 + l, h, t, c, cle: i * 7 + 41, ...o }];
     }, [])
     .filter(q => q.x0 >= de);
-  const ville = (z, peindre) => toile(STYLES[0], X, HAUT, z, peindre);
+  const ville = (z, peindre) => toile(STYLES[0], X, HAUT, z, peindre, { fixe: 1 });
   const maisons = [
     ville(QUAI + 34, d => {
       toits(d, Math.max(-40, de + 5), 84, u => 1 + 7 * Math.exp(-(((u - 22) / 26) ** 2)), 5, { l: 6, h: 5 });
       clocher(d, 29, 8, 10);
     }),
     ville(QUAI + 18, d => toits(d, Math.max(-26, de + 3), 66, u => 1 + 3 * Math.exp(-(((u - 20) / 22) ** 2)), 23, { h: 5.2 })),
-    ville(QUAI + 6, (d, t) => MAISONS.forEach(q => maison(d, q, t))),
+    ...MAISONS.map(q => ville(QUAI + 6, (d, t) => maison(d, q, t))),
   ];
   /* le quai : un mur de grosses pierres, sa margelle, ses anneaux, et une échelle qui s'arrête à mi-hauteur */
   const quai = objet(QUAI + 0.2, v => {

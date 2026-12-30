@@ -3,7 +3,7 @@ import { TAU, borne, entre, halo, hasard, lumiere, melange } from '../film/dessi
 import { AXE, K, PLAN, X0, Y0, relief } from '../monde/plan.js';
 import { aPlat, lame } from '../monde/sable.js';
 import { ALGUES, chemin } from './plat.js';
-import { objet } from './volume.js';
+import { leFil, objet } from './volume.js';
 
 export const BOIS = '#8a5f4c';
 /* où est la lanterne, en mètres */
@@ -170,14 +170,19 @@ export const coque = (
               ],
               o,
             );
-            /* le jour entre deux planches */
-            if (j)
-              v.face(
-                '#1a1026',
-                [P(U(i), a - 0.008, s), P(U(i + 1), a - 0.008, s), P(U(i + 1), a + 0.008, s), P(U(i), a + 0.008, s)],
-                { avant: 0.06, a: 0.5, ...o },
-              );
           }
+          /* le jour entre deux planches, d'un bout à l'autre */
+          if (j)
+            v.faces(
+              '#1a1026',
+              Array.from({ length: N }, (_, i) => [
+                P(U(i), a - 0.008, s),
+                P(U(i + 1), a - 0.008, s),
+                P(U(i + 1), a + 0.008, s),
+                P(U(i), a + 0.008, s),
+              ]),
+              { avant: 0.06, a: 0.5, ...o },
+            );
         }
       }
   /* le tableau arrière */
@@ -248,11 +253,10 @@ export const filet = (v, A, B, C, D, n, m, c = '#8fa08a', w = 0.014) => {
     p[1] -= Math.sin(u * Math.PI) * 0.35;
     return p;
   };
+  const mailles = [];
   for (let j = 0; j < m; j++)
-    for (let i = 0; i < n; i++) {
-      v.fil(c, P(i, j), P(i + 1, j + 1), w);
-      v.fil(c, P(i + 1, j), P(i, j + 1), w);
-    }
+    for (let i = 0; i < n; i++) mailles.push(leFil(P(i, j), P(i + 1, j + 1), w), leFil(P(i + 1, j), P(i, j + 1), w));
+  v.faces(c, mailles);
   for (let i = 0; i <= n; i += 2)
     v.pierre(i % 4 ? '#d9683f' : '#e0b05a', ...P(i, 0), 0.09, 0.09, 0.09, { cotes: 5, etages: 2, bosse: 0 });
 };
