@@ -1,18 +1,22 @@
 /* ═════════════ NIVEAU 2 · LA DESCENTE ═════════════
-   De la porte du phare au fond de la mer, sans une coupure : l'escalier, l'échelle d'amarrage et le canot pendu, la grotte, le toboggan, le mât en travers, les gradins, la voile de l'épave, le sable.
-     l'eau éteint la lanterne : le radeau passe la grotte à pied sec ; sinon, le fanal du bord la rallume · le contrepoids la descend · la voile est une glissade · au bout, la première vague */
+   De la porte du phare au fond de la mer, sans une coupure : l'escalier, l'échelle d'amarrage et le canot pendu, la grotte, le toboggan, le mât en travers, l'épaule, la voile de l'épave ; puis la lagune, le sable, les algues, le chenal.
+   L'eau éteint, le feu rallume : tout le reste en découle.
+     le radeau passe la grotte à pied sec ; sinon, le fanal du bord la rallume · le contrepoids la descend · la voile est une glissade
+     la lagune éteint, le fanal du premier rocher rallume · les vagues viennent à la lumière ; dans la mare, elles redeviennent de l'eau
+     le chenal est trop bas pour qu'on en sorte en face. Là-bas, quatre vagues tournent sous un fanal qu'elles n'atteignent pas : la corde dénouée, il descend, elles l'éteignent ; il ne reste que sa lanterne, elles y vont, tombent dans le chenal, et il monte. */
 import { lieu } from '../monde/niveau.js';
-import { T, doux, entre } from '../film/dessin.js';
-import { cadrer, canot as peindreCanot, derriere, devant, fanal, roches, teinte } from './decor.js';
-import { BAS, ECUEIL, HAUT, LAGUNE, LARGEUR, MASSIF, PARVIS, PORTE, surLEpave } from '../monde/plan.js';
-import { COQUE, EAU, ECHELLES, FANAUX, MAT, RIVAGE, ROUF, VOILE } from './choses.js';
+import { T } from '../film/dessin.js';
+import { cadrer, canot as peindreCanot, derriere, devant, fanal, fanalPendu, roches, teinte } from './decor.js';
+import { BAS, ECUEIL, HAUT, LARGEUR, MASSIF, PARVIS, PORTE, surLEpave } from '../monde/plan.js';
+import { BOUT, COQUE, DRISSE, EAU, ECHELLES, FANAUX, MAT, ROUF, VAGUES, VOILE } from './choses.js';
 
 /* phare : le lieu d'où elle vient, où elle peut rentrer ; ici : où elle est, quand on commence plus bas */
 export function Descente({ phare = null, feu = 1, ici: depart = null } = {}) {
   const canot = { k: 'canot', x: 644, y: 546, w: 22, h: 60, d: 0.5, mat: 'bois', anneaux: [[0, -30]] },
     radeau = { k: 'caisse', x: 480, y: 656, w: 56, h: 13, d: 0.26 },
     poids = { k: 'caisse', x: MAT.b, y: 1515, w: 20, h: 20, d: 0.42, mat: 'bois' },
-    crochet = { k: 'crochet', x: MAT.a, y: 1513, w: 5, h: 6, d: 1.8, mat: 'fer', anneaux: [[0, -3]] };
+    crochet = { k: 'crochet', x: MAT.a, y: 1513, w: 5, h: 6, d: 1.8, mat: 'fer', anneaux: [[0, -3]] },
+    hisse = { k: 'crochet', x: DRISSE.x + DRISSE.r, y: DRISSE.fanal, w: 7, h: 13, d: 1.8, mat: 'fer', anneaux: [[0, -7]] };
   const sc = {
     nom: 'La descente',
     L: LARGEUR,
@@ -30,10 +34,11 @@ export function Descente({ phare = null, feu = 1, ici: depart = null } = {}) {
     echelles: ECHELLES,
     torches: FANAUX,
     gardeLampe: 1, // sans elle, il n'y a pas de jeu : elle ne la pose pas
-    objets: [canot, poids, radeau, crochet],
+    objets: [canot, poids, radeau, crochet, hisse],
     poulies: [
       [MAT.a + 7, MAT.y, 7],
       [MAT.b - 7, MAT.y, 7],
+      [DRISSE.x, DRISSE.haut, DRISSE.r],
     ],
     cordes: [
       {
@@ -65,17 +70,28 @@ export function Descente({ phare = null, feu = 1, ici: depart = null } = {}) {
         de: { o: 3, u: 0, v: -3 },
         a: { o: 1 },
       },
+      {
+        pts: [
+          [DRISSE.pieu, DRISSE.noeud],
+          [DRISSE.x - 2, DRISSE.haut - DRISSE.r],
+          [DRISSE.x + DRISSE.r, DRISSE.haut],
+          [DRISSE.x + DRISSE.r, DRISSE.fanal - 7],
+        ],
+        de: [DRISSE.pieu, DRISSE.noeud],
+        fil: 1,
+        a: { o: 4, u: 0, v: -7 },
+      },
     ],
   };
   /* ce que le niveau retient */
-  const e = { porte: 0, large: 0, vague: 0, carte: 0 };
+  const e = { porte: 0, carte: 0, bout: 0 };
   const ici = f => (g, r, m, P) => {
     const avant = T.g;
     T.g = g;
     f(e, r, m, P);
     T.g = avant;
   };
-  sc.decor = { derriere: ici(derriere), roches: ici(roches), devant: ici(devant), cadrer: cadrer(e) };
+  sc.decor = { derriere: ici(derriere), roches: ici(roches), devant: ici(devant), cadrer: cadrer() };
   const N = lieu(sc, ...(depart || [PORTE.x, PARVIS.y])),
     { m, P } = N;
   N.e = e;
@@ -85,14 +101,32 @@ export function Descente({ phare = null, feu = 1, ici: depart = null } = {}) {
   N.lanterne(feu);
   P.prendreLampe();
   m.torches.forEach(t => (t.dessin = fanal(t)));
+  /* ── le fanal hissé ── il va où va son corps ; larguée, la drisse file et il descend */
+  const drisse = m.cordes.at(-1),
+    pendu = m.corps.find(b => b === drisse.att.at(-1).b),
+    feuDuMat = { x: pendu.x, y: pendu.y, feu: 1, b: pendu, u: 0, v: 0 };
+  feuDuMat.dessin = fanalPendu(feuDuMat);
+  pendu.dessin = () => {};
+  m.torches.push(feuDuMat);
+  m.usages.push({
+    nom: 'larguer la drisse',
+    x: DRISSE.pieu,
+    y: DRISSE.noeud,
+    r: 15,
+    duree: 0.7,
+    geste: 'noue',
+    quand: () => !!drisse.att[0],
+    fais() {
+      drisse.att[0] = null;
+      drisse.dort = 0;
+      pendu.B.setAwake(true);
+      m.sons.push('noue');
+    },
+  });
+  m.ennemis = VAGUES.map(o => Ondee(m, P, o));
   /* ── ce qui se passe tout seul ── */
-  const l = m.lampe,
-    /* la clarté que la vague prend à la lanterne ; et ce que la mer en soulève, tout autour : [x, y, force] */
-    clarte = { x: 0, y: 0, R: 1, F: 0, r0: 0, lampe: 1, feu: 1, lum: 0 },
-    appel = [0, 0, 0],
-    grande = { x: 0, y: 0, l: 96, H: 88, sens: -1, k: 0, t: 0, mince: 1.6, corps: '#10485f' };
-  m.ennemis = [{ dessine: () => grande.k > 0.01 && dresserVague(grande) }];
-  N.occupe = () => e.vague > 0 || rentre > 0;
+  const l = m.lampe;
+  N.occupe = () => e.bout > 0 || rentre > 0;
   /* la porte du phare : elle peut toujours rentrer */
   let rentre = 0;
   m.usages.push({
@@ -125,26 +159,14 @@ export function Descente({ phare = null, feu = 1, ici: depart = null } = {}) {
     }
     /* sonnée, elle l'avait lâchée : elle se relève avec */
     if (!P.lampe && P.mode === 'releve') P.prendreLampe();
-    if (e.vague) return vague((e.vague += dt));
-    if (P.x > RIVAGE && P.lampe && l.feu && P.sol && P.mode === 'libre' && Math.abs(P.vx) < 20) {
-      e.vague = dt;
-      m.appels.push(appel);
-      m.fanaux.push(clarte);
-      m.sons.push('vague');
-    }
+    for (const q of m.ennemis) q.pas();
+    /* au bout du chemin, le feu repris au dernier fanal : on recule, et on voit d'où elle vient */
+    if (e.bout) {
+      e.bout += dt;
+      e.carte = e.bout > 1.2 ? 1 : 0;
+      if (e.bout > 14) N.fini = 1;
+    } else if (P.x > BOUT - 30 && P.lampe && l.feu && P.sol && P.mode === 'libre' && !P.geste) e.bout = dt;
   };
-  /* la mer se gonfle au large, une vague s'y dresse, vient vers elle, plus haute qu'elle, et se penche sur la flamme. Elle ne tombe pas. Puis on recule, et on voit d'où elle vient. */
-  function vague(t) {
-    const monte = doux(t, 1.6, 8),
-      vient = doux(t, 0.8, 9.5);
-    Object.assign(grande, { x: P.x + entre(210, 104, vient) + Math.sin(t * 0.7) * 4, y: LAGUNE + 13, k: monte, t });
-    Object.assign(appel, [grande.x + 50, LAGUNE + 20, 0.22 * doux(t, 0.3, 5)]);
-    clarte.x = grande.x - 40 * monte;
-    clarte.y = LAGUNE - 60 * monte;
-    e.large = 215;
-    if (t > 13) e.carte = 1;
-    if (t > 20) N.fini = 1;
-  }
   N.poser();
   return N;
 }

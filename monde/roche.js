@@ -6,7 +6,7 @@ import { rocheDuPhare } from '../film/phare.js';
 import { LUNE_HAUTE, blanchir, eclaire, facetteEclairee, lueur } from './clarte.js';
 import { falaise } from './falaise.js';
 import { NUIT } from './paysage.js';
-import { BAS, ECUEIL, K, LARGEUR, MASSIF, MER, X0, Y0, duPhare, enY, sable } from './plan.js';
+import { BAS, CHEMIN, ECUEIL, K, LARGEUR, MASSIF, MER, X0, Y0, duPhare, enY, sable } from './plan.js';
 
 const C = 34, // la taille d'une maille
   ton = tonDeLaRoche(NUIT, 1);
@@ -24,9 +24,7 @@ const SOMMET = duPhare(TOUS[PANS.length][1]),
 /* au pied de la montagne commence le sable */
 const PIED = 1023,
   SABLE = melange(NUIT.relief, NUIT.rive, 0.12),
-  PLAGE = [PIED, BAS + 30, PIED, sable(PIED) - 4];
-for (let x = PIED + 17; x < LARGEUR + 700; x += 20) PLAGE.push(x, sable(x));
-PLAGE.push(LARGEUR + 700, BAS + 30);
+  PLAGE = [PIED, BAS + 30, PIED, sable(PIED) - 4, ...CHEMIN, CHEMIN.at(-2), BAS + 30];
 /* la couleur du pan où tombe ce point */
 const couleurs = new Map();
 function pan(i, j, x, y) {

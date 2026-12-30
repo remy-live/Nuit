@@ -14,6 +14,7 @@ MOUVEMENTS.corde = D => {
       16,
       (c, k) =>
         k > 0 &&
+        !c.fil &&
         !(P.bout && P.bout.c === c) &&
         !(auPassage ? c === P.lc : D.vientDeLacher(c)) &&
         m.dist(c.x[k] - P.f * 2, c.y[k] + 19) > 3,

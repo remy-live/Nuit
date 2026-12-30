@@ -178,25 +178,33 @@ function Actions(D) {
   };
 
   /* ── la lanterne ── */
-  const rallumer = () => {
-    if (!P.lampe || lampe.feu) return;
-    for (const t of m.torches)
-      if (t.feu && devantElle(t.x) && Math.abs(t.x - P.x) < 24 && Math.abs(t.y - P.y) < 52)
-        return {
-          nom: 'lever la lanterne jusqu’à la flamme',
-          x: t.x,
-          y: t.y,
-          fais() {
-            geste('leve', 1, 0.6, [t.x, t.y - 2], () => {
-              lampe.feu = 1;
-              lampe.air = 1;
-              m.sons.push('feu');
-            });
-          },
-        };
-  };
-  const accrocher = c => {
+  /* le feu passe de l'un à l'autre : d'un fanal à la lanterne, ou de la lanterne à un fanal éteint */
+  const aPortee = t => devantElle(t.x) && Math.abs(t.x - P.x) < 28 && Math.abs(t.y - P.y) < 52;
+  const donnerLeFeu = () => {
     if (!P.lampe) return;
+    const prend = !lampe.feu;
+    const t = m.torches.find(q => aPortee(q) && !q.volet && !!q.feu === prend && !m.dedans(q.x, q.y));
+    return (
+      t && {
+        nom: prend ? 'lever la lanterne jusqu’à la flamme' : 'allumer le fanal',
+        x: t.x,
+        y: t.y,
+        fais() {
+          geste('leve', 1, 0.6, [t.x, t.y - 2], () => {
+            /* le temps du geste, l'une des deux a pu s'éteindre */
+            if (!(prend ? t.feu : lampe.feu)) return;
+            if (prend) Object.assign(lampe, { feu: 1, air: 1 });
+            else t.feu = 1;
+            m.sons.push('feu');
+          });
+        },
+      }
+    );
+  };
+  /* s'en séparer : l'accrocher, la nouer à une corde, la poser. Là où tout dépend d'elle, elle la garde. */
+  const peutLaLaisser = () => P.lampe && !m.sc.gardeLampe;
+  const accrocher = c => {
+    if (!peutLaLaisser()) return;
     for (const [x, y] of m.crocs)
       if (Math.abs(x - c.mx) < 13 && P.y - y > 10 && P.y - y < 54)
         return {
@@ -249,7 +257,7 @@ function Actions(D) {
     };
   };
   const accrocherCorde = c => {
-    if (!P.lampe) return;
+    if (!peutLaLaisser()) return;
     const h = m.pres(c.mx, P.y - 22, 11, (q, k) => !q.att[k] && k > 0 && k < q.x.length - 1);
     if (!h) return;
     const { c: corde, k } = h;
@@ -265,11 +273,9 @@ function Actions(D) {
       },
     };
   };
-  /* là où tout dépend de la lanterne, elle ne la pose pas */
   const poserLampe = () =>
-    P.lampe &&
-    P.sol &&
-    !m.sc.gardeLampe && {
+    peutLaLaisser() &&
+    P.sol && {
       nom: 'poser la lanterne',
       x: P.x + P.f * 10,
       y: P.y - 4,
@@ -288,7 +294,7 @@ function Actions(D) {
     for (const corde of m.cordes)
       for (const fin of [0, 1]) {
         const i = fin ? corde.x.length - 1 : 0;
-        if (corde.att[i]) continue;
+        if (corde.att[i] || corde.fil) continue;
         const X = P.x + P.f * 5 - corde.x[i];
         const d = Math.min(Math.hypot(X, corde.y[i] - (P.y - 4)), Math.hypot(X, corde.y[i] - (P.y - 18)));
         if (d < q) {
@@ -414,7 +420,7 @@ function Actions(D) {
     cordeASesPieds,
     crabe,
     manivelle,
-    rallumer,
+    donnerLeFeu,
     accrocher,
     allumer,
     prendreCorde,

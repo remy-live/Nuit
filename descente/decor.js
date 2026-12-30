@@ -1,15 +1,16 @@
 /* ═════════════ LA DESCENTE, CE QU'ON VOIT ═════════════
    Le paysage, la montagne et le phare viennent de la carte (monde/). Ici, ce que les hommes ont laissé sur la roche : l'échelle d'amarrage, le canot, le filet, le mât, l'épave ; et la lumière de la lanterne sur tout ça. */
 import { T, TAU, borne, dans, entre, halo, hasard, lumiere, melange, placer, poly, rect, rond, trait } from '../film/dessin.js';
-import { camera, carteDeLaLanterne, dansLImage, devantElle, epave, horizon } from '../monde/paysage.js';
-import { BORD, GLISSIERE, K, PARVIS, X0, Y0, demiPhare, duPhare, surLEpave } from '../monde/plan.js';
+import { LOIN, camera, carteDeLaLanterne, dansLImage, devantElle, epave, horizon } from '../monde/paysage.js';
+import { BORD, CHENAL, GLISSIERE, K, PARVIS, PLAN, X0, Y0, demiPhare, duPhare, surLEpave } from '../monde/plan.js';
 import { dehors } from '../phare/decor.js';
 import { eclaire, lueur, rayonner } from '../monde/clarte.js';
 import { creux, montagneDePres } from '../monde/roche.js';
 import { viser } from '../monde/vue.js';
-import { ECHELLES, MAT, VOILE } from './choses.js';
+import { algues, chenal, foret } from '../decors/semis.js';
+import { DRISSE, ECHELLES, MAT, VOILE } from './choses.js';
 
-/* ── LE CADRE ── où l'on est décide de quelle distance on regarde : [x0, y0, x1, y1, hauteur du cadre] */
+/* ── LE CADRE ── où l'on est décide de quelle distance on regarde : [x0, y0, x1, y1, hauteur du cadre, de combien on regarde plus loin vers la droite] */
 const CADRES = [
   [62, 60, 470, 250, 210], // devant le phare
   [470, 200, 640, 310, 240], // au bord du vide
@@ -22,20 +23,26 @@ const CADRES = [
   [1130, 1560, 1520, 1900, 330], // la voile
   [1480, 1840, 1660, 2260, 340], // la poupe, et la lagune dessous
   [1640, 2150, 2140, 2400, 230],
+  [2140, 1980, 2930, 2300, 240], // le banc de sable
+  [2930, 1980, 3520, 2300, 250], // les algues
+  [3520, 1980, 3900, 2400, 300, 110], // le chenal, et le mât d'en face
+  [3900, 1980, 4800, 2400, 240],
 ];
-export function cadrer(e) {
+export function cadrer() {
   return (r, P, m, k) => {
-    let vh = 200;
-    for (const [x0, y0, x1, y1, h] of CADRES) if (P.x >= x0 && P.x <= x1 && P.y >= y0 && P.y <= y1) vh = h;
+    let [vh, devant] = [200, 0];
+    for (const [x0, y0, x1, y1, h, d = 0] of CADRES) if (P.x >= x0 && P.x <= x1 && P.y >= y0 && P.y <= y1) [vh, devant] = [h, d];
     const vite = borne((Math.hypot(P.vx, P.vy) - 120) / 220, 0, 1);
-    vh = Math.max(vh * (1 + 0.35 * vite), e.large || 0);
+    vh *= 1 + 0.35 * vite;
     const w = (vh * r.vw0) / r.vh0,
       tombe = borne(P.vy / 300, 0, 1);
     viser(r, k, {
-      x: P.x + P.f * w * 0.07 + P.vx * 0.12 + (e.vague ? 34 : 0),
-      y: P.y - vh * entre(e.vague ? 0.2 : 0.12, -0.02, tombe) - 14 + (P.mode === 'echelle' || P.mode === 'corde' ? vh * 0.12 : 0),
+      x: P.x + P.f * w * 0.07 + P.vx * 0.12 + devant,
+      y: P.y - vh * entre(0.12, -0.02, tombe) - 14 + (P.mode === 'echelle' || P.mode === 'corde' ? vh * 0.12 : 0),
       vh,
       vif: entre(0.05, 0.12, vite),
+      /* en reculant, on voit toujours le phare et elle : la carte glisse avec elle vers le large */
+      tout: { x: entre(700, 2300, borne((P.x - 1600) / 2700, 0, 1)), y: LOIN / 2 - 720, vh: LOIN },
     });
   };
 }
@@ -77,23 +84,36 @@ function filet(q, l, t) {
     rond(c(i % 2 ? '#d9683f' : '#e0b05a', l, x, y), x, y - 1, 1.8, 1.8, 1, 8);
   }
 }
-/* un fanal de bateau, sur sa potence : du laiton, une flamme à l'abri du verre */
+/* un fanal de bateau : du laiton, une flamme à l'abri du verre. Autour de (x, y). */
+function verre(x, y, feu) {
+  trait('#7d5a2c', x, y - 11, 0.4, x, y - 7, 0.4);
+  poly('#c9954a', [x - 2.4, y - 5, x, y - 7.6, x + 2.4, y - 5]);
+  rect(feu ? '#ffb454' : '#22344c', x - 2.2, y - 5, 4.4, 7);
+  if (feu) {
+    const w = Math.sin(x + performance.now() * 0.012) * 0.3;
+    poly('#fff0b8', [x - 1.1, y + 1.6, x - 0.9 + w, y - 1.4, x + w, y - 3.6, x + 0.9 + w, y - 1.2, x + 1.1, y + 1.6]);
+  }
+  for (const u of [-2.4, 0, 2.4]) trait('#7d5a2c', x + u, y - 5, 0.25, x + u, y + 2, 0.25);
+  rect('#c9954a', x - 2.8, y + 1.8, 5.6, 1.5);
+}
+const eclat = t => t.feu && lumiere(() => halo('#ffb454', t.x, t.y - 1, 26, 0.5, 5));
+/* sur sa potence */
 export const fanal = t => g => {
   const avant = T.g,
     { x, y } = t;
   T.g = g;
   trait('#54303a', x - 9, y + 30, 0.9, x - 8, y - 11, 0.8);
   trait('#54303a', x - 8.4, y - 10.6, 0.7, x + 0.4, y - 11, 0.6);
-  trait('#7d5a2c', x, y - 11, 0.4, x, y - 7, 0.4);
-  poly('#c9954a', [x - 2.4, y - 5, x, y - 7.6, x + 2.4, y - 5]);
-  rect(t.feu ? '#ffb454' : '#22344c', x - 2.2, y - 5, 4.4, 7);
-  if (t.feu) {
-    const w = Math.sin(x + performance.now() * 0.012) * 0.3;
-    poly('#fff0b8', [x - 1.1, y + 1.6, x - 0.9 + w, y - 1.4, x + w, y - 3.6, x + 0.9 + w, y - 1.2, x + 1.1, y + 1.6]);
-    lumiere(() => halo('#ffb454', x, y - 1, 26, 0.5, 5));
-  }
-  for (const u of [-2.4, 0, 2.4]) trait('#7d5a2c', x + u, y - 5, 0.25, x + u, y + 2, 0.25);
-  rect('#c9954a', x - 2.8, y + 1.8, 5.6, 1.5);
+  verre(x, y, t.feu);
+  eclat(t);
+  T.g = avant;
+};
+/* hissé au bout d'une corde : il est un peu plus gros, et il se balance avec elle */
+export const fanalPendu = t => g => {
+  const avant = T.g;
+  T.g = g;
+  placer(t.b.x, t.b.y, 1.5, t.b.a, () => verre(0, 1.4, t.feu));
+  eclat(t);
   T.g = avant;
 };
 /* le canot, pendu par le nez : une vraie barque de pêche, qui nous montre son dedans et un flanc. u : en travers ; v : le long, de l'étrave (0) au tableau arrière (1). */
@@ -190,6 +210,47 @@ function mat(l) {
   for (const u of [a + 7, b - 7, x1 + 8])
     for (const s of [-1, 1]) trait(c('#a8834c', l, u, v), u + s * 1.6, v - 6, 0.7, u + s * 1.6, v + 2, 0.7);
 }
+/* le mât d'en face : ce qui reste d'un autre bateau, planté tout droit ; une vergue courte porte la poulie */
+function matDuFanal(l) {
+  const { x, r, haut } = DRISSE,
+    y0 = CHENAL.rive + 6,
+    y1 = haut - 34,
+    m = x - r - 6;
+  for (let y = y0; y > y1; y -= 12) {
+    const w = k => 3.6 - (1.5 * (y0 - k)) / (y0 - y1);
+    trait(c('#4a3040', l, m, y), m, y, w(y), m, y - 12.4, w(y - 12));
+    trait(c('#7a5648', l, m, y), m - 1, y, w(y) * 0.45, m - 1, y - 12.4, w(y - 12) * 0.45);
+  }
+  trait(c('#5e3c48', l, x, haut), m - 22, haut - 15, 1.1, x + 14, haut - 11, 1);
+  for (const y of [haut - 2, y0 - 46]) trait(c('#a8834c', l, m, y), m - 3, y - 14, 0.8, m + 3, y - 12, 0.8);
+  trait(c('#a8834c', l, x, haut), x, haut - 11, 0.6, x, haut - 5, 0.6);
+  rond(c('#c9954a', l, x, haut), x, haut, r - 1, r - 1, 1, 12);
+  rond(c('#7d5a2c', l, x, haut), x, haut, 1.6, 1.6, 1, 8);
+}
+/* le pieu de notre rive, où la drisse est amarrée : du bois rond, cerclé, usé par les cordes */
+function pieuDeLaRive(l) {
+  const { pieu: x, noeud: y } = DRISSE,
+    y1 = CHENAL.rive + 5,
+    n = 5,
+    R = 6.4;
+  for (let i = 0; i < n; i++) {
+    const a = x + R * entre(-1, 1, i / n),
+      b = x + R * entre(-1, 1, (i + 1) / n);
+    poly(c(['#9a6c54', '#8a5f4c', '#744e44', '#5e403e', '#4a3038'][i], l, (a + b) / 2, y), [
+      a,
+      y - 12,
+      b + 0.3,
+      y - 12,
+      b + 0.3,
+      y1,
+      a,
+      y1,
+    ]);
+  }
+  poly(c('#c49a76', l, x, y), [x - R - 0.5, y - 10.6, x - R + 1.6, y - 13, x + R - 1.6, y - 13, x + R + 0.5, y - 10.6]);
+  for (const v of [-2.2, 0, 2.2]) trait(c('#c8a468', l, x, y), x - R - 0.6, y + v, 0.9, x + R + 0.6, y + v + 0.7, 0.9);
+}
+
 /* L'épave, de près : un vieux cotre couché. Sa coque est bordée de virures qui se rejoignent aux deux bouts, sa voile est encore gonflée de sa dernière brise. Tout se dit dans ses mesures à lui, avant qu'on le couche. */
 const QUILLE = [
   -9, -2.6, -8.5, -0.7, -7.6, 0.8, -6.4, 1.8, -5, 2.6, -2, 2.6, 1, 2.6, 4, 2.6, 5.6, 1.9, 7, 1.2, 8.2, -0.9, 9.4, -3.4,
@@ -397,15 +458,24 @@ const FACADE = [
   180,
 ];
 const enVue = (r, x0, y0, x1, y1) => x1 > r.cx && x0 < r.cx + r.vw && y1 > r.cy && y0 < r.cy + r.vh;
+/* ce que la mer a laissé, rang par rang jusqu'à l'horizon : la forêt d'algues, puis la file de pieux qui va au clocher. En mètres. */
+const LAISSES = [...foret(119, 32), ...algues(126, 21, 16), ...chenal(150)].filter(q => q.z > PLAN);
 /* ── derrière elle ── */
 export function derriere(e, r, m) {
   const t = m.t,
     l = m.lampe;
   T.nuit = 0;
-  horizon(r, t, [], 0, { lampe: l });
+  horizon(
+    r,
+    t,
+    LAISSES.map(q => ({ z: q.z, dessin: oe => q.dessin(oe, l, t, r) })),
+    0,
+    { lampe: l },
+  );
   creux(r, l);
   /* le mât est coincé dans la montagne : il en sort, donc la roche, le filet et elle passent devant lui */
   if (enVue(r, MAT.x0 - 40, MAT.y - 40, MAT.x1 + 40, MAT.y + 20)) mat(l);
+  if (enVue(r, DRISSE.x - 40, DRISSE.haut - 40, DRISSE.x + 40, CHENAL.rive)) matDuFanal(l);
 }
 /* ── la roche, devant l'eau qu'elle retient, et tout ce qui tient à elle ── */
 export function roches(e, r, m) {
@@ -422,9 +492,11 @@ export function roches(e, r, m) {
   else if (l.x > 1130 && l.y < 2300)
     dans(surLEpave([...VOILE.slice(0, 4), 9.4, -3.4, 7, 1.2, 4, 2.6, -5, 2.6, -7.6, 0.8, -9, -2.6]), () => rayonner(l, t));
   const vu = (...q) => enVue(r, ...q);
-  const [amarrage, peche, poupe] = ECHELLES;
+  const [amarrage, peche, poupe, rive] = ECHELLES;
   if (vu(amarrage.x - 20, amarrage.y0 - 20, amarrage.x + 20, amarrage.y1)) echelleDeFer(amarrage, l, t, 0);
   if (vu(peche.x - 20, peche.y0, peche.x + 20, peche.y1)) filet(peche, l, t);
+  if (vu(rive.x - 20, rive.y0, rive.x + 20, rive.y1)) filet(rive, l, t);
+  if (vu(DRISSE.pieu - 10, DRISSE.noeud - 20, DRISSE.pieu + 10, CHENAL.rive)) pieuDeLaRive(l);
   if (vu(poupe.x - 20, poupe.y0, poupe.x + 20, poupe.y1)) echelleDeFer(poupe, l, t, 1);
   devantElle(r, t, { lampe: m.lampe });
   if (r.vh > 700) carteDeLaLanterne(r, l);

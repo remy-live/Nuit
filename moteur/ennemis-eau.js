@@ -16,8 +16,9 @@ const appelDe = (m, x, y, porte) => {
   }
   return best;
 };
-/* L'ONDÉE : une flaque qui dort. Une lumière passe, elle se lève en vague, et la suit sur le sol. Elle ne grimpe pas, elle tombe dans les trous ; dans un bassin, elle s'enfonce et redevient de l'eau.
-   { k: 'ondee', x, y, w (sa largeur), allure (comment la peindre ; sinon, une vague) } */
+/* L'ONDÉE : une flaque qui dort. Une lumière passe, elle se lève en vague, et la suit sur le sol. Elle ne grimpe pas, elle tombe dans les trous ; dans un bassin, elle s'enfonce et redevient de l'eau : le bassin monte de ce qu'elle était.
+   Une lumière trop haute pour elle, elle tourne dessous. Tout ce qu'elle peut est à sa taille.
+   { k: 'ondee', x, y, w (sa largeur), h (sa hauteur, debout), porte (de si loin elle voit une lumière), allure (comment la peindre ; sinon, une vague) } */
 /* son profil, du dos à la lèvre, tournée vers la lumière : [de long, de haut]. Couchée, ce n'est qu'une flaque. */
 const VAGUE = [
   [-1.15, 0],
@@ -38,6 +39,9 @@ const VAGUE = [
   [0.52, 0.09],
   [0.8, 0],
 ];
+const AIRE =
+  Math.abs(VAGUE.reduce((a, [x, y], i) => a + x * VAGUE[(i + 1) % VAGUE.length][1] - y * VAGUE[(i + 1) % VAGUE.length][0], 0)) /
+  2;
 const CRETE = 8; // jusqu'à ce point-là, le bord prend la lumière
 /* une ligne brisée, passée au plus doux : n points entre deux */
 const arrondie = (L, n) =>
@@ -129,10 +133,17 @@ function Ondee(m, P, o) {
     vers: null,
     pres: 0,
   };
-  const sous = (x, y) => m.sonde(x, y - 12, x, y + 5);
+  /* ce qui l'arrête, ce qui la porte. Autour d'une petite chose, l'eau passe. */
+  const petite = b => !b.fixe && Math.max(b.w || 2 * b.r, b.h || 2 * b.r) < 0.6 * (o.h || 34);
+  const touche = (x0, y0, x1, y1) => m.sonde(x0, y0, x1, y1, petite);
+  const sous = (x, y) => touche(x, y - 12, x, y + 5);
   const dt = 1 / 60;
-  const HAUT = 34;
-  /* rendue à l'eau : elle s'enfonce, et le bassin reçoit ce qu'elle était */
+  const HAUT = o.h || 34,
+    LONG = g.w * 0.68,
+    COEUR = HAUT * 0.53, // à cette hauteur, ce qui en elle va vers la lumière
+    GOUTTES = Math.ceil((AIRE * LONG * HAUT) / 9),
+    pas = (o.x * 0.618) % 6.28; // chacune a son pas
+  /* rendue à l'eau : elle s'enfonce, et le bassin reçoit ce qu'elle était, ni plus ni moins */
   function seFondre() {
     const { eau } = g;
     g.vy += (74 - g.vy) * dt * 6;
@@ -141,29 +152,40 @@ function Ondee(m, P, o) {
     g.vx *= 0.97;
     eau.n = m.niveau(g.x, Math.max(g.y - 2, eau.n + 1), 200) ?? eau.n;
     const k = cl((g.y - eau.n) / Math.max(4, HAUT * g.h), 0, 1);
-    for (; eau.verse < k * 30; eau.verse++) m.verse(g.x + (hz(eau.verse) - 0.5) * g.w * 1.3, eau.n - 1, g.vx, 30, 8);
-    if (k >= 1) g.fini = 1;
+    for (let i = 0; i < 6 && eau.verse < k * GOUTTES; i++, eau.verse++)
+      m.verse(g.x + (hz(eau.verse) - 0.5) * g.w * 1.3, eau.n - 1, g.vx, 30, (AIRE * LONG * HAUT) / GOUTTES);
+    if (k >= 1 && eau.verse >= GOUTTES) g.fini = 1;
   }
   const hz = i => (i * 0.618) % 1;
   g.pas = () => {
     if (g.fini) return;
     if (g.eau) return seFondre();
     g.repos = Math.max(0, g.repos - dt);
-    const l = g.repos ? null : appelDe(m, g.x, g.y - 14, 160),
-      debout = l ? 1 : 0;
+    const l = g.repos ? null : appelDe(m, g.x, g.y - 14, o.porte || 160),
+      debout = l ? 1 : 0,
+      portee = l ? (l.lampe ? 0.5 : 0.7) * HAUT : 0,
+      /* trop haute : elle va et vient dessous */
+      loin = l && g.y - COEUR - l.y > portee ? Math.sin(m.t * 0.9 + pas) * g.w * 1.1 : 0;
     /* où elle regarde, et si elle y touche presque */
     if (l) g.vers = [l.x, l.y];
-    g.pres += ((l ? cl(1.5 - Math.hypot(l.x - g.x, l.y - g.y + 18) / 40, 0, 1) : 0) - g.pres) * dt * 6;
+    g.pres += ((l ? cl(1.5 - Math.hypot(l.x - g.x, l.y - g.y + COEUR) / (1.18 * HAUT), 0, 1) : 0) - g.pres) * dt * 6;
     g.h += (debout - g.h) * dt * (debout ? 1.6 : 2.6);
     /* elle avance quand elle est levée, par poussées, comme la mer sur le sable */
-    const but = l && g.h > 0.55 ? cl((l.x - g.x) * 1.4, -44, 44) * (0.72 + 0.28 * Math.sin(m.t * 3.4)) : 0;
+    const but = l && g.h > 0.55 ? cl((l.x + loin - g.x) * 1.4, -44, 44) * (0.72 + 0.28 * Math.sin(m.t * 3.4)) : 0;
     g.vx += (but - g.vx) * dt * 3;
-    if (l) g.f = Math.sign(l.x - g.x) || g.f;
+    /* deux vagues ne tiennent pas à la même place */
+    for (const q of m.ennemis)
+      if (q !== g && q.k === 'ondee' && !q.fini && !q.eau && Math.abs(q.y - g.y) < HAUT) {
+        const e = g.x - q.x || (pas > 3 ? 1 : -1),
+          place = (g.w + q.w) * 0.62;
+        if (Math.abs(e) < place) g.vx += Math.sign(e) * (1 - Math.abs(e) / place) * 330 * dt;
+      }
+    if (l) g.f = Math.sign(l.x + loin - g.x) || g.f;
     g.sens += (g.f - g.sens) * dt * 5;
     const nx = g.x + g.vx * dt,
-      mur = m.sonde(g.x, g.y - 13, nx + Math.sign(g.vx) * g.w * 0.4, g.y - 13),
+      mur = touche(g.x, g.y - 13, nx + Math.sign(g.vx) * g.w * 0.4, g.y - 13),
       sol = sous(nx, g.y);
-    if (mur && !mur.b?.lampe) g.vx *= -0.2;
+    if (mur) g.vx *= -0.2;
     else g.x = nx;
     if (sol && g.vy >= 0) {
       g.y = sol.y;
@@ -184,7 +206,7 @@ function Ondee(m, P, o) {
       return;
     }
     if (!l) return;
-    if (Math.hypot(l.x - g.x, l.y - (g.y - 18)) < (l.lampe ? 17 : 24) && g.h > 0.6) {
+    if (Math.hypot(l.x - g.x, l.y - (g.y - COEUR)) < portee && g.h > 0.6) {
       if (l.lampe) {
         m.lampe.feu = 0;
         P.mouille = 1;
@@ -202,7 +224,7 @@ function Ondee(m, P, o) {
         (o.allure || dresserVague)({
           x,
           y,
-          l: g.w * 0.68,
+          l: LONG,
           H: HAUT,
           sens,
           k: g.h * g.h * (3 - 2 * g.h),

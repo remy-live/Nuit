@@ -1,4 +1,4 @@
-# musique.py : écoute le jeu tel qu'il tourne, en temps réel. À chaque seconde : le morceau, où il en est, et ce qu'on entend (musique / tout). Arguments : film | fin secondes 'Le fond de la mer' | lieux
+# musique.py : écoute le jeu tel qu'il tourne, en temps réel. À chaque seconde : le morceau, où il en est, et ce qu'on entend (musique / tout). Arguments : film | descente secondes | lieux
 import sys
 from playwright.sync_api import sync_playwright
 quoi=sys.argv[1];duree=float(sys.argv[2]) if len(sys.argv)>2 else 30
@@ -17,11 +17,11 @@ with sync_playwright() as p:
     if quoi=='film':
         g.click('#commencer');suivre(4);g.evaluate("NUIT.film(56)");suivre(12)
         g.keyboard.press('p');suivre(3);g.keyboard.press('p');suivre(2);g.evaluate("NUIT.film(112)");suivre(20)
-    elif quoi=='fin':
+    elif quoi=='descente':
         g.keyboard.press('t');g.wait_for_timeout(1500)
-        g.evaluate("n=>[...document.querySelectorAll('#essais .cartes button')].find(b=>b.querySelector('span').textContent===n).click()",sys.argv[3]);suivre(6)
-        g.keyboard.down('ArrowRight');g.wait_for_function('NUIT.N.P.x>1682');g.keyboard.up('ArrowRight');suivre(duree)
-        print(g.evaluate("[NUIT.N.P.x,NUIT.N.P.y,NUIT.N.P.mode,NUIT.N.m.lampe.feu]"))
+        g.evaluate("n=>[...document.querySelectorAll('#essais .cartes button')].find(b=>b.querySelector('span').textContent===n).click()",'L’échelle et le canot');suivre(4)
+        for nom,x,y in [('la grotte',600,620),('l’épaule',700,1500),('le sable',2300,2120),('les algues',3000,2060),('le chenal',3660,2205),('le bout',4460,2230)]:
+            g.evaluate("([x,y])=>NUIT.N.P.poser(x,y,0,0)",[x,y]);g.evaluate("NUIT.N.lanterne(1)");print('→',nom);suivre(duree)
     else:
         g.keyboard.press('t');g.wait_for_timeout(1500)
         for nom in ['Les bancs de sable','La forêt d’algues','Les deux caisses','Le réveil']:

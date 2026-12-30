@@ -113,27 +113,63 @@ export const surLEpave = p => {
   return q;
 };
 export const LAGUNE = 2262; // la hauteur de l'eau qui reste
-export const LARGEUR = 2140,
+export const LARGEUR = 4760,
   BAS = 2420,
   HAUT = -640;
-/* la montagne, telle que le moteur la connaît */
-export const MASSIF = (() => {
+
+/* ── LE CHEMIN DU FOND ── sous les pas de Doriane, le sable n'est pas partout lisse : la mer y a creusé une mare et un chenal, et laissé des rochers. Chaque morceau remplace le sable, de son premier point à son dernier. En pixels. */
+/* un rocher à demi enfoui, plus haut que h des deux côtés */
+const rocher = (x, l, h) => {
+  const [a, b] = [x - l / 2, x + l / 2],
+    y = Math.min(sable(a), sable(b)) - h;
+  return [a, sable(a), a + 1, y + 7, a + 6, y + 1, x, y, b - 7, y + 1, b - 1, y + 6, b, sable(b)];
+};
+export const ROCHERS = [2480, 3420]; // deux rochers, et sur chacun un fanal que l'eau n'atteint pas
+export const MARE = { x0: 2606, x1: 2670, y: 2085, fond: 2146 };
+export const CHENAL = { x0: 3692, x1: 3846, rive: 2214, y: 2258, fond: 2346 }; // l'eau y est trop basse pour qu'on s'en hisse
+const TAILLES = [
+  rocher(ROCHERS[0], 46, 24),
+  [2596, sable(2596), 2606, 2079, 2609, 2102, 2613, 2138, 2640, 2146, 2664, 2137, 2668, 2098, 2670, 2078, 2682, sable(2682)],
+  rocher(ROCHERS[1], 50, 26),
+  [
+    ...[3640, sable(3640), 3692, 2214, 3695, 2235, 3692, 2283, 3699, 2334, 3724, 2346, 3790, 2347, 3834, 2342, 3845, 2326],
+    ...[3848, 2272, 3845, 2235, 3846, 2214, 3900, sable(3900)],
+  ],
+];
+/* le sol, du pied de la montagne jusqu'au large */
+export const CHEMIN = (() => {
   const s = [];
-  for (let x = 1040; x <= LARGEUR + 40; x += 24) s.push(x, sable(x));
-  return [
-    -60,
-    HAUT,
-    PARVIS.x0,
-    HAUT,
-    PARVIS.x0,
-    PARVIS.y,
-    PARVIS.x1,
-    PARVIS.y,
-    ...PENTE,
-    ...s,
-    LARGEUR + 40,
-    BAS + 40,
-    -60,
-    BAS + 40,
-  ];
+  for (let x = 1040; x <= LARGEUR + 700; x += 20) {
+    const t = TAILLES.find(p => x >= p[0] && x <= p.at(-2));
+    if (!t) s.push(x, sable(x));
+    else if (s.at(-2) < t[0]) s.push(...t);
+  }
+  return s;
 })();
+/* la hauteur de ce sol, à cet endroit */
+export const solDuFond = x => {
+  let i = 0;
+  while (CHEMIN[i + 2] <= x) i += 2;
+  const [a, b, c, d] = CHEMIN.slice(i, i + 4);
+  return b + ((d - b) * (x - a)) / (c - a);
+};
+/* la montagne et le fond, tels que le moteur les connaît */
+export const MASSIF = [
+  -60,
+  HAUT,
+  PARVIS.x0,
+  HAUT,
+  PARVIS.x0,
+  PARVIS.y,
+  PARVIS.x1,
+  PARVIS.y,
+  ...PENTE,
+  ...CHEMIN.slice(
+    0,
+    CHEMIN.findIndex((v, i) => i % 2 === 0 && v > LARGEUR + 40),
+  ),
+  LARGEUR + 40,
+  BAS + 40,
+  -60,
+  BAS + 40,
+];

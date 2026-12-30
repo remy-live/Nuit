@@ -64,6 +64,10 @@ export const DEHORS = [
   dehors('La voile', 1118, 1570),
   dehors('La poupe', 1552, 1873),
   dehors('Le fond de la mer', 1600, 2184),
+  dehors('Le banc de sable', 2400, 2096),
+  dehors('Les algues', 2950, 2063),
+  dehors('Le chenal', 3500, 2184),
+  dehors('Le bout du chemin', 4250, 2213),
 ];
 export const AUTOUR = [
   autour('Autour du phare', 0),

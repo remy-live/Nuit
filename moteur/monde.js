@@ -236,12 +236,13 @@ function Monde(sc) {
     if (b.rond) return dx * dx + dy * dy < (b.r + e) ** 2;
     return Math.abs(dx * b.c + dy * b.s) < b.w / 2 + e && Math.abs(-dx * b.s + dy * b.c) < b.h / 2 + e;
   };
-  /* une sonde : la première surface rencontrée de (x0,y0) à (x1,y1) */
+  /* une sonde : la première surface rencontrée de (x0,y0) à (x1,y1). sauf : un corps qu'on ignore, ou ce qui dit lesquels */
   m.sonde = (x0, y0, x1, y1, sauf) => {
+    const ignore = typeof sauf === 'function' ? sauf : b => b === sauf;
     let r = null;
     monde.rayCast(V2(x0 * S, y0 * S), V2(x1 * S, y1 * S), (f, p, n, t) => {
       const b = f.getBody().getUserData();
-      if (f.isSensor() || f.getFilterCategoryBits() & 12 || (b && (b === sauf || b.fantome || b.menu || b.lampe || b.oriane)))
+      if (f.isSensor() || f.getFilterCategoryBits() & 12 || (b && (ignore(b) || b.fantome || b.menu || b.lampe || b.oriane)))
         return -1;
       r = { x: p.x / S, y: p.y / S, nx: n.x, ny: n.y, t, b: b || null };
       return t;
@@ -347,6 +348,7 @@ function Monde(sc) {
       l0: 0,
       ep: o.ep || 1,
       lim: o.lim || 0,
+      fil: o.fil, // un filin, trop mince pour qu'on s'y tienne : il retient les choses, il ne porte personne
       id: Math.random(),
     };
     const P = o.pts;

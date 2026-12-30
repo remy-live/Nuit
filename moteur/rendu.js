@@ -1743,7 +1743,7 @@ function Rendu(cv) {
     /* la mèche est fine et rouge ; la corde, épaisse et blonde */
     const [E, fond, tons] = c.meche
       ? [0.62, '#5c2630', ['#d8604c', '#a84644', '#7c3438']]
-      : [0.95, '#5f5140', ['#c9a76c', '#a88a5a', '#80694a']];
+      : [c.fil ? 0.5 : 0.95, '#5f5140', ['#c9a76c', '#a88a5a', '#80694a']];
     /* la part d'un lien que le feu a déjà prise : de u à w, le long du lien */
     const prise = i => {
       const [a, b] = [c.brule?.[i] || 0, c.brule?.[i + 1] || 0];

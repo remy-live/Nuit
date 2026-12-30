@@ -181,7 +181,7 @@ function Appuis(D) {
   };
   /* un fil où marcher est tendu au-dessus du vide ; couché sur le rocher, ce n'est qu'une corde par terre */
   const filSous = (dx = 0) =>
-    m.pres(P.x + dx, P.y, 8, (c, k) => tendue(c, k) && !(P.bout && P.bout.c === c) && m.dist(c.x[k], c.y[k] + 5) > 2);
+    m.pres(P.x + dx, P.y, 8, (c, k) => !c.fil && tendue(c, k) && !(P.bout && P.bout.c === c) && m.dist(c.x[k], c.y[k] + 5) > 2);
   /* la corde ou l'échelle qu'elle vient de lâcher ne la reprend pas tout de suite */
   const vientDeLacher = c => c === P.lc && P.t < P.lcT;
   const oublierCorde = (c, s) => {

@@ -512,6 +512,15 @@ function Postures(D) {
     }
     /* entre deux murs d'eau qu'elle écarte */
     if (P.bulle > 0.02 && P.lampe && P.mode === 'libre' && !P.geste) z.m1 = mele(z.m1 || [8, -24], [12, -47], P.bulle);
+    /* accroupie au bord de l'eau, elle se penche et l'y plonge */
+    if (P.baigne > 0 && P.lampe && !P.geste) {
+      const k = ease(P.baigne);
+      const [x, y] = L(P.bain[0], P.bain[1] - 6);
+      z.ln += 0.95 * k;
+      z.hx += 3 * k;
+      z.na += 0.2 * k;
+      z.m1 = mele(z.m1 || [12, -14], [x, y], k);
+    }
     /* elle appelle */
     M.leve = lp(M.leve || 0, P.appelle ? 1 : 0, 0.14);
     if (M.leve > 0.02 && !P.geste) {

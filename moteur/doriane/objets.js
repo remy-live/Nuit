@@ -288,6 +288,24 @@ function Objets(D) {
     P.ceint = cl((P.ceint || 0) + (prises ? 1 : -1) / 60 / (auSol ? 0.3 : 0.13), 0, 1);
   }
 
+  /* accroupie au bord de l'eau, ce qu'elle tient à bout de bras y trempe : le seau se remplit, la lanterne s'éteint. Rend où, et le niveau de l'eau quand rien ne la soulève. */
+  function eauAPortee() {
+    if (!P.bas || !P.sol || P.mode !== 'libre') return null;
+    const x = P.x + P.f * 13;
+    const n = m.lit(x, P.y - 4);
+    return n != null && n - P.y < 26 && n > P.y - 14 ? { x, n } : null;
+  }
+
+  /* la lanterne, elle la plonge d'un geste lent : se baisser au bord de l'eau ne suffit pas, il faut y rester. C'est son bras qui descend (postures.js) ; ici, on dit où, et jusqu'où la lanterne peut suivre. */
+  function plonger(sol) {
+    const eau = P.ceint < 0.5 && !P.geste ? eauAPortee() : null;
+    /* l'eau doit être à portée de son bras, et assez profonde pour que la lanterne y entre */
+    const ok = eau && eau.n - P.y < 8 && m.dist(eau.x, eau.n + 2) > 1;
+    P.baigne = cl((P.baigne || 0) + (ok ? 1 / 36 : -1 / 14), 0, 1);
+    if (ok) P.bain = [eau.x, eau.n + 5];
+    return P.baigne > 0 ? lp(sol, Math.max(sol, P.bain[1]), P.baigne) : sol;
+  }
+
   function tenirLampe() {
     const auSol = P.mode === 'libre' && P.sol;
     /* tant que la main n'a pas atteint la ceinture, la lanterne reste dans la main ; ensuite elle y pend, et la main s'en va */
@@ -299,7 +317,7 @@ function Objets(D) {
       /* elle ne traverse pas la pente : la main la lève. Sous un plafond bas, on cherche le sol depuis dessous, et elle n'y monte pas. */
       const pf = m.dist(h[0], P.y - 8) > 1 ? m.sonde(h[0], P.y - 8, h[0], P.y - 36) : null;
       const z = m.sonde(h[0], Math.max(P.y - 26, pf ? pf.y + 1.5 : -1e9), h[0], P.y + 3);
-      const g = Math.min(P.y, z && !z.b ? z.y : 1e9) - 5.4;
+      const g = plonger(Math.min(P.y, z && !z.b ? z.y : 1e9) - 5.4);
       P.lev = cl((P.lev || 0) + cl(Y - g, -1.5, 1.5) * 0.35, 0, 14);
       Y = Math.min(Y, g);
       if (pf) Y = Math.min(Math.max(Y, pf.y + 8.5), Math.max(g, pf.y + 6.5));
@@ -354,12 +372,11 @@ function Objets(D) {
       /* tenu par l'anse, il pend droit ; versé, il bascule vers l'avant. Accroupie au bord de l'eau, elle le trempe. */
       A = lp(0, P.f * 2.15, ease(P.vers || 0));
       Y += q.h * 0.55 * (1 - (P.vers || 0));
-      const X2 = P.x + P.f * 13;
-      const n = P.bas ? m.niveau(X2, P.y - 4, 60) : null;
-      if (n != null && n - P.y < 26 && n > P.y - 14) {
+      const eau = eauAPortee();
+      if (eau) {
         P.trempe = lp(P.trempe || 0, 1, 0.1);
-        X = lp(X, X2, P.trempe);
-        Y = lp(Y, n + q.h * 0.5 + 2.5, P.trempe);
+        X = lp(X, eau.x, P.trempe);
+        Y = lp(Y, eau.n + q.h * 0.5 + 2.5, P.trempe);
       } else P.trempe = 0;
       if (!(P.trempe > 0.05) && P.sol) Y = Math.min(Y, P.y - q.h / 2 - 0.6);
     }

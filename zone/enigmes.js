@@ -23,44 +23,15 @@ export const salle = q => ({
     m.vent0 = 0;
     N.lanterne(1);
     P.prendreLampe();
-    m.usages.push({
-      nom: 'allumer le fanal',
-      x: fanal.x,
-      y: fanal.y,
-      r: 34,
-      duree: 1,
-      geste: 'leve',
-      quand: () => !fanal.feu && P.lampe && m.lampe.feu > 0,
-      fais() {
-        fanal.feu = 1;
-        e.fin = 0.001;
-        m.sons.push('feu');
-      },
-    });
     /* des torches éteintes, qu'elle peut allumer en chemin */
-    for (const [x, y] of q.eteintes || []) {
-      const t = { x, y, feu: 0 };
-      m.torches.unshift(t);
-      m.usages.push({
-        nom: 'allumer la torche',
-        x,
-        y,
-        r: 20,
-        duree: 1,
-        geste: 'leve',
-        quand: () => !t.feu && P.lampe && m.lampe.feu > 0,
-        fais() {
-          t.feu = 1;
-          m.sons.push('feu');
-        },
-      });
-    }
+    for (const [x, y] of q.eteintes || []) m.torches.unshift({ x, y, feu: 0 });
     m.ennemis = (q.ennemis || []).map(o => ({ ondee: Ondee, meduses: Meduses })[o.k](m, P, o));
     q.regler?.(N);
     N.essai = 1;
     N.vivre = dt => {
       for (const q of m.ennemis || []) q.pas();
-      if (e.fin && (e.fin += dt) > 2.4) N.fini = 1;
+      /* le fanal brûle : c'est gagné */
+      if (fanal.feu && (e.fin += dt) > 2.4) N.fini = 1;
     };
     N.poser();
     return N;

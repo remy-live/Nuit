@@ -173,10 +173,10 @@ const niveauxDuPhare = N => {
   };
 };
 
-/* la descente : plus elle descend, plus l'accord est grave et ouvert. Le premier accord majeur du jeu attend la vague. */
+/* la descente : plus elle descend, plus l'accord est grave et ouvert. Le premier accord majeur du jeu attend le bout du chemin. */
 const EN_DESCENDANT = [
-  [N => N.e.vague > 6.5 || N.fini, [38, 50, 57, 62, 66, 69]],
-  [N => N.e.vague, [43, 50, 55, 59, 62, 66]],
+  [N => N.e.bout > 5 || N.fini, [38, 50, 57, 62, 66, 69]],
+  [N => N.e.bout, [43, 50, 55, 59, 62, 66]],
   [N => N.P.y > 1960, [36, 48, 55, 60, 64]],
   [N => N.P.x > 1130, [41, 53, 57, 60, 64]],
   [N => N.P.y > 1200, [34, 46, 53, 58, 62]],
@@ -194,11 +194,11 @@ const niveauxDeLaDescente = N => {
     vite = borne((Math.hypot(P.vx, P.vy) - 80) / 300, 0, 1),
     fond = borne((P.y - 1500) / 700, 0, 1),
     rive = borne((P.x - 1480) / 220, 0, 1) * fond,
-    vague = borne(e.vague / 6, 0, 1);
+    large = borne(e.bout / 6, 0, 1);
   return {
-    mer: 0.1 * rive + 0.55 * vague,
-    creux: 0.12 + 0.3 * grotte + 0.3 * vague,
-    vent: grotte ? 0.06 + 0.3 * vite : (0.3 - 0.2 * fond) * (1 - 0.6 * vague) + 0.5 * vite,
+    mer: 0.1 * rive + 0.4 * large,
+    creux: 0.12 + 0.3 * grotte + 0.3 * large,
+    vent: grotte ? 0.06 + 0.3 * vite : (0.3 - 0.2 * fond) * (1 - 0.6 * large) + 0.5 * vite,
     lampe: 0,
     feu: 0.05 * P.lampe * N.m.lampe.feu,
     nappe: 0.95,

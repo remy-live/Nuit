@@ -1,5 +1,5 @@
 /* ═════════════ LA MUSIQUE ═════════════
-   Cinq morceaux, et le lieu ou le moment de chacun : tout se choisit ici. Un morceau se joue une fois, puis se tait : on entend la mer, le vent et les accords du jeu ; il revient plus tard.
+   Dix morceaux, et le lieu ou le moment de chacun : tout se choisit ici. Un morceau se joue une fois, puis se tait : on entend la mer, le vent et les accords du jeu ; il revient plus tard.
    Quitté en route, il reprend là où il en était. Tant qu'il n'est pas chargé, ou s'il manque, le jeu garde ses accords. */
 
 /* fichier : dans musique/ ; force : pour qu'ils s'entendent tous pareil ; entree, sortie : le temps d'arriver et de partir, en secondes */
@@ -8,29 +8,36 @@ export const MORCEAUX = {
   harmonie: { nom: 'The Unresolved Harmony', fichier: 'harmonie', force: 0.75, entree: 5, sortie: 5 },
   cathedrale: { nom: 'Vast Cathedral Silence', fichier: 'cathedrale', force: 0.9, entree: 3, sortie: 6 },
   lagon: { nom: 'Luminous Underwater Bloom', fichier: 'lagon', force: 0.7, entree: 3, sortie: 5 },
-  orgue: { nom: 'The Final Note', fichier: 'finale', force: 0.7, entree: 4, sortie: 3 },
-  /* le même, pris juste avant son sommet : il porte la vague */
-  vague: { fichier: 'finale', force: 0.85, entree: 3, sortie: 3, repos: Infinity },
+  /* le piano, c'est elle ; le reste, c'est la mer. Plus elle descend, plus il flotte. */
+  grotte: { nom: 'Drops in the Dark Stone Room', fichier: 'grotte', force: 0.8, entree: 3, sortie: 5 },
+  sable: { nom: 'Moonlight on Wet Sand', fichier: 'sable', force: 0.85, entree: 3, sortie: 5 },
+  algues: { nom: 'Weightless Descent', fichier: 'algues', force: 0.8, entree: 4, sortie: 5 },
+  vagues: { nom: 'A Minor Nocturnal', fichier: 'vagues', force: 0.85, entree: 2, sortie: 4 },
+  reflet: { nom: 'Lagging Reflection', fichier: 'reflet', force: 0.7, entree: 4, sortie: 6 },
+  /* pris juste avant son sommet : on découvre tout le chemin parcouru */
+  sommet: { nom: 'The Final Note', fichier: 'finale', force: 0.85, entree: 3, sortie: 3, repos: Infinity },
 };
 
 const REPOS = 75, // le silence avant qu'un morceau revienne
   COUPURE = 211.9, // l'instant où tout s'arrête dans le grand final, avant sa dernière note
-  LEVEE = 20; // la vague dure vingt secondes : quand elle s'arrête, la musique aussi
+  LEVEE = 14; // on recule pendant quatorze secondes : quand l'image s'arrête, la musique aussi
 
 /* ce qui se joue en ce moment : [morceau, où il doit en être]. Le deuxième ne sert que si l'image le commande. */
 const LIEUX = {
   /* la peur, dans le noir ; puis le piano, dès qu'elle a sa lumière */
   'Le phare': N => [N.m.lampe.feu ? 'piano' : 'harmonie'],
-  /* la descente s'ouvre sur tout le paysage. En bas, l'orgue commence. La vague l'emporte. */
-  'La descente'({ e, fini, P }) {
-    if (e.vague) return ['vague', fini ? null : COUPURE - LEVEE + e.vague];
-    return [P.x > 1480 && P.y > 1960 ? 'orgue' : 'cathedrale'];
+  /* la descente s'ouvre sur tout le paysage ; dans l'œil, des gouttes. En bas, le piano sur le sable, les algues, les vagues devant le chenal. Au bout, le sommet. */
+  'La descente'({ e, fini, P: { x, y } }) {
+    if (e.bout) return ['sommet', fini ? null : COUPURE - LEVEE + e.bout];
+    if (x > 1480 && y > 1960) return [x < 2900 || x > 3900 ? 'sable' : x < 3560 ? 'algues' : 'vagues'];
+    return [x < 650 && y > 545 && y < 760 ? 'grotte' : 'cathedrale'];
   },
   'Autour du phare': () => ['cathedrale'],
-  'Les bancs de sable': () => ['cathedrale'],
+  'Les bancs de sable': () => ['sable'],
   'Le cimetière des bateaux': () => ['harmonie'],
-  'La forêt d’algues': () => ['lagon'],
+  'La forêt d’algues': () => ['algues'],
   'Le jardin de corail': () => ['lagon'],
+  'La mémoire de l’eau': () => ['reflet'],
   'Le port à sec': () => ['piano'],
   'En couleurs': () => ['piano'],
   'Estampe bleue': () => ['piano'],
