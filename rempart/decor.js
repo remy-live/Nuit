@@ -41,14 +41,10 @@ export function Decor(N, { px, py, DX }) {
     p(BOIS[0], x - 0.5, SOL, x + 0.5, SOL, x + 0.2, SOL + 0.34, x - 0.2, SOL + 0.34);
     trait('#a08458', px(CORDE.x), py(haut + 0.02), 1.5, px(CORDE.x), py(CORDE.haut), 1.2);
   };
-  /* la trappe, tirée à côté du trou, et la lueur qui en sort */
+  /* la trappe, tirée à côté du trou */
   const trappe = () => {
-    const { de, a, y } = PUITS,
+    const { de } = PUITS,
       p = (c, x0, y0, x1, y1) => poly(c, points([x0, y0, x1, y0, x1, y1, x0, y1]));
-    lumiere(() => {
-      for (let i = 0; i < 4; i++)
-        poly('#e09050', points([de, y, a, y, a + 0.12 * i, SOL + 0.2 + i * 0.35, de - 0.12 * i, SOL + 0.2 + i * 0.35]), 0.09);
-    });
     p(BOIS[0], de - 2, SOL + 0.02, de - 0.4, SOL + 0.2);
     p(BOIS[2], de - 2, SOL + 0.13, de - 0.4, SOL + 0.2);
   };
@@ -64,23 +60,27 @@ export function Decor(N, { px, py, DX }) {
         poly('#3f8f9e', points([a, haut, b, haut, b, haut - 0.12, a, haut - 0.12]));
       }
     });
-    /* le pavé s'ouvre sur le puits */
-    poly('#2c2a50', points([PUITS.de, SOUS, PUITS.a, SOUS, PUITS.a, SOL + 0.01, PUITS.de, SOL + 0.01]));
     for (const [u, v] of LAISSEE.feux) {
       if (px(u) < r.cx - 70) continue;
       lumiere(() => halo('#ffb454', px(u), py(v), 70, 0.45, 5));
       rond('#ffe9b0', px(u), py(v), 5, 5, 1, 8);
     }
   };
+  /* la tranche de la rue, entre le pavé et la roche : elle prend la lumière des deux côtés */
+  const tranche = points([60, SOUS, PUITS.de, SOUS, PUITS.de, SOL, 60, SOL]),
+    apres = points([PUITS.a, SOUS, FALAISE, SOUS, FALAISE, SOL, PUITS.a, SOL]);
   const roche = r => {
     dans(masse, () => {
-      for (const p of masses) dans(p, () => couches(r, { px, py }, FOND - 70));
+      for (const p of masses)
+        dans(p, () => {
+          couches(r, { px, py }, FOND - 70);
+          eclairer(0.8, false);
+        });
       /* la paroi prend un peu de lune, en deux pans */
       poly('#8a90bc', pans[0], 0.2);
       poly('#8a90bc', pans[1], 0.22);
     });
-    trappe();
-    eclairer(0.8, false);
+    for (const p of [tranche, apres]) dans(p, () => eclairer(0.6, false));
   };
   const lui = () => {
     const { il } = N.e;
@@ -93,7 +93,6 @@ export function Decor(N, { px, py, DX }) {
         corde: il.quoi === 'file' || (il.quoi === 'saute' && il.t > 0.5) ? 1 : 0,
         t: m.t,
       },
-      c: melange('#10122a', '#0a0c1c', borne((SOL - il.y) / 12, 0, 1)),
     });
   };
   const ici = f => (g, r) => dansLeCadre(g, r, () => f(r));
@@ -110,6 +109,7 @@ export function Decor(N, { px, py, DX }) {
           { lampe: m.lampe },
         ),
       );
+      trappe();
       eclairer(0.8, true);
       dessous(r);
       potence();

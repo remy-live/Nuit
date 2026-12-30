@@ -34,7 +34,7 @@ export function murDuGrandPuits(r, points) {
     poly(melange('#141a38', '#33305a', k / 3), points([...p, a + 0.4, 4, de - 0.4, 4]));
   }
   /* des assises : de plus en plus régulières */
-  for (let k = 0, y = -4.4; y < 3.1; k++, y += 0.56) {
+  for (let k = 0, y = -4.4; y < GRAND.trappe.y; k++, y += 0.56) {
     const net = borne((y + 4.4) / 4, 0, 1);
     for (let i = 0, u = de - 0.6 * (k % 2) - 0.3; u < a; i++) {
       const l = 0.95 + 0.5 * hasard(k, i + 40);

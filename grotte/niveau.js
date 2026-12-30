@@ -81,8 +81,8 @@ export function Grotte({ x = 46.9, sens = 1, depart = null } = {}) {
       gardeLampe: 1,
       lampe: [px(debut[0]), py(debut[1]) - 6],
       rocs: [
-        [...GAUCHE, LARGE[1], FOND, LARGE[0], FOND, LARGE[0], QUAI],
-        [...VOUTE, LARGE[1], QUAI],
+        [...GAUCHE, LARGE[1], GRAND.trappe.y, LARGE[1], FOND, LARGE[0], FOND, LARGE[0], QUAI],
+        VOUTE,
         BLOC,
         ...CORNICHES.map(corniche),
       ].map(points),
@@ -133,7 +133,7 @@ export function Grotte({ x = 46.9, sens = 1, depart = null } = {}) {
           ...{ k: 'caisse', x: px(PLATEAU_HAUT.x), y: py(GRAND.eau - 0.1), w: PLATEAU_HAUT.l * K, h: PLATEAU_HAUT.h * K },
           ...{ d: 0.26, mu: 0.6, rails: 1 },
         },
-        { ...plancher({ ...GRAND.trappe, y: QUAI }), trappe: 1 },
+        { ...plancher(GRAND.trappe), trappe: 1 },
       ],
       cordes: [
         {
@@ -262,7 +262,7 @@ export function Grotte({ x = 46.9, sens = 1, depart = null } = {}) {
     fais() {
       e.coups++;
       m.sons.push(['choc', 0.5, 'bois']);
-      for (const u of [-0.5, 0.1, 0.6]) m.verse(milieu + u * K, py(QUAI - GRAND.trappe.e - 0.1), 0, 0, 1.6);
+      for (const u of [-0.5, 0.1, 0.6]) m.verse(milieu + u * K, py(GRAND.trappe.y - GRAND.trappe.e - 0.1), 0, 0, 1.6);
     },
   });
   const appeler = dt => {

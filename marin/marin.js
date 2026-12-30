@@ -1,7 +1,7 @@
 /* ═════════════ LE MARIN ═════════════
    Une ombre à casquette. On ne voit jamais que sa silhouette : il fuit la lumière. Haut de 62, les pieds en 0, il regarde à droite. */
 import { T, TAU, borne, entre, placer, poly } from '../film/dessin.js';
-const NOIR = '#10122a';
+export const NOIR = '#090a14';
 /* une courbe fermée qui passe par tous ses points, en peu de facettes */
 export const souple = (P, n = 3) => {
   const L = P.length,

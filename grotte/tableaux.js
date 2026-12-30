@@ -1,7 +1,7 @@
 /* ═════════════ VU DE DESSOUS ═════════════ Mêmes règles que le film : une fonction du temps, sans mémoire. */
 import { mainAPlat } from '../film/doriane.js';
-import { T, TAU, borne, dans, doux, entre, halo, hasard, lumiere, melange, placer, poly, rect, rvb } from '../film/dessin.js';
-import { souple } from '../marin/marin.js';
+import { T, TAU, borne, dans, doux, entre, halo, hasard, lumiere, melange, placer, poly, rect } from '../film/dessin.js';
+import { NOIR, souple } from '../marin/marin.js';
 
 /* sous le quai, dans le noir. Une fente de lumière au plafond : c'est sa lanterne, là-haut. Elle court, elle se ramifie, la pierre s'ouvre, et tout vient vers nous. */
 const FENTE = [-62, -5, -40, 3, -24, -4, -9, 2, 0, 0, 12, -3, 27, 4, 44, -2, 66, 5],
@@ -103,54 +103,67 @@ export const PAR_DESSOUS = {
   },
 };
 
-/* ── LA TRAPPE ── le haut du grand puits, vu d'en bas. Des planches, et la nuit entre elles. Quelqu'un marche dessus ; une main prend le bord, tire la trappe ; une casquette se penche. Puis notre lumière monte jusqu'à lui, et il n'y a plus que la pluie. */
-const dansLeNoir = c =>
-  '#' +
-  rvb(melange(c, '#2a1c34', 0.45))
-    .map(v => Math.round(v).toString(16).padStart(2, '0'))
-    .join('');
-const NUIT_DU_CIEL = ['#0d1836', '#16274c', '#20365f'],
-  SOMBRE = '#0c0e20',
+/* ── LA TRAPPE ── le haut du grand puits, vu d'en bas. Des planches, et la nuit entre elles. Quelqu'un marche dessus ; une main prend le bord, tire la trappe ; une casquette se penche. Il reste une ombre, d'un seul noir : on n'en verra pas plus. Puis il s'en va, et il n'y a plus que la pluie. */
+const NUIT_DU_CIEL = ['#16274c', '#1f3768', '#2b4b80'],
   PAS_LOURDS = [0.45, 0.95, 1.4],
   TIRE = [1.75, 2.35, 2.95]; // il s'y reprend à trois fois
-/* sa tête et ses épaules, penchées sur le trou : le menton en 0 */
-const BUSTE = [
-    [-36, 40],
-    [-33, 20],
-    [-22, 9],
-    [-9, 5],
-    [-9.6, -4],
-    [-10, -14],
-    [10, -14],
-    [9.6, -4],
-    [9, 5],
-    [22, 9],
-    [33, 20],
-    [36, 40],
+/* lui, penché sur le trou, de profil : la casquette, le visage et la barbe, le col relevé et le dos. Il regarde à droite, le menton près de 0. */
+const CASQUETTE = [
+    ...[
+      [-13.4, -17.6],
+      [-15.6, -25],
+      [-12.6, -32.4],
+      [-3, -35.6],
+      [8, -34.6],
+      [14.6, -29.4],
+      [14.2, -23.6],
+    ],
+    ...[
+      [20.6, -20],
+      [20, -18],
+      [12, -18.6],
+      [0, -16.6],
+    ],
   ],
-  BARBE = [
-    [-10, -7],
-    [-8.6, 1.6],
-    [-4, 5.6],
-    [0, 6.6],
-    [4, 5.6],
-    [8.6, 1.6],
-    [10, -7],
+  PROFIL = [
+    ...[
+      [12, -20],
+      [12.6, -14.4],
+      [16.2, -9.6],
+      [15.2, -7.6],
+      [13, -6.8],
+      [14.2, -3.6],
+      [15.2, 2],
+      [13.4, 7.4],
+      [7.6, 9.4],
+    ],
+    ...[
+      [0, 8],
+      [-9, 8],
+      [-12, -4],
+      [-12.4, -19],
+    ],
   ],
-  COIFFE = [
-    [-12.4, -13.5],
-    [-17.4, -19],
-    [-17, -24],
-    [-10, -29],
-    [0, -30.6],
-    [10, -29],
-    [17, -24],
-    [17.4, -19],
-    [12.4, -13.5],
-    [8, -10],
-    [0, -8.4],
-    [-8, -10],
-  ];
+  CABAN = [
+    ...[
+      [-15.6, -7],
+      [-9, 1.6],
+      [1, 7],
+      [10.4, 9],
+      [14, 15],
+      [22, 26],
+      [27, 44],
+      [30, 78],
+    ],
+    ...[
+      [-74, 78],
+      [-66, 44],
+      [-50, 22],
+      [-32, 9],
+      [-20, 3],
+    ],
+  ],
+  MANCHE = [12.6, -9.4, 26, -14, 46, -20, 84, -34, 90, 26, 48, 17, 28, 13, 13.4, 10.6];
 /* le trou est rond : douze pans, comme le puits */
 const PANS = 12,
   rayon = (k, i) => [Math.cos(((i + 0.5) / PANS) * TAU) * 44 * k, Math.sin(((i + 0.5) / PANS) * TAU) * 38 * k];
@@ -171,8 +184,7 @@ export const LA_TRAPPE = {
       trou = k => Array.from({ length: PANS }, (_, i) => P(...rayon(k, i))).flat(),
       /* de combien la trappe a glissé */
       tire = TIRE.reduce((s, q, i) => s + [15, 30, 62][i] * doux(t, q, q + 0.5) ** 0.7, 0),
-      part = doux(t, 4.15, 4.55), // la lumière l'a touché
-      monte = doux(t, 3.2, 4.3);
+      part = doux(t, 4.15, 4.55); // la lumière l'a touché
     rect('#0a0b18', -10, -10, W + 20, 220);
     /* les parois, en pierres, qui viennent vers nous : la lanterne prend le bas, le haut reste dans le noir */
     for (let i = 7; i >= 0; i--) {
@@ -227,49 +239,17 @@ export const LA_TRAPPE = {
       }
       /* lui : il arrive par la droite, se penche, et s'en va d'un coup */
       const vient = doux(t, 2.7, 3.45),
-        [x, y] = P(entre(90, 13, vient) + 120 * part, entre(-10, 4, vient) - 14 * part);
-      placer(x, y, 1.02 * z, entre(0.5, 0.16, vient) + 0.35 * part, () => {
-        poly(SOMBRE, souple(BUSTE));
-        poly(SOMBRE, souple(COIFFE));
-        /* la flamme lui prend la barbe, la visière et le col : on n'en verra pas plus */
-        const k = 0.8 * monte * (1 - part);
-        poly('#6b4246', souple(BARBE), k);
-        poly(
-          '#b8704a',
-          souple([
-            [-8.6, 1.6],
-            [-4, 5.6],
-            [0, 6.6],
-            [4, 5.6],
-            [8.6, 1.6],
-            [4, 3.6],
-            [0, 4.6],
-            [-4, 3.6],
-          ]),
-          k,
-        );
-        poly(
-          '#b8704a',
-          souple([
-            [-12, -13],
-            [-8, -9.8],
-            [0, -8.2],
-            [8, -9.8],
-            [12, -13],
-            [8, -11.4],
-            [0, -10],
-            [-8, -11.4],
-          ]),
-          k,
-        );
-        poly('#6b4246', [-31, 22, -20, 11.6, -9, 7.6, -10, 10.5, -20, 15, -29, 25], k);
+        [x, y] = P(entre(104, 12, vient) + 130 * part, entre(-8, 6, vient) - 16 * part);
+      placer(x, y, 1.02 * z, entre(-0.02, -0.24, vient) + 0.3 * part, () => {
+        T.g.scale(-1, 1);
+        for (const L of [CABAN, PROFIL, CASQUETTE]) poly(NOIR, souple(L));
       });
     });
     /* la trappe : cinq planches et deux traverses. Le bois est près de nous : la lanterne l'éclaire bien. */
     const glisse = v => [v[0] - tire, v[1] + tire * 0.045],
       G = (u, v) => P(...glisse([u, v])),
       bois = i => melange('#5a3c3c', '#a8705a', 0.35 + 0.4 * hasard(i, 71));
-    dans(trou(1.05), () => {
+    dans(trou(1), () => {
       /* la nuit passe entre les planches, sauf là où il a les pieds */
       poly('#7f9fcc', [...G(-49, -33), ...G(49, -33), ...G(49, 33), ...G(-49, 33)], 0.85);
       for (const [i, q] of PAS_LOURDS.entries()) {
@@ -319,21 +299,14 @@ export const LA_TRAPPE = {
     });
     /* sa main, sur le bord : elle se referme dessous, et tire ; puis elle se retire */
     const tient = doux(t, 1.42, 1.66),
-      lache = doux(t, 3.12, 3.5);
+      lache = doux(t, 3.08, 3.36);
     if (tient > 0 && lache < 1)
       dans(trou(1), () => {
-        const [x, y] = G(entre(74, 48.6, tient) + tire * lache + 60 * lache, 3 - 12 * lache);
+        const [x, y] = G(entre(74, 48.6, tient) + tire * lache + 74 * lache, 3 - 12 * lache);
         placer(x, y, z, 0, () => {
-          mainAPlat(4, 0, 0.92, { serre: 1, tenue: 'chemise', a: -Math.PI / 2, soleil: [-0.2, -0.7, 0.6], teinte: dansLeNoir });
-          poly('#171a36', [15, -11, 74, -30, 78, 20, 15.6, 11]);
-          poly('#2a2e55', [12.6, -11.4, 21, -13, 21.8, 12.6, 13.2, 11.2]);
-          for (const v of [-5, 4.6]) poly('#8a6a4a', [16, v - 1.3, 18.6, v - 1.3, 18.6, v + 1.3, 16, v + 1.3]);
+          mainAPlat(4, 0, 0.92, { serre: 1, tenue: 'chemise', a: -Math.PI / 2, soleil: [-0.2, -0.7, 0.6], teinte: () => NOIR });
+          poly(NOIR, MANCHE);
         });
       });
-    /* notre lumière monte par le trou */
-    lumiere(() => {
-      halo('#e09050', X, 215, 150, 0.32 + 0.05 * Math.sin(t * 4.3), 7);
-      halo('#e09050', X, Y, 60, 0.12 * monte, 5);
-    });
   },
 };

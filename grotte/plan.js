@@ -66,7 +66,7 @@ export const NOYE = {
     sous: 0.75, // de combien l'eau s'arrête sous une lampe
     lac: { de: 107, a: 121, plafond: -5.2, fond: -13.5 },
     conduit: [-11.3, -10.5],
-    trappe: { de: 99.5, a: 101.1, e: 0.18 },
+    trappe: { de: 99.5, a: 101.1, y: QUAI + 0.1, e: 0.18 },
     /* la porte de la galerie : elle s'ouvre vers le puits, et l'eau qui monte la plaque sur son cadre */
     porte: { x: 97.3, haut: -5.3 },
   },
@@ -110,7 +110,7 @@ export const GAUCHE = [
   ...[116.4, GRAND.lac.plafond + 0.5, 112.8, GRAND.lac.plafond, 109.4, GRAND.lac.plafond + 0.3, 107.6, -6.2, GRAND.lac.de, -7.8],
   ...[GRAND.lac.de, GRAND.fond, GRAND.a, GRAND.fond],
   ...GRAND.niches.filter(q => q[0] > 0).flatMap(niche),
-  ...[GRAND.a, 2.75, 102, 3.05, GRAND.trappe.a, 3.2, GRAND.trappe.a, QUAI],
+  ...[GRAND.a, 2.75, 102, 3.05, GRAND.trappe.a, 3.2, GRAND.trappe.a, GRAND.trappe.y],
 ];
 /* entre la vasque et le creux : un bloc, sous lequel passe le boyau */
 export const BLOC = [
@@ -127,7 +127,7 @@ export const VOUTE = [
   /* la paroi de gauche du grand puits, jusqu'à la trappe */
   ...[GRAND.de, GRAND.porte.haut],
   ...GRAND.niches.filter(q => q[0] < 0).flatMap(niche),
-  ...[GRAND.de, 2.75, 98.6, 3.05, GRAND.trappe.de, 3.2, GRAND.trappe.de, QUAI],
+  ...[GRAND.de, 2.75, 98.6, 3.05, GRAND.trappe.de, 3.2, GRAND.trappe.de, GRAND.trappe.y],
 ];
 /* des corniches, sur la paroi du fond : [de, à, leur dessus, leur épaisseur]. Elles montent en lacet vers le trou. */
 export const CORNICHES = [
