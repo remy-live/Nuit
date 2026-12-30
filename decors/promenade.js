@@ -3,10 +3,11 @@
    x : où il est sur la carte, en mètres ; large : sa longueur ; choses : ce qui s'y trouve, une à une ou par paquets ;
    sol(x) : la hauteur du sol sous ses pieds, sans quoi c'est le sable ; coupes : là où il s'arrête net ; echelles : [x, haut, bas] ;
    plaine : le sable ne commence qu'à cette distance, derrière la ville ; mur : elle marche devant un mur, qui reçoit la lumière ;
-   fond : la rue de derrière { z, sol, de, a, passages, marches } (monde/plans.js) ; choses est alors une fonction de ces deux plans ;
+   fond : la rue de derrière { z, sol, de, a, passages } (monde/plans.js, passages.js) ; choses est alors une fonction de ces deux plans ;
    assise : de combien elle est sous le milieu de l'image ; vh : la hauteur du cadre, devant et derrière */
 import { T, borne, entre, halo, lumiere } from '../film/dessin.js';
 import { teinte } from '../descente/decor.js';
+import { GIRON, MARCHES, PIED } from './passages.js';
 import { rayonner } from '../monde/clarte.js';
 import { lieu } from '../monde/niveau.js';
 import { camera, carteDeLaLanterne, dansLImage, dansLeCadre, horizon, solDevant } from '../monde/paysage.js';
@@ -75,9 +76,17 @@ export const promenade = ({
     m.vent0 = 0;
     N.lanterne(1);
     P.prendreLampe();
-    const plans = fond && Plans(N, { ...fond, dx, sols: [haut, fond.sol] });
-    if (derriere) plans.poser(x0 + ou, 1);
-    const L = (fond ? choses(plans) : choses).flat(),
+    const plans =
+      fond &&
+      Plans(N, {
+        rues: [
+          { z: PLAN, dx: 0 },
+          { z: fond.z, dx },
+        ],
+        passages: fond.passages.map(([de, a]) => ({ rue: 0, de, a, sols: [haut, fond.sol], marches: [PIED, MARCHES, GIRON] })),
+      });
+    if (derriere) plans.poser(x0 + ou, 1, fond.sol(x0 + ou));
+    const L = (fond ? choses({ coulisse: plans.coulisse() }) : choses).flat(),
       pres = L.filter(q => q.z <= PLAN).sort((a, b) => b.z - a.z),
       loin = L.filter(q => q.z > PLAN),
       vu = () => plans?.vu() || { x: P.x, y: P.y, z: PLAN, k: 0, avance: P.f },

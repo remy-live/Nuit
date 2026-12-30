@@ -57,7 +57,7 @@ export const toile = (style, x, y, z, peindre, { nuit = 0, rang = z, coulisse = 
           }),
         );
       /* de loin, son image ; et de près aussi, si rien n'y bouge. On la mesure d'abord : on passe partout, sans rien peindre. */
-      if (!coulisse && (fixe || estLoin(s))) {
+      if (oe === large && (fixe || estLoin(s))) {
         const cote = profonde ? [((oe.x - x) / (z - oe.z)) * 30, ((oe.y - y) / (z - oe.z)) * 30] : [],
           etat = [brume, ...cote].map(Math.round).join();
         if (

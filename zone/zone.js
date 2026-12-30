@@ -9,6 +9,7 @@ import { MORCEAUX } from '../musique.js';
 import { ATTIRANCE, ENIGMES, ENNEMIS, FEU, ONDEES, TEMPS } from './enigmes.js';
 import { AU_PHARE, AUTOUR, DEHORS } from './etapes.js';
 import { ETATS } from './etats.js';
+import { QUARTIER } from './quartier.js';
 
 const W = 340,
   LARGE = 408,
@@ -34,6 +35,7 @@ MER.choix = Math.min(MERS.length - 1, Math.max(0, lire(CLE)));
 
 /* une rubrique, ses sous-rubriques, et ce qu'on y trouve : des lieux où jouer, sauf le film et ses mers. (Le film range ses tableaux au départ : on ne les lit qu'après.) */
 const ranger = () => [
+  { nom: 'La ville', rayons: [['Maquette : le quartier sous la pluie', QUARTIER]] },
   {
     nom: 'Les décors',
     rayons: [

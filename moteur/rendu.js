@@ -1319,7 +1319,8 @@ function Rendu(cv) {
   const PAREILS = new Set(['caisse', 'planche', 'pierre', 'tonneau', 'bouee', 'rocher']),
     images = new Map();
   function imageDe(b) {
-    const fin = 2 ** (Math.ceil(Math.log2(cv.width / r.vw) * 2) / 2),
+    const t = g.getTransform(),
+      fin = 2 ** (Math.ceil(Math.log2(Math.hypot(t.a, t.b)) * 2) / 2),
       cle = [b.k, b.w, b.h, b.r, b.mat, b.fragile, b.brise, b.anneaux.join(), fin].join('|'),
       L = (b.rond ? b.r * 2 : b.w) + 6,
       H = (b.rond ? b.r * 2 : b.h) + 6;
@@ -2394,7 +2395,7 @@ function Rendu(cv) {
     const suit = o.fige ? 0 : 1;
     m = m0;
     P = P0;
-    r.scene = { m, P };
+    r.scene = { m, P, o };
     const cr = m.crabe,
       mn = cr?.mene && !cr.sac;
     if (P.absent) {
@@ -2535,6 +2536,15 @@ function Rendu(cv) {
       }
     }
     if (!decor) charpente();
+    /* un lieu en profondeur pose lui-même ce qu'il contient, plan par plan : r.morceau */
+    if (!decor?.parMorceaux) contenu(decor);
+    decor?.devant(g, r, m, P);
+    if (!decor?.parMorceaux) invite(o);
+    if (o.vue) dessous(nappes);
+  }
+  /* ce qui vit là : les machines, l'eau, les choses, elle. decor : ce que le lieu peint au milieu de tout cela */
+  function contenu(decor) {
+    const l = m.lampe;
     machines();
     miroirs();
     rais();
@@ -2565,7 +2575,7 @@ function Rendu(cv) {
     if (m.crabe && !m.crabe.sac) dessineCrabe(m.crabe, clair(m.crabe.x, m.crabe.y) > 0.06, m.t);
     for (const t of m.treuils) if (!t.bob && VU(t.x, 40)) manivelle(t);
     if (P.absent) for (const q of m.fanaux) fanal(q);
-    else if (!l.tenue) lanterne();
+    else if (!l.tenue && VU(l.x)) lanterne();
     /* un niveau peut dire de quelle lumière elle est éclairée, là où elle est ; et la peindre lui-même, quand elle passe derrière le décor */
     const sienne = decor?.teinte?.(P.x, P.y - 22) ?? null;
     P.absent || decor?.ailleurs?.()
@@ -2650,34 +2660,7 @@ function Rendu(cv) {
           );
         }
       }
-    /* la pluie : des traits fins, penchés comme elle tombe ; à l'arrivée, un petit éclat */
-    for (const q of m.gouttesPluie || []) {
-      if (!VU(q.x, 10)) continue;
-      const z = clair(q.x, q.y),
-        c = z > 0.15 ? '#d8e6ea' : '#7f9dbd',
-        al = 0.5 + 0.4 * z;
-      if (q.t) {
-        const u = q.t / 0.16;
-        for (const s of [-1, 1])
-          poly(
-            c,
-            [
-              q.x + s * u * 3,
-              q.y - 1 - u * 2.5 * (1 - u) * 3,
-              q.x + s * (u * 3 + 0.9),
-              q.y - 0.6 - u * 2.5 * (1 - u) * 3,
-              q.x + s * u * 3,
-              q.y - 0.2 - u * 2.5 * (1 - u) * 3,
-            ],
-            al * (1 - u),
-          );
-        continue;
-      }
-      const v = Math.hypot(q.vx, q.vy),
-        a = q.vx / v,
-        b = q.vy / v;
-      poly(c, [q.x - b * 0.42, q.y + a * 0.42, q.x + b * 0.42, q.y - a * 0.42, q.x - a * q.l * 1.5, q.y - b * q.l * 1.5], al);
-    }
+    pluie();
     for (const f of m.souffles) jet(f);
     if (m.vent)
       for (let i = 0; i < 9; i++) {
@@ -2727,15 +2710,74 @@ function Rendu(cv) {
         P.x - 9,
         P.y - 44,
       ]);
-    decor?.devant(g, r, m, P);
-    // ce que ferait la touche action
+  }
+  /* la pluie : des traits fins, penchés comme elle tombe ; à l'arrivée, un petit éclat. Il y en a des centaines : par paquets de même clarté, chacun d'un seul geste. */
+  function pluie() {
+    const paquets = new Map(),
+      ajouter = (z, a, p) => {
+        const c = z > 0.15 ? '#d8e6ea' : '#7f9dbd',
+          al = Math.round(a * 10) / 10,
+          cle = c + al;
+        if (!al) return;
+        if (!paquets.has(cle)) paquets.set(cle, { c, al, L: [] });
+        paquets.get(cle).L.push(p);
+      };
+    for (const q of m.gouttesPluie || []) {
+      if (!VU(q.x, 10)) continue;
+      const z = clair(q.x, q.y),
+        al = 0.5 + 0.4 * z;
+      if (q.t) {
+        const u = q.t / 0.16,
+          v = q.y - u * 2.5 * (1 - u) * 3;
+        for (const s of [-1, 1])
+          ajouter(z, al * (1 - u), [
+            [q.x + s * u * 3, v - 1],
+            [q.x + s * (u * 3 + 0.9), v - 0.6],
+            [q.x + s * u * 3, v - 0.2],
+          ]);
+        continue;
+      }
+      const v = Math.hypot(q.vx, q.vy),
+        a = q.vx / v,
+        b = q.vy / v;
+      ajouter(z, al, [
+        [q.x - b * 0.42, q.y + a * 0.42],
+        [q.x + b * 0.42, q.y - a * 0.42],
+        [q.x - a * q.l * 1.5, q.y - b * q.l * 1.5],
+      ]);
+    }
+    for (const { c, al, L } of paquets.values()) {
+      g.globalAlpha = al;
+      g.fillStyle = c;
+      chemin(L);
+      g.fill();
+    }
+    g.globalAlpha = 1;
+  }
+  /* un morceau du monde [gauche, haut, droite, bas], peint sur cette toile dans le repère qu'on y a posé ; comme si on ne regardait que lui. lieu : ce qu'il faut savoir pour la peindre, elle (teinte, ailleurs) */
+  r.morceau = (toile, [x0, y0, x1, y1], lieu, o) => {
+    const avant = [g, G, cam, r.cx, r.cy, r.vw, r.vh];
+    g = G = toile;
+    [r.cx, r.cy, r.vw, r.vh] = [x0, y0, x1 - x0, y1 - y0];
+    cam = [x0, y0];
+    allumer();
+    g.save();
+    g.beginPath();
+    g.rect(x0, y0, x1 - x0, y1 - y0);
+    g.clip();
+    contenu(lieu);
+    if (!lieu.ailleurs()) invite(o);
+    g.restore();
+    [g, G, cam, r.cx, r.cy, r.vw, r.vh] = avant;
+  };
+  /* ce que ferait la touche action */
+  function invite(o) {
     if (o.but && P.mode === 'libre' && !P.porte && !P.prise && !(P.pousse > 0) && o.but.nom !== 'poser la lanterne') {
       const { x, y } = o.but,
         q = 2.3 + Math.sin(m.t * 5) * 0.5,
         Y = y - 9;
       poly('#fff3c4', [x, Y - q * 1.4, x + q * 0.8, Y, x, Y + q * 1.4, x - q * 0.8, Y], 0.9);
     }
-    if (o.vue) dessous(L);
   }
   function dessous(L) {
     /* les colonnes de la simulation : leur contenu, et la vitesse qui passe de l'une à l'autre */ const e = m.eau;

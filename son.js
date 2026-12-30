@@ -328,6 +328,9 @@ export const Son = (() => {
       creux: souffle(rose, 'lowpass', 150, 0.9, maitre),
       vent: souffle(rose, 'bandpass', 480, 3.2, maitre),
       feu: souffle(blanc, 'bandpass', 1500, 1.5, maitre),
+      /* la pluie : ce qui tombe sur les pavés, tout près, et la rumeur des toits, plus loin */
+      paves: souffle(blanc, 'bandpass', 4200, 0.5, maitre),
+      toits: souffle(rose, 'bandpass', 950, 0.6, maitre),
       ronron: ro,
       voix: [],
     };
@@ -511,6 +514,8 @@ export const Son = (() => {
     v.porte.gain.setTargetAtTime(marche && !muet ? 1 : 0, c, 0.25);
     vers(v.vague.g, N.mer * 0.56 * (0.45 + 0.55 * houle));
     vers(v.ecume.g, N.mer * 0.036 * houle ** 2);
+    vers(v.paves.g, (N.pluie || 0) * 0.03 * (0.85 + 0.15 * Math.sin(h * 0.9)));
+    vers(v.toits.g, (N.pluie || 0) * 0.5 * (0.8 + 0.2 * Math.sin(h * 0.37)));
     vers(v.creux.g, N.creux * 1.5 * (0.75 + 0.25 * Math.sin(h * 0.4)));
     vers(v.vent.g, N.vent * 2 * (0.7 + 0.3 * Math.sin(h * 0.31) * Math.sin(h * 0.83)));
     v.vent.f.frequency.setTargetAtTime(430 + 150 * Math.sin(h * 0.27) + 60 * Math.sin(h * 0.71), c, 0.3);
@@ -542,7 +547,7 @@ export const Son = (() => {
     dernier = -1;
     mene = !!musique?.suivre(choix === undefined ? musiqueDuLieu(N) : [choix], marche);
     const [moments, niveaux] = PARTITIONS[N.m.sc.nom] || [PARTOUT, niveauxPartout];
-    regler(niveaux(N), h, marche);
+    regler({ ...niveaux(N), pluie: N.m.pluie }, h, marche);
     if (marche) {
       const L = moments.find(q => q[0](N))[1];
       /* chaque moment nouveau commence par une note seule */

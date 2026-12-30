@@ -6,8 +6,10 @@ import { T, horsDeVue } from '../film/dessin.js';
 const LOIN = 8, // moins que cela par mètre, l'image ayant 200 de haut : elle-même n'y est pas plus haute qu'un doigt
   VIE = 100, // au bout de tant d'images, on la repeint
   PAR_IMAGE = 6, // et pas plus de tant à la fois
-  GRANDE = 2048; // plus large, elle ne gagnerait rien
-const images = new WeakMap();
+  GRANDE = 2048, // plus large, elle ne gagnerait rien
+  OUBLI = 240; // sortie de l'image depuis tant d'images, on la rend : un téléphone n'a pas tant de mémoire
+const images = new WeakMap(),
+  gardees = new Set();
 let jour = 0,
   reste = 0,
   occupe = false;
@@ -15,6 +17,13 @@ let jour = 0,
 export const nouvelleImage = () => {
   jour++;
   reste = PAR_IMAGE;
+  if (jour % 60) return;
+  for (const v of gardees)
+    if (jour - v.vue > OUBLI) {
+      v.toile.width = v.toile.height = 0;
+      v.toile = null;
+      gardees.delete(v);
+    }
 };
 export const estLoin = s => s < LOIN && !occupe;
 /* qui : la chose, toujours la même d'une image à l'autre ; X, Y : où est son pied, dans les mesures où l'on peint ; s : combien y mesure son mètre ; etat : ce qui la change (sa lumière, le côté qu'on en voit) ;
@@ -33,6 +42,11 @@ export function deLoin(qui, X, Y, s, etat, faire) {
     voulu = 2 ** (Math.ceil(Math.log2(fin) * 2) / 2),
     change = v.etat !== etat || v.fin < voulu * 0.99 || v.fin > voulu * 2.1 || jour - v.jour > VIE;
   if (v.trop <= voulu) return false;
+  /* on sait où elle tombe : hors de l'image, il n'y a rien à faire */
+  if (v.cadre) {
+    const [a, b, c, d] = v.cadre;
+    if (horsDeVue([X + a * s, Y + b * s, X + c * s, Y + d * s], 1, false)) return true;
+  }
   if (!v.toile || v.fin < voulu * 0.6 || (change && reste > 0)) {
     reste--;
     const [cadre, peindre] = faire(),
@@ -44,8 +58,8 @@ export function deLoin(qui, X, Y, s, etat, faire) {
       { vue } = T;
     toile.width = l;
     toile.height = h;
-    v = { toile, cadre, etat, fin: voulu, jour };
-    images.set(qui, v);
+    Object.assign(v, { toile, cadre, etat, fin: voulu, jour });
+    gardees.add(v);
     T.g = toile.getContext('2d');
     T.vue = null;
     occupe = true;
@@ -55,12 +69,13 @@ export function deLoin(qui, X, Y, s, etat, faire) {
     T.vue = vue;
     T.g = g;
   }
+  v.vue = jour;
   const [a, b] = v.cadre,
     x = X + (a - 1 / v.fin) * s,
     y = Y + (b - 1 / v.fin) * s,
     l = (v.toile.width / v.fin) * s,
     h = (v.toile.height / v.fin) * s;
-  if (!horsDeVue([x, y, x + l, y + h])) g.drawImage(v.toile, x, y, l, h);
+  g.drawImage(v.toile, x, y, l, h);
   return true;
 }
 /* le cadre d'une suite de points */

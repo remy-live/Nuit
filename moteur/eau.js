@@ -848,16 +848,17 @@ function Eau(m, sc, lire) {
       }
     }
   }
-  /* ── la pluie ── m.pluie : de 0 à 1. Chaque goutte tombe pour de vrai, penchée par le vent, et laisse son eau là où elle s'arrête : dans un bassin, sur une pente, dans un seau. */
+  /* ── la pluie ── m.pluie : de 0 à 1. m.averse : [gauche, droite, haut], là où il pleut, si ce n'est pas partout. sc.attirance : la lumière attire aussi l'eau qui tombe, la pluie penche vers elle, de tant. Chaque goutte tombe pour de vrai, penchée par le vent, et laisse son eau là où elle s'arrête : dans un bassin, sur une pente, dans un seau. */
   const pluie = o0 => {
       const P = (m.gouttesPluie ??= []);
-      const n = (((m.pluie || 0) * LW) / 320) * 8;
-      o0.pl = (o0.pl || 0) + n;
+      const [g, d, haut] = m.averse || [-80, LW + 80, -24],
+        attirance = m.sc.attirance || 0;
+      o0.pl = (o0.pl || 0) + (((m.pluie || 0) * (d - g - 160)) / 320) * 8;
       while (o0.pl >= 1) {
         o0.pl--;
         const v = 210 + Math.random() * 50,
           vx = m.vent * 9;
-        P.push({ x: Math.random() * (LW + 160) - 80, y: -24 - Math.random() * 20, vx, vy: v, l: 5 + Math.random() * 4, t: 0 });
+        P.push({ x: g + Math.random() * (d - g), y: haut - Math.random() * 20, vx, vy: v, l: 5 + Math.random() * 4, t: 0 });
       }
       for (let i = P.length - 1; i >= 0; i--) {
         const q = P[i];
@@ -866,6 +867,13 @@ function Eau(m, sc, lire) {
           if (q.t > 0.16) P.splice(i, 1);
           continue;
         }
+        if (attirance)
+          for (const l of m.lumieres) {
+            const dx = l.x - q.x,
+              dy = l.y - q.y,
+              e = Math.hypot(dx, dy);
+            if (e < 130 && dy > -10) q.vx += ((dx / (e + 12)) * attirance * (l.k ?? 1) * (1 - e / 130)) / 60;
+          }
         q.x += q.vx / 60;
         q.y += q.vy / 60;
         const dedans = q.x > -18 && q.x < LW + 18;

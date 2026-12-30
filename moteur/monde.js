@@ -167,7 +167,7 @@ function Monde(sc) {
         : new planck.Box((b.w / 2) * S, (b.h / 2) * S);
     b.F = b.B.createFixture(forme, {
       density: b.d,
-      friction: b.mat === 'fer' ? 0.5 : 0.62,
+      friction: b.mu ?? (b.mat === 'fer' ? 0.5 : 0.62), // mu : ce qui est mouillé glisse
       restitution: 0,
       filterCategoryBits: 2,
       filterMaskBits: b.fantome ? 0 : (b.menu = b.petit && Math.max(b.w, b.h) <= 12.5 ? 1 : 0) ? 0xffff & ~4 : 0xffff,
