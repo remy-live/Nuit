@@ -1249,7 +1249,9 @@ function Rendu(cv) {
     if (b.k === 'vantail') return;
     /* un niveau peut dessiner lui-même ce qu'il apporte */
     if (b.dessin) {
-      if (VU(b.x, b.R + 10)) b.dessin(g, b);
+      if (!VU(b.x, b.R + 10)) return;
+      b.dessin(g, b);
+      noyer(b, T0.eau, 0.62);
       return;
     }
     if (b.k === 'ballon') {

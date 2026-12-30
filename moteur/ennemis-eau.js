@@ -16,33 +16,10 @@ const appelDe = (m, x, y, porte) => {
   }
   return best;
 };
-/* L'ONDÉE : une flaque qui dort. Une lumière passe, elle se lève en vague, et la suit sur le sol. Elle ne grimpe pas, elle tombe dans les trous ; dans un bassin, elle s'enfonce et redevient de l'eau : le bassin monte de ce qu'elle était.
-   Une lumière trop haute pour elle, elle tourne dessous. Tout ce qu'elle peut est à sa taille.
-   { k: 'ondee', x, y, w (sa largeur), h (sa hauteur, debout), porte (de si loin elle voit une lumière), allure (comment la peindre ; sinon, une vague) } */
-/* son profil, du dos à la lèvre, tournée vers la lumière : [de long, de haut]. Couchée, ce n'est qu'une flaque. */
-const VAGUE = [
-  [-1.15, 0],
-  [-0.86, 0.1],
-  [-0.6, 0.3],
-  [-0.38, 0.56],
-  [-0.16, 0.8],
-  [0.08, 0.95],
-  [0.32, 1],
-  [0.54, 0.93],
-  [0.68, 0.78],
-  [0.7, 0.66],
-  [0.56, 0.76],
-  [0.4, 0.74],
-  [0.3, 0.6],
-  [0.27, 0.42],
-  [0.34, 0.24],
-  [0.52, 0.09],
-  [0.8, 0],
-];
-const AIRE =
-  Math.abs(VAGUE.reduce((a, [x, y], i) => a + x * VAGUE[(i + 1) % VAGUE.length][1] - y * VAGUE[(i + 1) % VAGUE.length][0], 0)) /
-  2;
-const CRETE = 8; // jusqu'à ce point-là, le bord prend la lumière
+/* L'ONDÉE : une flaque qui dort. Une lumière passe, elle se lève et la suit sur le sol. Elle ne grimpe pas. Une lumière trop haute pour elle, elle tourne dessous.
+   C'est de l'eau, la même que toute l'eau du jeu (eau.js la peint avec elle) : elle se fond dans une autre, et au-dessus d'un bassin elle ne tombe pas, elle coule. Elle maigrit de ce qu'elle verse, et le bassin monte d'autant.
+   Tout ce qu'elle peut est à sa taille.
+   { k: 'ondee', x, y, w (sa largeur), h (sa hauteur, debout), porte (de si loin elle voit une lumière), allure (une autre façon de la peindre) } */
 /* une ligne brisée, passée au plus doux : n points entre deux */
 const arrondie = (L, n) =>
   L.flatMap((p, i) => {
@@ -50,72 +27,38 @@ const arrondie = (L, n) =>
     if (i === L.length - 1) return [p];
     return Array.from({ length: n }, (_, j) => {
       const t = j / n;
-      return [0, 1].map(
-        q =>
+      return p.map(
+        (v, q) =>
           0.5 *
-          (2 * p[q] +
-            (b[q] - a[q]) * t +
-            (2 * a[q] - 5 * p[q] + 4 * b[q] - c[q]) * t * t +
-            (3 * p[q] - a[q] - 3 * b[q] + c[q]) * t ** 3),
+          (2 * v + (b[q] - a[q]) * t + (2 * a[q] - 5 * v + 4 * b[q] - c[q]) * t * t + (3 * v - a[q] - 3 * b[q] + c[q]) * t ** 3),
       );
     });
   });
-/* une vague, le pied en (x, y), longue de 2 l, haute de H, penchée vers sens. k : 0 elle dort, 1 elle est dressée. Elle respire, son dos se creuse, sa lèvre tremble.
-   mince : l'épaisseur du bord qui prend la lumière ; corps : sa couleur, celle de l'eau d'où elle vient */
-function dresserVague({ x, y, l, H, sens, k, t, mince = 1, corps = '#1b6076' }) {
-  const e = H / 34, // ce qui bouge est à sa taille
-    fin = e > 1.5 ? 4 : 1, // une grande vague a plus de points : on n'y voit pas d'angles
-    profil = fin === 1 ? VAGUE : arrondie(VAGUE, fin),
-    lent = 1 / Math.sqrt(e),
-    couche = u => Math.sin(cl((u + 1.15) / 1.95, 0, 1) * Math.PI),
-    en = ([u, v]) => [
-      x + (u * (0.9 + 0.1 * k) * l + k * v * e * (3.2 * Math.sin(t * 2.3 * lent - v * 2.6) + 1.5)) * sens,
-      y - v * lp(2.6, H, k) * (1 + 0.05 * Math.sin(t * 3.4 * lent + u * 4)),
-    ],
-    bord = profil.map(([u, v]) => en([u, lp(couche(u), v, k)]));
-  poly(corps, bord.flat());
-  if (k > 0.2) {
-    /* des nappes plus claires remontent son dos jusqu'à la lèvre */
-    const L = profil.slice(fin, 6 * fin + 1);
-    for (const [a, b, c] of [
-      [0.84, 0.72, '#24788a'],
-      [0.58, 0.48, '#2b8896'],
-    ])
-      poly(
-        c,
-        [...L.map(([u, v]) => en([u * a + 0.03, v * a])), ...L.toReversed().map(([u, v]) => en([u * b + 0.05, v * b]))].flat(),
-        k,
-      );
-    /* le creux, sous la lèvre */
-    const creux = [
-      [0.66, 0.68],
-      [0.54, 0.73],
-      [0.38, 0.71],
-      [0.28, 0.58],
-      [0.25, 0.42],
-      [0.12, 0.5],
-      [0.16, 0.74],
-      [0.36, 0.86],
-    ];
-    poly('#123f58', creux.flatMap(en), 0.7 * k);
-  }
-  /* le bord qui prend la lumière, le même que celui de toutes les eaux */
-  const E = bord.slice(fin - 1, k > 0.5 ? CRETE * fin + 1 : undefined);
-  E.forEach((p, i) => {
-    if (!i) return;
-    const w = (0.35 + 0.75 * Math.sin((Math.PI * i) / (E.length + 1))) * mince;
-    limb('#5fc6cc', ...E[i - 1], w, ...p, w);
-  });
-  if (k < 0.5) return;
-  /* quelques gouttes se détachent de la lèvre */
-  for (let i = 0; i < 3 * Math.ceil(e); i++) {
-    const q = (t * 0.8 * lent + i * 0.37) % 1,
-      [a, b] = en([0.66 + 0.24 * ((i * 0.618) % 1), 0.7]),
-      Y = b + q * q * H * 0.7,
-      s = Math.sqrt(e);
-    if (Y < y - 1) poly('#7fdcd8', [a - 0.9 * s, Y, a, Y - 1.9 * s, a + 0.9 * s, Y, a, Y + 1.2 * s], k * (1 - q));
-  }
-}
+/* son corps, debout : une échine qui part du sol, loin derrière, monte et se recourbe vers la lumière ; et la nappe qui coule dessous. [de long, de haut, épaisseur] */
+const ECHINE = arrondie(
+  [
+    [-1.2, 0, 0.03],
+    [-0.86, 0.09, 0.09],
+    [-0.5, 0.25, 0.17],
+    [-0.18, 0.44, 0.24],
+    [0.08, 0.62, 0.24],
+    [0.3, 0.78, 0.18],
+    [0.52, 0.85, 0.12],
+    [0.7, 0.78, 0.085],
+    [0.78, 0.65, 0.055],
+  ],
+  3,
+);
+const NAPPE = arrondie(
+  [
+    [-1.1, 0, 0.05],
+    [-0.5, 0.05, 0.13],
+    [0, 0.12, 0.22],
+    [0.34, 0.05, 0.14],
+    [0.86, 0, 0.05],
+  ],
+  3,
+);
 function Ondee(m, P, o) {
   const g = {
     k: 'ondee',
@@ -128,57 +71,151 @@ function Ondee(m, P, o) {
     f: 1,
     sens: 1,
     repos: 0,
-    eau: null,
+    reste: 1, // la part d'elle qui n'a pas coulé
+    bord: null, // là où elle coule : { x, y, s : vers où }
     fini: 0,
     vers: null,
     pres: 0,
   };
-  /* ce qui l'arrête, ce qui la porte. Autour d'une petite chose, l'eau passe. */
-  const petite = b => !b.fixe && Math.max(b.w || 2 * b.r, b.h || 2 * b.r) < 0.6 * (o.h || 34);
-  const touche = (x0, y0, x1, y1) => m.sonde(x0, y0, x1, y1, petite);
-  const sous = (x, y) => touche(x, y - 12, x, y + 5);
   const dt = 1 / 60;
   const HAUT = o.h || 34,
     LONG = g.w * 0.68,
-    COEUR = HAUT * 0.53, // à cette hauteur, ce qui en elle va vers la lumière
-    GOUTTES = Math.ceil((AIRE * LONG * HAUT) / 9),
     pas = (o.x * 0.618) % 6.28; // chacune a son pas
-  /* rendue à l'eau : elle s'enfonce, et le bassin reçoit ce qu'elle était, ni plus ni moins */
-  function seFondre() {
-    const { eau } = g;
-    g.vy += (74 - g.vy) * dt * 6;
-    g.y += g.vy * dt;
-    g.x += g.vx * dt;
-    g.vx *= 0.97;
-    eau.n = m.niveau(g.x, Math.max(g.y - 2, eau.n + 1), 200) ?? eau.n;
-    const k = cl((g.y - eau.n) / Math.max(4, HAUT * g.h), 0, 1);
-    for (let i = 0; i < 6 && eau.verse < k * GOUTTES; i++, eau.verse++)
-      m.verse(g.x + (hz(eau.verse) - 0.5) * g.w * 1.3, eau.n - 1, g.vx, 30, (AIRE * LONG * HAUT) / GOUTTES);
-    if (k >= 1 && eau.verse >= GOUTTES) g.fini = 1;
+  const taille = () => Math.sqrt(g.reste);
+  const leve = () => g.h * g.h * (3 - 2 * g.h);
+  /* ce qui l'arrête, ce qui la porte. Autour d'une petite chose, l'eau passe. */
+  const petite = b => !b.fixe && Math.max(b.w || 2 * b.r, b.h || 2 * b.r) < 0.6 * HAUT;
+  const touche = (x0, y0, x1, y1) => m.sonde(x0, y0, x1, y1, petite);
+  const sous = (x, y) => touche(x, y - 12, x, y + 5);
+
+  /* ── son corps ── des tronçons ronds, [x, y, r, x, y, r], que l'eau du jeu fond ensemble */
+  const troncons = (L, k, t) => {
+    const e = taille(),
+      [l, H] = [LONG * e, HAUT * e],
+      Q = L.map(([u, v, r], i) => {
+        const c = i / (L.length - 1),
+          /* une onde court en elle, du sol à la lèvre ; et tout son haut balance */
+          onde = Math.sin(t * 4.4 - c * 8 + pas),
+          x = u * l * (0.92 + 0.08 * k) + k * v * H * (0.05 + 0.1 * Math.sin(t * 2.1 - v * 2.4 + pas)),
+          y = k * v * H * (1 + 0.05 * Math.sin(t * 3.1 + u * 4 + pas));
+        let [X, Y] = [g.x + x * g.sens, g.y - y];
+        /* ce qui dépasse le bord s'y plie, et descend */
+        const b = g.bord,
+          d = b && !b.eau ? (X - b.x) * b.s : 0;
+        if (d > 0) {
+          const bas = 1 - cl(v * 1.1, 0, 0.75);
+          X = lp(X, b.x + b.s * Math.min(d, 3), bas);
+          Y += d * lp(0.35, 1.2, bas);
+        }
+        return [
+          X,
+          Y,
+          lp(
+            2.3 * Math.sqrt(Math.max(0, 1 - (u / 1.2) ** 2)) * Math.min(1, e * 1.6),
+            Math.max(1.2, r * H * (1 + 0.16 * onde)),
+            k,
+          ),
+        ];
+      });
+    return Q.slice(1).map((q, i) => [...Q[i], ...q]);
+  };
+  g.troncons = () => (o.allure ? [] : [...troncons(NAPPE, leve(), m.t), ...troncons(ECHINE, leve(), m.t)]);
+  /* ce qu'elle contient d'eau : la surface de son corps, debout */
+  const CONTENU = (() => {
+    const K = [...troncons(NAPPE, 1, 0), ...troncons(ECHINE, 1, 0)];
+    let n = 0;
+    for (let y = g.y - HAUT * 1.3; y < g.y; y += 1.5)
+      for (let x = g.x - LONG * 1.4; x < g.x + LONG * 1.4; x += 1.5) if (K.some(q => auTroncon(x, y, q) < 0.92)) n++;
+    return n * 2.25;
+  })();
+  g.contenu = CONTENU;
+  if (!o.allure) (m.corpsDEau ??= []).push(g);
+
+  /* ── elle coule ── un peu d'elle devient de l'eau, là, avec cet élan */
+  function verser(a, x, y, vx, vy) {
+    a = Math.min(a, g.reste * CONTENU);
+    m.verse(x, y, vx, vy, a);
+    g.reste -= a / CONTENU;
+    if (g.reste * CONTENU < 1) g.fini = 1;
   }
   const hz = i => (i * 0.618) % 1;
+  let n = 0; // combien de fois elle a versé
+  /* de ce côté, sous elle, l'eau commence, ou le sol s'arrête au-dessus de l'eau */
+  function chercherLeBord(s) {
+    let { y } = g;
+    for (let d = 0; d <= LONG * taille() * 0.85; d += 3) {
+      const x = g.x + s * d;
+      if (m.dedans(x, y - 2)) return { x, y: m.niveau(x, y - 2, 200) ?? y, s, eau: 1 };
+      const h = touche(x, y - 10, x, y + 10);
+      if (h) {
+        y = h.y;
+        continue;
+      }
+      const X = x + s * 6,
+        eau = m.niveau(X, y - 2, 600);
+      return eau != null && !touche(X, y - 2, X, eau) ? { x, y, s } : null;
+    }
+    return null;
+  }
+  function couler() {
+    const { x, y, s, eau } = g.bord,
+      l = LONG * taille(),
+      /* d'autant plus vite qu'elle est penchée au-dessus du vide */
+      debit = 380 * cl(1.25 - ((x - g.x) * s) / (0.8 * l), 0, 1) * lp(0.2, 1, g.h) * lp(0.45, 1, g.reste);
+    n++;
+    verser(
+      debit * dt + 0.2,
+      x + s * (2 + 4 * hz(n)),
+      y + (eau ? -1 : 1 + 5 * hz(n * 3)),
+      s * (6 + 52 * hz(n * 7) ** 1.5),
+      24 + 24 * hz(n * 5),
+    );
+  }
+  /* tombée dedans : toute d'un coup */
+  function sEcraser() {
+    const niveau = m.niveau(g.x, g.y - 2, 200) ?? g.y;
+    if (!g.plouf) {
+      g.plouf = 1;
+      m.onde(g.x, 60);
+      m.sons.push('plouf');
+      for (let i = 0; i < 8; i++) {
+        const c = i % 2 ? 1 : -1;
+        verser(CONTENU * 0.02, g.x + c * g.w * 0.5, niveau - 2, c * (24 + 9 * i), -70 - 12 * (i % 3));
+      }
+    }
+    g.vy *= 0.9;
+    g.y += g.vy * dt;
+    for (let i = 0; i < 6 && !g.fini; i++) verser(CONTENU / 70, g.x + (hz(n++) - 0.5) * g.w * 1.2, niveau - 1, g.vx * 0.5, 30);
+  }
+
   g.pas = () => {
     if (g.fini) return;
-    if (g.eau) return seFondre();
+    if (g.plouf || (g.vy > 30 && m.dedans(g.x, g.y - 2))) return sEcraser();
     g.repos = Math.max(0, g.repos - dt);
-    const l = g.repos ? null : appelDe(m, g.x, g.y - 14, o.porte || 160),
+    const e = taille(),
+      coeur = HAUT * 0.53 * e, // à cette hauteur, ce qui en elle va vers la lumière
+      l = g.repos ? null : appelDe(m, g.x, g.y - 14, o.porte || 160),
       debout = l ? 1 : 0,
-      portee = l ? (l.lampe ? 0.5 : 0.7) * HAUT : 0,
+      portee = l ? (l.lampe ? 0.5 : 0.7) * HAUT * e : 0,
       /* trop haute : elle va et vient dessous */
-      loin = l && g.y - COEUR - l.y > portee ? Math.sin(m.t * 0.9 + pas) * g.w * 1.1 : 0;
+      loin = l && g.y - coeur - l.y > portee ? Math.sin(m.t * 0.9 + pas) * g.w * 1.1 : 0;
     /* où elle regarde, et si elle y touche presque */
     if (l) g.vers = [l.x, l.y];
-    g.pres += ((l ? cl(1.5 - Math.hypot(l.x - g.x, l.y - g.y + COEUR) / (1.18 * HAUT), 0, 1) : 0) - g.pres) * dt * 6;
+    g.pres += ((l ? cl(1.5 - Math.hypot(l.x - g.x, l.y - g.y + coeur) / (1.18 * HAUT), 0, 1) : 0) - g.pres) * dt * 6;
     g.h += (debout - g.h) * dt * (debout ? 1.6 : 2.6);
     /* elle avance quand elle est levée, par poussées, comme la mer sur le sable */
-    const but = l && g.h > 0.55 ? cl((l.x + loin - g.x) * 1.4, -44, 44) * (0.72 + 0.28 * Math.sin(m.t * 3.4)) : 0;
-    g.vx += (but - g.vx) * dt * 3;
+    let but = l && g.h > 0.55 ? cl((l.x + loin - g.x) * 1.4, -44, 44) * (0.72 + 0.28 * Math.sin(m.t * 3.4)) : 0;
+    /* éveillée ou endormie, ce qui dépasse du bord s'écoule */
+    g.bord = g.vy ? null : chercherLeBord(g.f) || chercherLeBord(-g.f);
+    /* éveillée, elle s'y penche, et ne va pas plus loin : c'est l'eau qui s'en va */
+    if (g.bord?.s === g.f && l && !loin) but = cl(((g.bord.x - g.x) * g.bord.s - LONG * e * 0.25) * 3, -20, 34) * g.bord.s;
+    g.vx += (but - g.vx) * dt * (g.bord ? 8 : 3);
     /* deux vagues ne tiennent pas à la même place */
     for (const q of m.ennemis)
-      if (q !== g && q.k === 'ondee' && !q.fini && !q.eau && Math.abs(q.y - g.y) < HAUT) {
-        const e = g.x - q.x || (pas > 3 ? 1 : -1),
-          place = (g.w + q.w) * 0.62;
-        if (Math.abs(e) < place) g.vx += Math.sign(e) * (1 - Math.abs(e) / place) * 330 * dt;
+      if (q !== g && q.k === 'ondee' && !q.fini && Math.abs(q.y - g.y) < HAUT) {
+        const u = g.x - q.x || (pas > 3 ? 1 : -1),
+          place = (g.w * e + q.w * Math.sqrt(q.reste)) * 0.62;
+        if (Math.abs(u) < place) g.vx += Math.sign(u) * (1 - Math.abs(u) / place) * 330 * dt;
       }
     if (l) g.f = Math.sign(l.x + loin - g.x) || g.f;
     g.sens += (g.f - g.sens) * dt * 5;
@@ -195,18 +232,9 @@ function Ondee(m, P, o) {
       g.y += g.vy * dt;
     }
     if (g.y > m.LH + 60) g.fini = 1;
-    if (m.dedans(g.x, g.y - 2)) {
-      g.eau = { n: m.niveau(g.x, g.y - 2, 200) ?? g.y - 2, verse: 0 };
-      m.onde(g.x, 60);
-      for (let i = 0; i < 8; i++) {
-        const c = i % 2 ? 1 : -1;
-        m.verse(g.x + c * g.w * 0.5, g.eau.n - 2, c * (24 + 9 * i), -70 - 12 * (i % 3), 9);
-      }
-      m.sons.push('plouf');
-      return;
-    }
-    if (!l) return;
-    if (Math.hypot(l.x - g.x, l.y - (g.y - COEUR)) < portee && g.h > 0.6) {
+    if (g.bord) couler();
+    if (!l || g.fini) return;
+    if (Math.hypot(l.x - g.x, l.y - (g.y - coeur)) < portee && g.h > 0.6) {
       if (l.lampe) {
         m.lampe.feu = 0;
         P.mouille = 1;
@@ -217,31 +245,38 @@ function Ondee(m, P, o) {
       g.vx = -g.f * 30;
     }
   };
+
+  /* des lueurs qui remontent en elle, de la base à la lèvre */
+  function lueurs() {
+    const k = leve();
+    if (k < 0.15) return;
+    const L = troncons(ECHINE, k, m.t);
+    for (const [de, long, cote, c] of [
+      [0.12, 0.62, -0.42, '#2b8090'],
+      [0.3, 0.5, 0.12, '#236c80'],
+    ]) {
+      const [h, b] = [[], []],
+        N = 14,
+        glisse = 0.06 * Math.sin(m.t * 1.7 + pas + cote * 9);
+      for (let i = 0; i <= N; i++) {
+        const q = cl(de + glisse + (long * i) / N, 0, 0.999) * (L.length - 1),
+          t = L[Math.floor(q)],
+          f = q % 1,
+          [x, y, r] = [lp(t[0], t[3], f), lp(t[1], t[4], f), lp(t[2], t[5], f)],
+          d = Math.hypot(t[3] - t[0], t[4] - t[1]) || 1,
+          [nx, ny] = [(-(t[4] - t[1]) / d) * g.f, ((t[3] - t[0]) / d) * g.f],
+          w = r * 0.2 * Math.sin((Math.PI * i) / N);
+        h.push([x + nx * (r * cote - w), y + ny * (r * cote - w)]);
+        b.unshift([x + nx * (r * cote + w), y + ny * (r * cote + w)]);
+      }
+      poly(c, [...h, ...b].flat(), 0.75 * k);
+    }
+  }
   g.dessine = r => {
     if (g.fini) return;
-    const { x, y, sens, vers, pres } = g,
-      lever = () =>
-        (o.allure || dresserVague)({
-          x,
-          y,
-          l: LONG,
-          H: HAUT,
-          sens,
-          k: g.h * g.h * (3 - 2 * g.h),
-          t: m.t,
-          vers,
-          pres,
-          r,
-          P,
-        });
-    if (!g.eau) return lever();
-    /* ce qui est sous la surface est déjà de l'eau comme une autre */
-    G.save();
-    G.beginPath();
-    G.rect(g.x - 90, g.eau.n - 90, 180, 90);
-    G.clip();
-    lever();
-    G.restore();
+    if (!o.allure) return lueurs();
+    const e = taille();
+    o.allure({ x: g.x, y: g.y, l: LONG * e, H: HAUT * e, sens: g.sens, k: leve(), t: m.t, vers: g.vers, pres: g.pres, r, P });
   };
   return g;
 }

@@ -111,7 +111,7 @@
   #essais .rubriques { display: flex; min-width: 0; overflow-x: auto; scrollbar-width: none; margin-left: -12px }
   #essais header .rubriques button { flex: none; display: block; width: auto; padding: 0 12px; font-size: 16px; border-bottom: 3px solid transparent; opacity: .75 }
   #essais header .rubriques button[aria-pressed=true] { border-color: var(--bronze); opacity: 1 }
-  html:not([data-essai=oui]) :is(#refaire, [data-voisin]) { display: none }
+  html:not([data-essai=oui]) [data-voisin], html:not([data-refaire=oui]) #refaire { display: none }
   /* pendant un essai : ses voisins, sous la barre */
   #voisins { position: relative; display: flex; gap: 6px 18px; overflow-x: auto; scrollbar-width: none; padding: 2px 0 6px }
   #voisins[hidden] { display: none }
@@ -130,7 +130,7 @@
 <div id="affiche" class="carte">
   <button id="commencer" class="hublot" aria-label="Commencer"><svg viewBox="0 0 24 24"><path d="M5 2.500 21 12 5 21.500z"/></svg></button>
   <div class="rangee"><button class="mot" data-va="phare">Le phare</button><button class="mot" data-va="descente">La descente</button><button class="mot" data-essais>Essais</button></div>
-  <p class="touches">Flèches : marcher, grimper · Espace : agir · C : tout voir · T : essais</p>
+  <p class="touches">Flèches : marcher, grimper · Espace : agir · R : recommencer ici · C : tout voir · T : essais</p>
 </div>
 <div id="fin" class="carte"><div class="rangee"><button class="mot" data-va="descente">Rejouer la descente</button><button class="mot" data-va="phare">Le phare</button><button class="mot" data-va="film">Le film</button></div></div>
 <div id="pad">
@@ -161,7 +161,7 @@
     <span id="nom"></span><span id="temps"></span>
     <button data-voisin="-1" aria-label="Essai précédent" title="Essai précédent (B)"><svg viewBox="0 0 24 24"><path d="M5 12 18 3v18z"/></svg></button>
     <button data-voisin="1" aria-label="Essai suivant" title="Essai suivant (N)"><svg viewBox="0 0 24 24"><path d="M19 12 6 21V3z"/></svg></button>
-    <button id="refaire" aria-label="Recommencer cet essai" title="Recommencer cet essai (R)"><svg viewBox="0 0 24 24"><path d="M12 4V0.500L5.500 6 12 11.500V7.500a5.500 5.500 0 1 1-5.500 5.500H3A9 9 0 1 0 12 4z"/></svg></button>
+    <button id="refaire" aria-label="Recommencer ici" title="Recommencer ici (R)"><svg viewBox="0 0 24 24"><path d="M12 4V0.500L5.500 6 12 11.500V7.500a5.500 5.500 0 1 1-5.500 5.500H3A9 9 0 1 0 12 4z"/></svg></button>
     <button data-essais aria-label="Essais" title="Essais : mers, étapes, énigmes (T)"><svg viewBox="0 0 24 24"><path d="M3 4h8v7H3zM13 4h8v7h-8zM3 13h8v7H3zM13 13h8v7h-8z"/></svg></button>
     <button id="figure" aria-pressed="false" aria-label="Régler son visage" title="Régler son visage (V)"><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 2c5 0 8 3.500 8 8.500 0 6-3.500 11.500-8 11.500S4 16.500 4 10.500C4 5.500 7 2 12 2zM7.500 10.500v2h3v-2zm6 0v2h3v-2zM9 16.500l3 1.500 3-1.500v1.600l-3 1.500-3-1.500z"/></svg></button>
     <button id="loin" aria-pressed="false" aria-label="Tout voir, de loin" title="Tout voir, de loin (C)"><svg viewBox="0 0 24 24"><path d="M2 21 9 9l4 6 2.500-4L22 21zM8.200 7.500h1.600V3H8.200z"/></svg></button>

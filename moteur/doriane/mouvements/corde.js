@@ -1,6 +1,3 @@
-/* de cette hauteur-là, elle tombe sans se faire mal */
-const SANS_MAL = 90;
-
 /* ── LE LONG D'UNE CORDE ── k : où elle la tient, d'un nœud à l'autre. Elle suit la corde, et la corde sent son poids. ── */
 MOUVEMENTS.corde = D => {
   const { m, P } = D;
@@ -46,12 +43,6 @@ MOUVEMENTS.corde = D => {
     const [nx, ny] = m.pente(X, Y - 12);
     return { x: X + nx * (LARGEUR - d), y: Y + ny * (LARGEUR - d), vx, vy, d };
   };
-  /* sous ses bottes, tout près, le roc ou une chose qui ne bouge pas : une barque qui tombe ne la recevrait pas */
-  const recue = () => {
-    const sol = m.sonde(P.x, P.y - 12, P.x, P.y + SANS_MAL);
-    return !!sol && !(sol.b && !sol.b.fixe && sol.b.B.isAwake());
-  };
-
   return {
     ceinture: 1,
     prises: 1,
@@ -143,7 +134,7 @@ MOUVEMENTS.corde = D => {
         return;
       }
       /* au bout d'une corde qui pend, elle descend, si elle peut se recevoir sur ses jambes. Sinon, elle s'y tient : c'est à elle de lâcher. */
-      if (q.k > c.x.length - 1.05 && !c.att.at(-1) && v < 0 && recue()) {
+      if (q.k > c.x.length - 1.05 && !c.att.at(-1) && v < 0 && D.recue()) {
         D.quitter();
         D.changer('libre');
         return;

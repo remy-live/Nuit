@@ -261,8 +261,12 @@ function essayer(oui) {
   if (oui && marche) basculer();
   zone.ouvrir(oui);
 }
-/* recommencer une salle d'essai, comme on l'a trouvée */
-const recommencer = () => essai && jouerA(essai.monter());
+/* recommencer : au dernier repère, si le lieu en a ; sinon, la salle d'essai comme on l'a trouvée */
+function recommencer() {
+  const neuf = N?.recommencer?.();
+  if (neuf) jouerA(neuf, { ...lieux, descente: neuf });
+  else if (essai) jouerA(essai.monter());
+}
 function finir() {
   if (essai && N.essai) {
     zone.faite(essai);
@@ -298,7 +302,12 @@ function montrer() {
   const joue = !!N,
     { fond, dessus, part } = Film.a(t),
     ici = joue ? essai?.nom || N.m.sc.nom : CHAPITRES[dessus && part > 0.5 ? dessus.i : fond.i];
-  Object.assign(page.dataset, { scene, etat: marche ? 'marche' : 'pause', essai: essai ? 'oui' : 'non' });
+  Object.assign(page.dataset, {
+    scene,
+    etat: marche ? 'marche' : 'pause',
+    essai: essai ? 'oui' : 'non',
+    refaire: joue && (essai || N.recommencer) ? 'oui' : 'non',
+  });
   if (essai !== montre) zone.entourer((montre = essai));
   piste.style.setProperty('--ou', (joue ? 100 : (t / Film.duree) * 100) + '%');
   piste.setAttribute('aria-valuenow', Math.round(joue ? Film.duree : t));
@@ -377,7 +386,7 @@ addEventListener('keydown', e => {
   else if (k === '-') approcher(1.2);
   else if (k === '0') entrer(true);
   else if (k === 'f') plein();
-  else if (k === 'r' && essai) recommencer();
+  else if (k === 'r') e.repeat || recommencer();
   else if ((k === 'n' || k === 'b') && essai) e.repeat || zone.voisin(essai, k === 'n' ? 1 : -1);
   else if (k === 'p' || (k === 'escape' && scene === 'jeu')) e.repeat || basculer();
   else if (/^[1-9]$/.test(k)) {

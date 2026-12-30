@@ -37,3 +37,18 @@ export const VAGUES = [
   ...[-75, -25, 25, 75].map(d => ({ x: DRISSE.x + d, w: 46, h: 35, porte: 400 })),
 ].map(q => ({ k: 'ondee', y: solDuFond(q.x), ...q }));
 export const MAT = { y: 1300, x0: 556, x1: 855, a: 775, b: 835 }; // le mât coincé sous le menton, en travers du vide ; ses deux poulies
+/* le chemin, de repère en repère : [son nom, où]. On peut y entrer (zone/etapes.js) ; et quand on recommence, c'est au dernier qu'elle a passé. */
+export const REPERES = [
+  ['L’échelle et le canot', 570, 281],
+  ['La grotte', 590, 626],
+  ['Le toboggan', 412, 612],
+  ['Le contrepoids', 710, 1090],
+  ['L’épaule', 700, 1507],
+  ['La voile', 1118, 1570],
+  ['La poupe', 1552, 1873],
+  ['Le fond de la mer', 1600, 2184],
+  ['Le banc de sable', 2400, 2096],
+  ['Les algues', 2950, 2063],
+  ['Le chenal', 3500, 2184],
+  ['Le bout du chemin', 4250, 2213],
+];

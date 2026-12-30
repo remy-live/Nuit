@@ -164,6 +164,40 @@ function tranche(r, l) {
   const [x0, y0, x1, y1] = [r.cx - 20, r.cy - 20, r.cx + r.vw + 20, r.cy + r.vh + 20];
   for (const f of TRANCHE) if (f.x > x0 && f.x < x1 && f.y > y0 && f.y < y1) poly(eclaire(f.coul, lueur(l, f.x, f.y)), f.p);
 }
+/* ce qui est planté dans le sol : son pied y entre (on le peint avant la roche), et un peu de sable est remonté autour. sol(x) : la hauteur du sol ; large : l'épaisseur de ce qui est planté */
+export function enfouir(l, x, sol, large) {
+  const y = sol(x),
+    e = Math.min(5, 1.6 + large * 0.4),
+    p = (u, v) => [x + u * large, sol(x + u * large) - v * e],
+    c = melange(pan(Math.floor(x / 17) + 2048, Math.floor(y / 34) + 1500, x, y + 8), LUNE_HAUTE, 0.2).map(v => v * 1.3),
+    k = lueur(l, x, y);
+  poly(eclaire(c, k), [...p(-2.1, -0.4), ...p(-1.25, 0.45), ...p(-0.6, 1), ...p(0.15, 0.72), ...p(0.3, -0.6)]);
+  poly(
+    eclaire(
+      c.map(v => v * 0.86),
+      k,
+    ),
+    [...p(0.12, 0.74), ...p(0.7, 0.95), ...p(1.3, 0.4), ...p(2.2, -0.4), ...p(0.2, -0.6)],
+  );
+  /* deux cailloux, qui ont roulé là */
+  for (const [u, r] of [
+    [-1.55, 0.5],
+    [1.5, 0.38],
+  ]) {
+    const [a, b] = p(u, 0.2),
+      q = r * e * 0.7;
+    poly(eclaire(melange(c, '#2a2038', 0.35), k), [
+      a - q * 1.3,
+      b + q * 0.6,
+      a - q * 0.5,
+      b - q * 0.8,
+      a + q * 0.7,
+      b - q * 0.6,
+      a + q * 1.3,
+      b + q * 0.6,
+    ]);
+  }
+}
 /* ce que la mer a laissé, accroché aux arêtes : des moules, des étoiles, des algues. Au-dessus de l'ancienne mer, rien. */
 function restes(r, l, t) {
   for (const a of ARETES) {

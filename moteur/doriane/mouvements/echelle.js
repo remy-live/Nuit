@@ -84,9 +84,9 @@ MOUVEMENTS.echelle = D => {
           D.changer('libre');
           return;
         }
-        /* le vide : elle attrape une corde qui pend là, ou s'arrête au dernier barreau. Lâcher, c'est redemander à descendre. */
+        /* le vide : elle attrape une corde qui pend là. Sinon, elle continue si elle peut se recevoir sur ses jambes ; de plus haut, elle s'arrête au dernier barreau, et lâcher, c'est redemander à descendre. */
         if (D.prendreCordeVolante()) return;
-        if (P.dn) {
+        if (P.dn || D.recue()) {
           lacher();
           return;
         }

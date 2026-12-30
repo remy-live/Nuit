@@ -17,6 +17,13 @@ function Appuis(D) {
     return h?.b?.mou && !D.porteBien(h.b) ? dessusDe(x, y - haut, y + bas, h.b) : h;
   };
 
+  /* si elle lâche ici, elle se reçoit sur ses jambes : sous ses bottes, assez près, le roc ou une chose qui ne bouge pas. Une barque qui tombe ne la recevrait pas. */
+  const SANS_MAL = 90;
+  D.recue = () => {
+    const sol = m.sonde(P.x, P.y - 12, P.x, P.y + SANS_MAL);
+    return !!sol && !(sol.b && !sol.b.fixe && sol.b.B.isAwake());
+  };
+
   /* la hauteur libre au-dessus d'elle, en x */
   const plafond = x => {
     /* derrière un mur, il n'y a pas de plafond */

@@ -1,5 +1,6 @@
 /* ═════════════ LES ÉTAPES DU JEU ═════════════ pour y entrer directement : chacune dit où est Doriane, et ce qu'elle a déjà fait. */
 import { Phare } from '../phare/niveau.js';
+import { REPERES } from '../descente/choses.js';
 import { Descente } from '../descente/niveau.js';
 import { Tour } from '../tour/niveau.js';
 import { PAS, ou } from '../tour/plan.js';
@@ -54,21 +55,7 @@ export const AU_PHARE = [
   auPhare('Le ciré', 90, 200, VUE),
   auPhare('La porte', 96, 104, VUE, 1),
 ];
-export const DEHORS = [
-  dehors('Le premier pas dehors'),
-  dehors('L’échelle et le canot', 570, 281),
-  dehors('La grotte', 590, 626),
-  dehors('Le toboggan', 412, 612),
-  dehors('Le contrepoids', 710, 1090),
-  dehors('L’épaule', 700, 1507),
-  dehors('La voile', 1118, 1570),
-  dehors('La poupe', 1552, 1873),
-  dehors('Le fond de la mer', 1600, 2184),
-  dehors('Le banc de sable', 2400, 2096),
-  dehors('Les algues', 2950, 2063),
-  dehors('Le chenal', 3500, 2184),
-  dehors('Le bout du chemin', 4250, 2213),
-];
+export const DEHORS = [dehors('Le premier pas dehors'), ...REPERES.map(q => dehors(...q))];
 export const AUTOUR = [
   autour('Autour du phare', 0),
   autour('Autour du phare, plus haut', 410),

@@ -2,13 +2,13 @@
    Le paysage, la montagne et le phare viennent de la carte (monde/). Ici, ce que les hommes ont laissé sur la roche : l'échelle d'amarrage, le canot, le filet, le mât, l'épave ; et la lumière de la lanterne sur tout ça. */
 import { T, TAU, borne, dans, entre, halo, hasard, lumiere, melange, placer, poly, rect, rond, trait } from '../film/dessin.js';
 import { LOIN, camera, carteDeLaLanterne, dansLImage, devantElle, epave, horizon } from '../monde/paysage.js';
-import { BORD, CHENAL, GLISSIERE, K, PARVIS, PLAN, X0, Y0, demiPhare, duPhare, surLEpave } from '../monde/plan.js';
+import { BORD, CHENAL, GLISSIERE, K, PARVIS, PLAN, X0, Y0, demiPhare, duPhare, solDuFond, surLEpave } from '../monde/plan.js';
 import { dehors } from '../phare/decor.js';
 import { eclaire, lueur, rayonner } from '../monde/clarte.js';
-import { creux, montagneDePres } from '../monde/roche.js';
+import { creux, enfouir, montagneDePres } from '../monde/roche.js';
 import { viser } from '../monde/vue.js';
 import { algues, chenal, foret } from '../decors/semis.js';
-import { DRISSE, ECHELLES, MAT, VOILE } from './choses.js';
+import { DRISSE, ECHELLES, FANAUX, MAT, VOILE } from './choses.js';
 
 /* ── LE CADRE ── où l'on est décide de quelle distance on regarde : [x0, y0, x1, y1, hauteur du cadre, de combien on regarde plus loin vers la droite] */
 const CADRES = [
@@ -102,7 +102,7 @@ export const fanal = t => g => {
   const avant = T.g,
     { x, y } = t;
   T.g = g;
-  trait('#54303a', x - 9, y + 30, 0.9, x - 8, y - 11, 0.8);
+  trait('#54303a', x - 9.2, y + 38, 0.9, x - 8, y - 11, 0.8);
   trait('#54303a', x - 8.4, y - 10.6, 0.7, x + 0.4, y - 11, 0.6);
   verre(x, y, t.feu);
   eclat(t);
@@ -116,82 +116,6 @@ export const fanalPendu = t => g => {
   eclat(t);
   T.g = avant;
 };
-/* le canot, pendu par le nez : une vraie barque de pêche, qui nous montre son dedans et un flanc. u : en travers ; v : le long, de l'étrave (0) au tableau arrière (1). */
-const LONG = 64,
-  demiLarge = v => 9.4 * Math.sin(Math.min(1, v * 1.5) * 1.5708) ** 0.72 * (1 - 0.3 * Math.max(0, v - 0.55) ** 1.4 * 2.6),
-  axe = v => -2.6 + 1.6 * Math.sin(v * Math.PI) - 1.2 * (1 - v) ** 3, // elle est cambrée : l'étrave et l'arrière se relèvent
-  flanc = v => 5.6 * Math.sin(Math.min(1, 0.1 + v * 0.95) * Math.PI) ** 0.55 * (1 - 0.35 * v); // ce qu'on voit de la coque, sous le plat-bord
-export function canot(g, b, l) {
-  const avant = T.g,
-    [c1, s1] = [Math.cos(b.a), Math.sin(b.a)],
-    h = b.h / 2,
-    Y = v => -h - 2 + v * LONG,
-    /* une couleur, à la lumière de l'endroit où elle est posée */
-    C = (q, u, v) => {
-      const y = Y(v);
-      return c(q, l, b.x + u * c1 - y * s1, b.y + u * s1 + y * c1);
-    },
-    N = 14,
-    /* une bande qui suit la barque, entre deux lignes, de v0 à v1 */
-    bande = (q, f0, f1, v0 = 0, v1 = 1) => {
-      const [p, r] = [[], []];
-      for (let i = 0; i <= N; i++) {
-        const v = entre(v0, v1, i / N);
-        p.push(f0(v), Y(v));
-        r.unshift(f1(v), Y(v));
-      }
-      const m = (v0 + v1) / 2;
-      poly(C(q, (f0(m) + f1(m)) / 2, m), [...p, ...r]);
-    },
-    G = k => v => axe(v) - demiLarge(v) * k, // vers le bord gauche
-    D = k => v => axe(v) + demiLarge(v) * k, // vers le bord droit
-    F = k => v => axe(v) + demiLarge(v) + flanc(v) * k; // le flanc, du plat-bord à la quille
-  T.g = g;
-  placer(b.x, b.y, 1, b.a, () => {
-    /* le flanc : quatre virures, la première peinte en clair, la dernière au goudron */
-    ['#e2cfae', '#b4523f', '#9c4438', '#3a2438'].forEach((q, i) => bande(q, F(i / 4), F((i + 1) / 4 + 0.02)));
-    for (let i = 1; i < 4; i++) bande('#1c1226', F(i / 4 - 0.02), F(i / 4 + 0.03), 0.04, 0.97);
-    /* le dedans : le bordé dans l'ombre, puis le plancher */
-    bande('#3a2632', G(1), D(1));
-    bande('#5e4038', G(0.96), G(0.42), 0.05, 0.99);
-    bande('#4a323a', D(0.42), D(0.96), 0.05, 0.99);
-    for (const [k, q] of [
-      [0.42, '#7a5742'],
-      [0.14, '#6c4b3c'],
-      [-0.14, '#7a5742'],
-    ])
-      bande(q, G(k), G(k - 0.26), 0.16, 0.97);
-    /* les membrures, qui remontent de chaque côté */
-    for (const v of [0.18, 0.3, 0.52, 0.64, 0.86])
-      for (const f of [G, D]) {
-        const [a, z] = [f(0.44)(v), f(0.97)(v)];
-        trait(C('#96694c', z, v), a, Y(v) + 0.6, 0.7, z, Y(v) - 0.6, 0.6);
-      }
-    /* trois bancs, leur tranche et leur ombre */
-    for (const v of [0.24, 0.44, 0.75]) {
-      const [a, z] = [G(0.97)(v), D(0.97)(v)],
-        y = Y(v);
-      poly(C('#2a1a28', 0, v), [a, y + 4, z, y + 3.4, z, y + 6, a, y + 6.6]);
-      poly(C('#c08a5c', 0, v), [a, y, z, y - 0.6, z, y + 3, a, y + 3.6]);
-      poly(C('#8a5c42', 0, v), [a, y + 3.6, z, y + 3, z, y + 4, a, y + 4.6]);
-    }
-    /* un aviron, couché sur les bancs */
-    trait(C('#d8b07c', -4, 0.5), -4.6, Y(0.2), 0.65, -1.6, Y(0.78), 0.75);
-    poly(C('#e6c492', -1, 0.86), [-2.3, Y(0.77), -0.9, Y(0.77), 1.1, Y(0.84), 0.9, Y(0.955), -1.5, Y(0.96), -2.7, Y(0.85)]);
-    /* le tableau arrière, et la place du gouvernail */
-    const [a, z] = [G(1)(1), D(1)(1)];
-    poly(C('#8d4238', 0, 1), [a, Y(1) - 2.6, z, Y(1) - 2.8, z + flanc(1), Y(1) + 0.6, z - 1.4, Y(1) + 2, a + 1.6, Y(1) + 2]);
-    poly(C('#e2cfae', 0, 1), [a, Y(1) - 2.6, z, Y(1) - 2.8, z, Y(1) - 1.2, a, Y(1) - 1]);
-    /* le plat-bord, d'un trait qui fait le tour ; deux tolets de fer */
-    bande('#e8c79a', G(1.06), G(0.9), 0.015, 0.985);
-    bande('#d2a878', D(0.9), D(1.08), 0.015, 0.985);
-    for (const f of [G(1), D(1)]) trait(C('#2b3550', 0, 0.6), f(0.6), Y(0.585), 0.7, f(0.6), Y(0.62), 0.7);
-    /* l'étrave, ferrée, et l'anneau où passe la corde */
-    const x = axe(0.02);
-    poly(C('#d2a878', x, 0), [x - 1.7, Y(0.07), x - 0.7, Y(-0.012), x + 1, Y(-0.012), x + 2.6, Y(0.075), x + 0.4, Y(0.05)]);
-  });
-  T.g = avant;
-}
 /* le mât d'un grand voilier, coincé en travers ; les poulies pendent à des cordages */
 function mat(l) {
   const { y, x0, x1, a, b } = MAT,
@@ -213,7 +137,7 @@ function mat(l) {
 /* le mât d'en face : ce qui reste d'un autre bateau, planté tout droit ; une vergue courte porte la poulie */
 function matDuFanal(l) {
   const { x, r, haut } = DRISSE,
-    y0 = CHENAL.rive + 6,
+    y0 = CHENAL.rive + 16,
     y1 = haut - 34,
     m = x - r - 6;
   for (let y = y0; y > y1; y -= 12) {
@@ -230,7 +154,7 @@ function matDuFanal(l) {
 /* le pieu de notre rive, où la drisse est amarrée : du bois rond, cerclé, usé par les cordes */
 function pieuDeLaRive(l) {
   const { pieu: x, noeud: y } = DRISSE,
-    y1 = CHENAL.rive + 5,
+    y1 = CHENAL.rive + 16,
     n = 5,
     R = 6.4;
   for (let i = 0; i < n; i++) {
@@ -458,6 +382,12 @@ const FACADE = [
   180,
 ];
 const enVue = (r, x0, y0, x1, y1) => x1 > r.cx && x0 < r.cx + r.vw && y1 > r.cy && y0 < r.cy + r.vh;
+/* ce qui est planté au fond : [où, son épaisseur] */
+const PLANTES = [
+  [DRISSE.pieu, 6.4],
+  [DRISSE.x - DRISSE.r - 6, 4.4],
+  ...FANAUX.filter(q => q[0] > 1700).map(q => [q[0] - 9, 2.4]),
+];
 /* ce que la mer a laissé, rang par rang jusqu'à l'horizon : la forêt d'algues, puis la file de pieux qui va au clocher. En mètres. */
 const LAISSES = [...foret(119, 32), ...algues(126, 21, 16), ...chenal(150)].filter(q => q.z > PLAN);
 /* ── derrière elle ── */
@@ -476,6 +406,7 @@ export function derriere(e, r, m) {
   /* le mât est coincé dans la montagne : il en sort, donc la roche, le filet et elle passent devant lui */
   if (enVue(r, MAT.x0 - 40, MAT.y - 40, MAT.x1 + 40, MAT.y + 20)) mat(l);
   if (enVue(r, DRISSE.x - 40, DRISSE.haut - 40, DRISSE.x + 40, CHENAL.rive)) matDuFanal(l);
+  if (enVue(r, DRISSE.pieu - 10, DRISSE.noeud - 20, DRISSE.pieu + 10, CHENAL.rive)) pieuDeLaRive(l);
 }
 /* ── la roche, devant l'eau qu'elle retient, et tout ce qui tient à elle ── */
 export function roches(e, r, m) {
@@ -496,7 +427,8 @@ export function roches(e, r, m) {
   if (vu(amarrage.x - 20, amarrage.y0 - 20, amarrage.x + 20, amarrage.y1)) echelleDeFer(amarrage, l, t, 0);
   if (vu(peche.x - 20, peche.y0, peche.x + 20, peche.y1)) filet(peche, l, t);
   if (vu(rive.x - 20, rive.y0, rive.x + 20, rive.y1)) filet(rive, l, t);
-  if (vu(DRISSE.pieu - 10, DRISSE.noeud - 20, DRISSE.pieu + 10, CHENAL.rive)) pieuDeLaRive(l);
+  /* le pied de ce qui est planté dans le sable */
+  for (const [x, large] of PLANTES) if (vu(x - 30, 1980, x + 30, 2300)) enfouir(l, x, solDuFond, large);
   if (vu(poupe.x - 20, poupe.y0, poupe.x + 20, poupe.y1)) echelleDeFer(poupe, l, t, 1);
   devantElle(r, t, { lampe: m.lampe });
   if (r.vh > 700) carteDeLaLanterne(r, l);

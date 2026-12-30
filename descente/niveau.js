@@ -6,14 +6,14 @@
      le chenal est trop bas pour qu'on en sorte en face. Là-bas, quatre vagues tournent sous un fanal qu'elles n'atteignent pas : la corde dénouée, il descend, elles l'éteignent ; il ne reste que sa lanterne, elles y vont, tombent dans le chenal, et il monte. */
 import { lieu } from '../monde/niveau.js';
 import { T } from '../film/dessin.js';
-import { cadrer, canot as peindreCanot, derriere, devant, fanal, fanalPendu, roches, teinte } from './decor.js';
+import { canot, peindre as peindreCanot, rouler } from './canot.js';
+import { cadrer, derriere, devant, fanal, fanalPendu, roches, teinte } from './decor.js';
 import { BAS, ECUEIL, HAUT, LARGEUR, MASSIF, PARVIS, PORTE, surLEpave } from '../monde/plan.js';
-import { BOUT, COQUE, DRISSE, EAU, ECHELLES, FANAUX, MAT, ROUF, VAGUES, VOILE } from './choses.js';
+import { BOUT, COQUE, DRISSE, EAU, ECHELLES, FANAUX, MAT, REPERES, ROUF, VAGUES, VOILE } from './choses.js';
 
 /* phare : le lieu d'où elle vient, où elle peut rentrer ; ici : où elle est, quand on commence plus bas */
 export function Descente({ phare = null, feu = 1, ici: depart = null } = {}) {
-  const canot = { k: 'canot', x: 644, y: 546, w: 22, h: 60, d: 0.5, mat: 'bois', anneaux: [[0, -30]] },
-    radeau = { k: 'caisse', x: 480, y: 656, w: 56, h: 13, d: 0.26 },
+  const radeau = { k: 'caisse', x: 480, y: 656, w: 56, h: 13, d: 0.26 },
     poids = { k: 'caisse', x: MAT.b, y: 1515, w: 20, h: 20, d: 0.42, mat: 'bois' },
     crochet = { k: 'crochet', x: MAT.a, y: 1513, w: 5, h: 6, d: 1.8, mat: 'fer', anneaux: [[0, -3]] },
     hisse = { k: 'crochet', x: DRISSE.x + DRISSE.r, y: DRISSE.fanal, w: 7, h: 13, d: 1.8, mat: 'fer', anneaux: [[0, -7]] };
@@ -34,7 +34,7 @@ export function Descente({ phare = null, feu = 1, ici: depart = null } = {}) {
     echelles: ECHELLES,
     torches: FANAUX,
     gardeLampe: 1, // sans elle, il n'y a pas de jeu : elle ne la pose pas
-    objets: [canot, poids, radeau, crochet, hisse],
+    objets: [canot(644, 546), poids, radeau, crochet, hisse],
     poulies: [
       [MAT.a + 7, MAT.y, 7],
       [MAT.b - 7, MAT.y, 7],
@@ -96,7 +96,8 @@ export function Descente({ phare = null, feu = 1, ici: depart = null } = {}) {
     { m, P } = N;
   N.e = e;
   sc.decor.teinte = teinte(m);
-  m.corps.find(b => b.k === 'canot').dessin = (g, b) => peindreCanot(g, b, m.lampe);
+  const barque = m.corps.find(b => b.k === 'canot');
+  barque.dessin = peindreCanot(m.lampe);
   P.cire = 1;
   N.lanterne(feu);
   P.prendreLampe();
@@ -147,7 +148,16 @@ export function Descente({ phare = null, feu = 1, ici: depart = null } = {}) {
   };
   /* la première fois qu'elle sort, on recule jusqu'à tout voir : d'où elle part, et jusqu'où il faut descendre. Dès qu'elle marche, on revient. */
   let sortie = depart ? 6 : 0;
+  /* recommencer : au dernier repère qu'elle a passé, la lanterne allumée, et tout ce qui suit comme au premier jour */
+  let repere = depart || [PORTE.x, PARVIS.y],
+    passe = -1;
+  N.recommencer = () => Descente({ phare, ici: repere });
+  const reperer = () =>
+    REPERES.forEach(([, x, y], i) => {
+      if (i > passe && Math.abs(P.x - x) < 46 && Math.abs(P.y - y) < 40) [passe, repere] = [i, [x, y]];
+    });
   N.vivre = dt => {
+    if (P.sol && P.mode === 'libre') reperer();
     if (sortie < 6) {
       sortie += dt;
       if (sortie > 1.6 && Math.abs(P.vx) > 20) sortie = 6;
@@ -160,6 +170,7 @@ export function Descente({ phare = null, feu = 1, ici: depart = null } = {}) {
     /* sonnée, elle l'avait lâchée : elle se relève avec */
     if (!P.lampe && P.mode === 'releve') P.prendreLampe();
     for (const q of m.ennemis) q.pas();
+    rouler(m, barque, dt);
     /* au bout du chemin, le feu repris au dernier fanal : on recule, et on voit d'où elle vient */
     if (e.bout) {
       e.bout += dt;

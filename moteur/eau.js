@@ -6,6 +6,13 @@
    objets   : ils prennent la place de l'eau (le niveau monte), elle les porte (Archimède), et leur passage fait des vagues
    lumière  : une marée. Elle abaisse le « poids » de l'eau près d'elle ; l'eau s'y bombe, puis s'immobilise en équilibre
    gouttes  : gerbes et chutes sont des paquets d'eau en vol, qui rendent leur volume en retombant */
+/* un tronçon de corps d'eau, [x, y, r, x, y, r] : à quelle distance de lui est ce point, comptée en épaisseurs. 1 : juste au bord. */
+function auTroncon(x, y, [ax, ay, a, bx, by, b]) {
+  const dx = bx - ax,
+    dy = by - ay,
+    k = cl(((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1), 0, 1);
+  return Math.hypot(x - ax - dx * k, y - ay - dy * k) / lp(a, b, k);
+}
 function Eau(m, sc, lire) {
   const { LW, LH, HT, dist } = m,
     DX = 3,
@@ -1631,11 +1638,11 @@ function Eau(m, sc, lire) {
     paquets(L, xa, xb);
     return L;
   };
-  /* les gouttes se fondent entre elles : un champ, dont on suit le bord */
-  const C = 2.5;
+  /* les gouttes, et les corps faits d'eau, se fondent entre eux : un champ, dont on suit le bord */
   function paquets(L, xa, xb) {
-    const D = gouttes.filter(q => q.x > xa - 10 && q.x < xb + 10);
-    if (!D.length) return;
+    const D = gouttes.filter(q => q.x > xa - 10 && q.x < xb + 10),
+      E = (m.corpsDEau || []).filter(q => !q.fini && q.x > xa - 90 && q.x < xb + 90).map(q => q.troncons());
+    if (!D.length && !E.length) return;
     let x0 = 1e9,
       y0 = 1e9,
       x1 = -1e9,
@@ -1646,11 +1653,19 @@ function Eau(m, sc, lire) {
       y0 = Math.min(y0, q.y);
       y1 = Math.max(y1, q.y);
     }
+    for (const K of E)
+      for (const [ax, ay, a, bx, by, b] of K) {
+        x0 = Math.min(x0, ax - a, bx - b);
+        x1 = Math.max(x1, ax + a, bx + b);
+        y0 = Math.min(y0, ay - a, by - b);
+        y1 = Math.max(y1, ay + a, by + b);
+      }
     x0 -= 11;
     y0 -= 11;
-    const W = Math.ceil((x1 + 11 - x0) / C) + 1,
+    /* la maille : fine de près ; quand on recule, elle grandit, pour que ce ne soit jamais plus long à peindre */
+    const C = Math.max(2.5, Math.sqrt(((x1 + 11 - x0) * (y1 + 11 - y0)) / 40000)),
+      W = Math.ceil((x1 + 11 - x0) / C) + 1,
       H = Math.ceil((y1 + 11 - y0) / C) + 1;
-    if (W * H > 40000) return;
     /* une goutte seule s'étire dans sa course ; au milieu des autres, elle reste ronde et la masse est lisse */ for (const q of D) {
       let n = 0;
       for (const o of D) if (o !== q && Math.abs(o.x - q.x) < 9 && Math.abs(o.y - q.y) < 9) n++;
@@ -1676,6 +1691,23 @@ function Eau(m, sc, lire) {
             e = (a * a + b * b) / (r * r * 2);
           if (e < 1) F[j * W + i] += (1 - e) ** 2;
         }
+    }
+    /* un corps ne s'ajoute pas à lui-même : là où deux de ses tronçons se touchent, il n'enfle pas */
+    for (const K of E) {
+      const T = new Map();
+      for (const q of K) {
+        const R = Math.max(q[2], q[5]) * 1.5,
+          i0 = Math.max(1, ((Math.min(q[0], q[3]) - R - x0) / C) | 0),
+          i1 = Math.min(W - 2, ((Math.max(q[0], q[3]) + R - x0) / C + 1) | 0),
+          j0 = Math.max(1, ((Math.min(q[1], q[4]) - R - y0) / C) | 0),
+          j1 = Math.min(H - 2, ((Math.max(q[1], q[4]) + R - y0) / C + 1) | 0);
+        for (let j = j0; j <= j1; j++)
+          for (let i = i0; i <= i1; i++) {
+            const e = auTroncon(x0 + i * C, y0 + j * C, q) ** 2 / 2;
+            if (e < 1) T.set(j * W + i, Math.max(T.get(j * W + i) || 0, (1 - e) ** 2));
+          }
+      }
+      for (const [k, v] of T) F[k] += v;
     }
     suivre(F, W, H, x0, y0, C, 0.32, L);
   }
