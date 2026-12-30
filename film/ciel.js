@@ -45,8 +45,11 @@ export function ciel(h, hz, t, o = {}) {
     n = h.ciel.length,
     H = o.haut || 190;
   rect(h.ciel[0], -20, hz - H - 200, W + 40, 460);
+  const nappe = i => hz - H * Math.pow(1 - i / n, 1.55);
   for (let i = 1; i < n; i++) {
-    const y = hz - H * Math.pow(1 - i / n, 1.55),
+    const y = nappe(i),
+      /* jusqu'à la nappe suivante, et un peu dessous : elle penche */
+      pied = i < n - 1 ? Math.min(hz + 6, nappe(i + 1) + 12) : hz + 6,
       p = [];
     for (let k = 0; k <= 8; k++) {
       const x = -10 + (k / 8) * (W + 20);
@@ -55,7 +58,7 @@ export function ciel(h, hz, t, o = {}) {
         y + (Math.sin(k * 1.9 + i * 2.3 + t * 0.022 * (i % 2 ? 1 : -1)) * 5 + Math.sin(k * 0.8 + i) * 4) * (1 - i / n + 0.12),
       );
     }
-    poly(h.ciel[i], [...p, W + 10, hz + 6, -10, hz + 6]);
+    poly(h.ciel[i], [...p, W + 10, pied, -10, pied]);
   }
 }
 export function etoiles(hz, t, a, dx = 0, dy = 0) {

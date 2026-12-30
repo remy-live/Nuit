@@ -456,11 +456,11 @@ export function roches(e, r, m) {
   const t = m.t,
     l = m.lampe;
   montagneDePres(r, l, t);
-  dehors(r, t, e.porte > 0.5);
-  dansLImage(r, () => {
-    epave(camera(r));
-  });
-  epaveDePres(l, t, borne((1500 - r.vh) / 600, 0, 1));
+  if (enVue(r, -60, -680, 480, 270)) dehors(r, t, e.porte > 0.5);
+  if (enVue(r, 970, 1530, 1670, 2290)) {
+    dansLImage(r, () => epave(camera(r)));
+    epaveDePres(l, t, borne((1500 - r.vh) / 600, 0, 1));
+  }
   ruisseau(r, l, t);
   if (l.y < 330) dans(FACADE, () => rayonner(l, t));
   else if (l.x > 1130 && l.y < 2300)
@@ -484,13 +484,13 @@ export function devant(e, r, m) {
   e.suite.decor.devant(r);
   if (l.lum > 0.02) lumiere(() => halo('#ffb454', l.x, l.y, 40, 0.26 * l.lum, 5));
 }
-/* de quelle lumière elle est éclairée : la lune, bleue et faible ; le rayon, clair et froid ; la lanterne, quand elle est près. Par paliers, pour que sa tête ne soit pas repeinte à chaque image. */
+/* de quelle lumière elle est éclairée : la lune, bleue et faible ; le rayon, clair et froid ; la lanterne, quand elle est près. rayon(x, y) : ce qu'il éclaire, de 0 à 1, là où il y en a un. Par paliers, pour que sa tête ne soit pas repeinte à chaque image. */
 const tons = new Map();
-export function teinte(m, e) {
+export function teinte(m, rayon = () => 0) {
   return (x, y) => {
     const l = m.lampe,
       k = Math.round(6 * l.lum * borne(1.15 - Math.hypot(l.x - x, l.y - y) / 95, 0, 1)) / 6,
-      froid = Math.round(6 * e.suite.maree.clarte(x, y)) / 6,
+      froid = Math.round(6 * rayon(x, y)) / 6,
       cle = k * 60 + froid * 6;
     let f = tons.get(cle);
     if (!f) {

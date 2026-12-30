@@ -2,7 +2,7 @@
    Un seul sable, partout, dans le film comme dans le jeu. Il est uni : des bandes, comme le ciel, et c'est la lanterne qui l'éclaire.
    La mer n'a rien laissé sur les bosses ; dans les creux, il reste de longues lames d'eau, si minces qu'elles ne sont que du ciel couché par terre. */
 import { HEURES } from '../film/ciel.js';
-import { T, borne, eclat, entre, hasard, melange, poly, teinte } from '../film/dessin.js';
+import { T, borne, eclat, entre, hasard, horsDeVue, melange, poly, teinte } from '../film/dessin.js';
 import { AXE, K, LAGUNE, PLAN, X0, Y0, cime, fondNu, relief } from './plan.js';
 
 const NUIT = HEURES.nuit;
@@ -125,8 +125,15 @@ const lameEn = (rang, i) => {
 };
 
 /* ── UNE BANDE ── le sol entre deux rangs. Là où il passe sous l'eau, il est coupé net : la rive est une ligne, pas un escalier.
-   bas : jusqu'où on peint dessous. o.coupe : la bande est devant le plan où elle marche. o.h : l'heure ; o.eau : le niveau de la mer ; o.lampe : la lanterne ; o.surEau(z) : ce qui brille sur la mer */
-export function bande(oe, z0, z1, t, bas, { h = NUIT, eau: niveau = EAU, lampe = null, surEau = null, coupe = 0 } = {}) {
+   bas : jusqu'où on peint dessous. o.coupe : la bande est devant le plan où elle marche. o.suite : une autre bande vient juste après. o.h : l'heure ; o.eau : le niveau de la mer ; o.lampe : la lanterne ; o.surEau(z) : ce qui brille sur la mer */
+export function bande(
+  oe,
+  z0,
+  z1,
+  t,
+  bas,
+  { h = NUIT, eau: niveau = EAU, lampe = null, surEau = null, coupe = 0, suite = 0 } = {},
+) {
   const { W, g } = T,
     d0 = z0 - oe.z;
   if (d0 < 1.6) return;
@@ -161,40 +168,40 @@ export function bande(oe, z0, z1, t, bas, { h = NUIT, eau: niveau = EAU, lampe =
   const tout = [...A, ...B],
     noyee = tout.every(p => p[1] < niveau),
     seche = tout.every(p => p[1] >= niveau);
-  poly(noyee ? eau : sec, [...dos, W + 14, bas, -14, bas]);
-  if (!noyee && !seche) rive(A, B, niveau, { X, Y, g, eau, sec });
+  /* pas plus bas que le rang suivant : le reste, c'est lui qui le peindra */
+  const pied = suite ? Math.min(bas, B.reduce((v, p) => Math.max(v, Y(p)), -1e4) + 3) : bas;
+  if (pied > -10) poly(noyee ? eau : sec, [...dos, W + 14, pied, -14, pied]);
+  if (!noyee && !seche) rive(A, B, niveau, { X, Y, g, eau });
   if (!seche && !surEau) scintiller(oe, z1, t, h, niveau);
   surEau?.(z0);
   if (!noyee) laisser(oe, z0, z1, t, h, niveau, lampe);
 }
-/* entre deux rangs, on coud des triangles ; chacun est au sec, sous l'eau, ou coupé par la rive */
-function rive(A, B, niveau, { X, Y, g, eau, sec }) {
-  const remplir = (L, c) => {
-      if (L.length < 3) return;
-      g.fillStyle = g.strokeStyle = c;
-      g.lineWidth = 0.4; // d'un seul tenant : pas de cheveu entre deux triangles
-      g.beginPath();
-      L.forEach((q, i) => g[i ? 'lineTo' : 'moveTo'](X(q), Y(q)));
-      g.closePath();
-      g.fill();
-      g.stroke();
-    },
-    triangle = (...P) => {
-      const S = [],
-        M = [];
-      P.forEach((w, i) => {
-        const v = P[(i + 2) % 3];
-        if (v[1] > niveau !== w[1] > niveau) {
-          const f = (v[1] - niveau) / (v[1] - w[1]),
-            c = [entre(v[0], w[0], f), niveau, entre(v[2], w[2], f)];
-          S.push(c);
-          M.push(c);
-        }
-        (w[1] > niveau ? S : M).push(w);
-      });
-      remplir(S, sec);
-      remplir(M, eau);
-    };
+/* entre deux rangs, on coud des triangles, et on ne garde de chacun que ce qui est sous l'eau : le reste est déjà peint. D'une seule forme, donc sans couture. */
+function rive(A, B, niveau, { X, Y, g, eau }) {
+  g.fillStyle = eau;
+  g.beginPath();
+  const triangle = (...P) => {
+    const M = [];
+    P.forEach((w, i) => {
+      const v = P[(i + 2) % 3];
+      if (v[1] > niveau !== w[1] > niveau) {
+        const f = (v[1] - niveau) / (v[1] - w[1]);
+        M.push([entre(v[0], w[0], f), niveau, entre(v[2], w[2], f)]);
+      }
+      if (w[1] <= niveau) M.push(w);
+    });
+    if (M.length < 3) return;
+    const p = M.flatMap(q => [X(q), Y(q)]);
+    if (horsDeVue(p)) return;
+    /* tous dans le même sens : là où deux se recouvrent, ils s'ajoutent */
+    let aire = 0;
+    for (let a = 0, b = p.length - 2; a < p.length; b = a, a += 2) aire += p[b] * p[a + 1] - p[a] * p[b + 1];
+    const n = p.length,
+      sens = aire > 0 ? 2 : -2;
+    g.moveTo(p[0], p[1]);
+    for (let k = n + sens; k % n; k += sens) g.lineTo(p[k % n], p[(k % n) + 1]);
+    g.closePath();
+  };
   let i = 0,
     j = 0;
   while (i < A.length - 1 || j < B.length - 1) {
@@ -202,6 +209,7 @@ function rive(A, B, niveau, { X, Y, g, eau, sec }) {
     if (avance) (triangle(A[i], A[i + 1], B[j]), i++);
     else (triangle(A[i], B[j + 1], B[j]), j++);
   }
+  g.fill();
 }
 /* la mer qui reste brille par endroits, toujours aux mêmes */
 function scintiller(oe, z, t, h, niveau) {

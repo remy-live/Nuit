@@ -1,11 +1,8 @@
 /* ═════════════ LES OBJETS DU PHARE ═════════════ les mêmes partout où on les voit. */
-import { T, TAU, borne, halo, hasard, lumiere, melange, placer, poly, rect, trait } from './dessin.js';
+import { T, TAU, borne, halo, hasard, lumiere, melange, placer, poly, rect, retourner, trait } from './dessin.js';
 import { MODELE } from './doriane.js';
 export const poser = (x, y, s, r, f, sens = 1) =>
-  placer(x, y, 1, 0, () => {
-    if (sens < 0) T.g.scale(-1, 1);
-    placer(0, 0, s, r, f);
-  });
+  placer(x, y, 1, 0, () => (sens < 0 ? retourner(() => placer(0, 0, s, r, f)) : placer(0, 0, s, r, f)));
 /* un anneau : c est une couleur, ou une fonction de l'angle */
 export const anneau = (c, x, y, r0, r1, n = 40, o = 0, ky = 1, a = 1) => {
   for (let i = 0; i < n; i++) {

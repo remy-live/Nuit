@@ -42,7 +42,6 @@ let scene = 'affiche', // affiche, film, jeu, fin
   reste = 0,
   W = 340,
   finesse = 1, // la part des pixels de l'écran qu'on peint vraiment
-  lent = 0,
   dort = 0;
 /* le panneau où l'on règle son visage */
 const atelier = Atelier($('#visage'), () => marche || peindre());
@@ -126,14 +125,27 @@ function cadrerPage() {
   toile.style.height = (large * 200) / W + 'px';
   peindre();
 }
-/* un écran trop lent : on peint moins de pixels, jamais moins d'images */
-function mesurer(dt) {
-  lent = dt > 1 / 40 ? lent + 1 : Math.max(0, lent - 0.25);
-  if (lent > 24 && finesse > 0.45) {
-    finesse *= 0.8;
-    lent = 0;
+/* le débit : on le mesure, et pendant un essai on l'affiche. Si l'image traîne, on peint moins de pixels, jamais moins d'images. Et si ça ne change rien, le frein est ailleurs : on rend sa finesse à l'image. */
+const debit = { n: 0, s: 0, calcul: 0, dessin: 0, avant: 0, fini: false };
+function mesurer(dt, calcul, dessin) {
+  if (dt >= 0.1) return;
+  debit.n++;
+  debit.s += dt;
+  debit.calcul += calcul;
+  debit.dessin += dessin;
+  if (debit.s < 1.5) return;
+  const images = debit.n / debit.s,
+    ms = v => (v / debit.n).toFixed(1).replace('.', ',') + ' ms';
+  $('#vitesse').textContent =
+    `${Math.round(images)} images/s · calcul ${ms(debit.calcul)} · dessin ${ms(debit.dessin)}` +
+    (finesse < 1 ? ` · finesse ${Math.round(finesse * 100)} %` : '');
+  if (images < 48 && !debit.fini) {
+    if (debit.avant && images < debit.avant * 1.1) [finesse, debit.fini] = [1, true];
+    else if (finesse > 0.55) [finesse, debit.avant] = [finesse * 0.8, images];
+    else debit.fini = true;
     cadrerPage();
   }
+  debit.n = debit.s = debit.calcul = debit.dessin = 0;
 }
 
 /* ── l'horloge ── */
@@ -142,9 +154,11 @@ function tic(m) {
   avant = m;
   if (marche || voile.a > 0) {
     voile.a = Math.max(0, voile.a - dt / voile.duree);
+    const debut = performance.now();
     if (marche) avancer(dt);
-    mesurer(dt);
+    const milieu = performance.now();
     peindre();
+    mesurer(dt, milieu - debut, performance.now() - milieu);
     montrer();
   }
   /* sur l'image de fin, la musique va jusqu'à sa dernière note */

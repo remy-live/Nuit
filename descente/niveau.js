@@ -92,14 +92,16 @@ export function Descente({ phare = null, feu = 1, ici: depart = null } = {}) {
   const ici = f => (g, r, m, P) => {
     const avant = T.g;
     T.g = g;
+    T.vue = [r.cx - 2, r.cy - 2, r.cx + r.vw + 2, r.cy + r.vh + 2];
     f(e, r, m, P);
+    T.vue = null;
     T.g = avant;
   };
   sc.decor = { derriere: ici(derriere), roches: ici(roches), devant: ici(devant), cadrer: cadrer(e) };
   const N = lieu(sc, ...(depart || [PORTE.x, PARVIS.y])),
     { m, P } = N;
   N.e = e;
-  sc.decor.teinte = teinte(m, e);
+  sc.decor.teinte = teinte(m, (x, y) => e.suite.maree.clarte(x, y));
   const barque = m.corps.find(b => b.k === 'canot');
   barque.dessin = peindreCanot(m.lampe);
   P.cire = 1;

@@ -116,6 +116,9 @@
   /* pendant un essai : ses voisins, sous la barre */
   #voisins { position: relative; display: flex; gap: 6px 18px; overflow-x: auto; scrollbar-width: none; padding: 2px 0 6px }
   #voisins[hidden] { display: none }
+  /* le débit, pendant un essai */
+  #vitesse { margin: 0; padding: 2px 0; font-size: 12px; opacity: .7; pointer-events: none }
+  #voisins[hidden] + #vitesse { display: none }
   .rayon { display: flex; flex: none; align-items: center; gap: 4px }
   .rayon small { font-size: 12px; opacity: .8; margin-right: 3px; white-space: nowrap }
   .rayon button { min-height: 28px; padding: 2px 10px; font-size: 13px; white-space: nowrap; background: #1b1036d9 }
@@ -173,6 +176,7 @@
     <button id="plein" aria-label="Plein écran" title="Plein écran (F)"><svg viewBox="0 0 24 24"><path d="M3 3h7v2H5v5H3zM14 3h7v7h-2V5h-5zM3 14h2v5h5v2H3zM19 14h2v7h-7v-2h5z"/></svg></button>
   </div>
   <div id="voisins" hidden></div>
+  <p id="vitesse"></p>
 </div>
 <!-- le moteur, puis le jeu -->
 </body>

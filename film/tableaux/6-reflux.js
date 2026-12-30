@@ -48,15 +48,13 @@ const panDe = (x, y) => {
 function contreforts(ton) {
   const { g } = T,
     couleurs = [...PANS.map(q => q[0]), '#2a1a40'].map(c => rvb(ton(c)));
-  g.save();
-  g.globalAlpha *= 0.62;
-  g.scale(1 / K, 1 / K);
-  g.translate(-X0, -Y0);
-  falaise(CADRE, 1, 0.5, f => {
-    const c = couleurs.at((f.pan ??= panDe(f.x, f.y)));
-    return facetteEclairee(f.haut ? blanchir(c, 0.3) : c, f.n, f.x, f.y);
+  placer(-X0 / K, -Y0 / K, 1 / K, 0, () => {
+    g.globalAlpha *= 0.62;
+    falaise(CADRE, 1, 0.5, f => {
+      const c = couleurs.at((f.pan ??= panDe(f.x, f.y)));
+      return facetteEclairee(f.haut ? blanchir(c, 0.3) : c, f.n, f.x, f.y);
+    });
   });
-  g.restore();
 }
 /* la montagne sous le phare. Le même dessin quel que soit le niveau de l'eau : c'est elle qui la cache ou la montre. (Autour de l'axe du phare, en mètres.) */
 export function roche(ton) {

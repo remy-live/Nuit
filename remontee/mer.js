@@ -38,7 +38,8 @@ export function mer(r, { y, feu }, t) {
   const [x0, x1, y0, y1] = large(r);
   BANDES.forEach(([d, c], i) => {
     if (y + d > y1 + 30 || y + (BANDES[i + 1]?.[0] ?? 9e3) < y0 - 30) return;
-    const bas = Math.max(y1, y + d);
+    /* jusqu'à la bande suivante, et un peu dessous : elle ondule */
+    const bas = Math.min(Math.max(y1, y + d), i < BANDES.length - 1 ? y + BANDES[i + 1][0] + 40 : 1e5);
     poly(melange(c, '#0f1f3a', 0.62 * (1 - feu)), [...ligne(y + d, i, t, x0, x1).flat(), x1, bas, x0, bas]);
   });
   /* la lune, à travers toute cette eau : de longs rais, qui bougent à peine */

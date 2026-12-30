@@ -38,7 +38,89 @@ export const melange = (a, b, k) => {
 export const teinte = c => (!Array.isArray(c) ? c : `rgb(${Math.round(c[0])},${Math.round(c[1])},${Math.round(c[2])})`);
 
 /* là où l'on peint : g est la toile, W la largeur de l'image ; nuit : de combien ce qu'on dessine est dans l'ombre */
-export const T = { g: null, W: 320, nuit: 0 };
+export const T = { g: null, W: 320, nuit: 0, vue: null };
+/* T.vue : ce qu'on voit de l'image, dans les mesures où l'on peint, [gauche, haut, droite, bas] ; rien : on ne sait pas, on peint tout.
+   Ce qui tombe dehors n'est pas peint. placer et dans la tiennent à jour ; qui change le repère autrement passe par eux. */
+export const horsDeVue = p => {
+  const { vue } = T;
+  if (!vue) return false;
+  let [a, b, c, d] = [Infinity, Infinity, -Infinity, -Infinity];
+  for (let i = 0; i < p.length; i += 2) {
+    const x = p[i],
+      y = p[i + 1];
+    if (x < a) a = x;
+    if (x > c) c = x;
+    if (y < b) b = y;
+    if (y > d) d = y;
+  }
+  return a > vue[2] || c < vue[0] || b > vue[3] || d < vue[1];
+};
+/* une grande forme dont on ne voit qu'un bout : on n'en garde que ce bout, coupé juste au-delà du bord de l'image */
+const MARGE = 1.5;
+export const tailler = p => {
+  if (!T.vue) return p;
+  for (const [axe, bord, sens] of [
+    [0, T.vue[0] - MARGE, 1],
+    [1, T.vue[1] - MARGE, 1],
+    [0, T.vue[2] + MARGE, -1],
+    [1, T.vue[3] + MARGE, -1],
+  ]) {
+    const n = p.length,
+      q = [];
+    if (!n) return p;
+    let a = p[n - 2],
+      b = p[n - 1],
+      da = ((axe ? b : a) - bord) * sens;
+    for (let i = 0; i < n; i += 2) {
+      const c = p[i],
+        d = p[i + 1],
+        dc = ((axe ? d : c) - bord) * sens;
+      if (da >= 0 !== dc >= 0) {
+        const k = da / (da - dc);
+        q.push(a + (c - a) * k, b + (d - b) * k);
+      }
+      if (dc >= 0) q.push(c, d);
+      [a, b, da] = [c, d, dc];
+    }
+    p = q;
+  }
+  return p;
+};
+const aire = p => {
+  let s = 0;
+  for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) s += p[j] * p[i + 1] - p[i] * p[j + 1];
+  return s / 2;
+};
+/* elle couvre toute l'image : il n'y a rien à découper */
+const partout = p => {
+  const [a, b, c, d] = T.vue;
+  return Math.abs(aire(p)) > (c - a + 2 * MARGE) * (d - b + 2 * MARGE) * 0.9999;
+};
+const voirAinsi = (vue, f) => {
+  const avant = T.vue;
+  T.vue = vue;
+  f();
+  T.vue = avant;
+};
+/* la même vue, une fois l'image déplacée, tournée et agrandie */
+const vueDans = (x, y, s, r) => {
+  if (!T.vue) return null;
+  const [a, b, c, d] = T.vue;
+  if (!r) return [(a - x) / s, (b - y) / s, (c - x) / s, (d - y) / s];
+  const [cos, sin] = [Math.cos(r) / s, Math.sin(r) / s],
+    X = [],
+    Y = [];
+  for (const [u, v] of [
+    [a - x, b - y],
+    [c - x, b - y],
+    [c - x, d - y],
+    [a - x, d - y],
+  ]) {
+    X.push(u * cos + v * sin);
+    Y.push(v * cos - u * sin);
+  }
+  return [Math.min(...X), Math.min(...Y), Math.max(...X), Math.max(...Y)];
+};
 export const nocturne = c =>
   T.nuit && (typeof c === 'string' ? c[0] === '#' : Array.isArray(c)) ? melange(c, '#050c18', T.nuit) : c;
 export const dansLOmbre = (k, f) => {
@@ -49,7 +131,8 @@ export const dansLOmbre = (k, f) => {
 };
 
 export const poly = (c, p, a = 1) => {
-  if (a <= 0.002) return;
+  if (a <= 0.002 || horsDeVue(p)) return;
+  if (p.length > 60) p = tailler(p);
   const { g } = T,
     avant = g.globalAlpha;
   g.globalAlpha = avant * Math.min(1, a);
@@ -72,6 +155,8 @@ export const trait = (c, x, y, w, u, v, z, a) => {
 };
 /* un rond : assez de côtés pour qu'il soit rond, à la taille où on le voit */
 export const rond = (c, x, y, rx, ry = rx, a = 1, n = 0, o = 0) => {
+  const R = Math.max(Math.abs(rx), Math.abs(ry));
+  if (a <= 0.002 || horsDeVue([x - R, y - R, x + R, y + R])) return;
   n = n || borne(Math.round(6 + Math.sqrt(Math.max(rx, ry) * Math.abs(T.g.getTransform().a)) * 2.6), 10, 96);
   const p = [];
   for (let i = 0; i < n; i++) p.push(x + Math.cos((i / n) * TAU + o) * rx, y + Math.sin((i / n) * TAU + o) * ry);
@@ -85,20 +170,45 @@ export const placer = (x, y, s, r, f) => {
   g.translate(x, y);
   if (r) g.rotate(r);
   if (s !== 1) g.scale(s, s);
-  f();
+  voirAinsi(vueDans(x, y, s, r), f);
   g.restore();
 };
-export const dans = (p, f) => {
-  const { g } = T;
+/* de l'autre côté : la gauche devient la droite */
+export const retourner = f => {
+  const { g, vue } = T;
+  g.save();
+  g.scale(-1, 1);
+  voirAinsi(vue && [-vue[2], vue[1], -vue[0], vue[3]], f);
+  g.restore();
+};
+/* découper : dans ces formes, on ne voit que ce que le trou laisse voir */
+export const dansTous = (L, f) => {
+  const { g, vue } = T;
+  if (vue) L = L.map(tailler).filter(p => p.length > 4);
+  if (!L.length) return;
+  if (vue && L.some(partout)) return f();
   g.save();
   g.beginPath();
-  g.moveTo(p[0], p[1]);
-  for (let i = 2; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]);
-  g.closePath();
+  const v = [Infinity, Infinity, -Infinity, -Infinity];
+  for (const p of L) {
+    /* toutes tournent dans le même sens : là où elles se recouvrent, elles s'ajoutent */
+    const n = p.length,
+      sens = L.length > 1 && aire(p) < 0 ? -2 : 2;
+    g.moveTo(p[0], p[1]);
+    for (let i = n + sens; i % n; i += sens) g.lineTo(p[i % n], p[(i % n) + 1]);
+    g.closePath();
+    for (let i = 0; i < n; i += 2) {
+      v[0] = Math.min(v[0], p[i]);
+      v[1] = Math.min(v[1], p[i + 1]);
+      v[2] = Math.max(v[2], p[i]);
+      v[3] = Math.max(v[3], p[i + 1]);
+    }
+  }
   g.clip();
-  f();
+  voirAinsi(vue && [Math.max(v[0], vue[0]), Math.max(v[1], vue[1]), Math.min(v[2], vue[2]), Math.min(v[3], vue[3])], f);
   g.restore();
 };
+export const dans = (p, f) => dansTous([p], f);
 /* étalonner : une couleur multiplie toute l'image, comme un filtre devant l'objectif */
 export const filtre = (c, a = 1) => {
   const { g } = T;
@@ -117,6 +227,7 @@ export const lumiere = f => {
 };
 /* un halo : des anneaux de plus en plus pâles, en paliers */
 export const halo = (c, x, y, r, a, n = 5, ky = 1) => {
+  if (horsDeVue([x - r, y - r * ky, x + r, y + r * ky])) return;
   for (let i = 0; i < n; i++) {
     const k = 1 - i / n;
     rond(c, x, y, r * k, r * k * ky, (a / n) * (1.4 - k * 0.8));

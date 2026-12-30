@@ -1,6 +1,6 @@
 /* ═════════════ LA ROCHE, DE PRÈS ═════════════
    De loin, la montagne est faite des grands pans du film, et de ses contreforts. De près, on voit toute la pierre (falaise.js) : ses dalles, ses éclats, ses couches. Les couleurs viennent des pans du film : de près et de loin, c'est la même montagne. */
-import { T, TAU, borne, dans, entre, hasard, melange, poly } from '../film/dessin.js';
+import { T, TAU, borne, dans, dansTous, entre, hasard, horsDeVue, melange, placer, poly } from '../film/dessin.js';
 import { CONTOUR, PANS, algues, roche, tonDeLaRoche } from '../film/tableaux/6-reflux.js';
 import { rocheDuPhare } from '../film/phare.js';
 import { LUNE_HAUTE, blanchir, eclaire, facetteEclairee, lueur } from './clarte.js';
@@ -110,6 +110,7 @@ function maille(r, l) {
     }
 }
 function facette(a, b, c, i, j, l) {
+  if (horsDeVue([a[0], a[1], b[0], b[1], c[0], c[1]])) return;
   const x = (a[0] + b[0] + c[0]) / 3,
     y = (a[1] + b[1] + c[1]) / 3,
     [ux, uy, uz] = [b[0] - a[0], b[1] - a[1], b[2] - a[2]],
@@ -339,47 +340,18 @@ export function creux(r, l) {
   poly(melange(ton('#2a1a40'), '#0a0c1e', 0.62), BORDS);
   if (pres > 0) dans(BORDS, () => estompe(pres, () => pierre(r, l, 1)));
 }
-/* plusieurs contours d'un seul trait : là où ils se touchent, pas de couture. Tous tournent dans le même sens, pour s'ajouter et non s'annuler. */
-const horaire = p => {
-  let aire = 0;
-  for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2) aire += p[j] * p[i + 1] - p[i] * p[j + 1];
-  return aire > 0;
-};
-const tracer = L => {
-  const { g } = T;
-  g.beginPath();
-  for (const p of L) {
-    const sens = horaire(p) ? 2 : -2;
-    g.moveTo(p[0], p[1]);
-    for (let i = p.length + sens; i % p.length; i += sens) g.lineTo(p[i % p.length], p[(i % p.length) + 1]);
-    g.closePath();
-  }
-};
 /* puis la roche elle-même, devant l'eau qu'elle retient */
 export function montagneDePres(r, l, t) {
-  const pres = proche(r),
-    { g } = T;
-  g.save();
-  tracer(PLEIN);
-  g.clip();
-  if (pres < 1) {
-    g.save();
-    g.translate(X0, Y0);
-    g.scale(K, K);
-    roche(ton);
-    rocheDuPhare((c, p) => poly(ton(c), p), 0.9);
-    algues(ton, t);
-    g.restore();
-  }
-  if (pres > 0)
-    estompe(pres, () => {
-      g.save();
-      tracer([BORDS, SOMMET]);
-      g.clip();
-      pierre(r, l, 0);
-      g.restore();
-    });
-  g.restore();
+  const pres = proche(r);
+  dansTous(PLEIN, () => {
+    if (pres < 1)
+      placer(X0, Y0, K, 0, () => {
+        roche(ton);
+        rocheDuPhare((c, p) => poly(ton(c), p), 0.9);
+        algues(ton, t);
+      });
+    if (pres > 0) estompe(pres, () => dansTous([BORDS, SOMMET], () => pierre(r, l, 0)));
+  });
   /* le sable, en coupe comme la roche */
   poly(melange(NUIT.relief, NUIT.creux, 0.2), PLAGE);
   if (pres > 0) estompe(pres, () => dans(PLAGE, () => maille(r, l)));

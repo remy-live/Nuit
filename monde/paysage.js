@@ -72,7 +72,7 @@ export function horizon(r, t, choses = [], depuis = 0, sol) {
     voute(oe, t);
     RANGS.loin.forEach((z, j, R) => {
       while (i < L.length && L[i].z > z) L[i++].dessin(oe);
-      if (j < R.length - 1 && z > depuis) bande(oe, z, R[j + 1], t, 230, sol);
+      if (j < R.length - 1 && z > depuis) bande(oe, z, R[j + 1], t, 230, { ...sol, suite: j < R.length - 2 });
     });
   });
 }
@@ -84,7 +84,9 @@ export function devantElle(r, t, sol) {
   dansLImage(r, () => {
     const oe = camera(r);
     placer(0, 120 * (1 - k) ** 2, 1, 0, () => {
-      RANGS.pres.forEach((z, j, R) => j < R.length - 1 && bande(oe, z, R[j + 1], t, 330, { ...sol, coupe: 1 }));
+      RANGS.pres.forEach(
+        (z, j, R) => j < R.length - 1 && bande(oe, z, R[j + 1], t, 330, { ...sol, coupe: 1, suite: j < R.length - 2 }),
+      );
     });
   });
 }
@@ -96,7 +98,7 @@ export function plaine(oe, t, choses, o) {
   R.forEach((z, j) => {
     while (i < L.length && L[i].z > z) L[i++].dessin(oe);
     if (j === R.length - 1 || R[j + 1] >= z) return;
-    bande(oe, z, R[j + 1], t, 260, o);
+    bande(oe, z, R[j + 1], t, 260, { ...o, suite: j < R.length - 2 });
   });
   while (i < L.length) L[i++].dessin(oe);
 }
@@ -104,7 +106,7 @@ export function plaine(oe, t, choses, o) {
 export function solDevant(r, t, sol) {
   dansLImage(r, () => {
     const oe = camera(r);
-    RANGS.pres.forEach((z, j, R) => j < R.length - 1 && bande(oe, z, R[j + 1], t, 330, sol));
+    RANGS.pres.forEach((z, j, R) => j < R.length - 1 && bande(oe, z, R[j + 1], t, 330, { ...sol, suite: j < R.length - 2 }));
   });
 }
 /* de très loin, elle n'est plus qu'une lumière : on la garde visible */

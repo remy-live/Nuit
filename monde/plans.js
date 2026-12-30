@@ -95,10 +95,7 @@ export function Plans(N, { z, dx, sols, passages, marches: [pied, n, giron] }) {
     pas(I);
   };
   /* le dessin fait dans son repère à elle, posé là où on la voit */
-  const chezElle = f => {
-    T.g.translate(-P.x, -P.y);
-    f();
-  };
+  const chezElle = f => placer(-P.x, -P.y, 1, 0, f);
   /* dans un passage : un signe au-dessus d'elle, vers le haut ou vers le bas */
   const signe = () => {
     if (P.large || !passage()) return;
