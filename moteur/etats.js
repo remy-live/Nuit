@@ -54,6 +54,8 @@ function Etats(m, sc) {
     const gene = [...m.corps.filter(b => !b.lampe && !b.menu && !b.fantome && !f.pris.includes(b)), ...(m.presences || [])];
     const occupee = q =>
       gene.some(b => Math.abs(b.x - q.x) < b.w / 2 + 1 && Math.abs(b.y - q.haut - f.ep / 2) < (b.h * 0.9 + f.ep * 0.9) / 2);
+    /* un film sur la pierre et l'eau du bassin sont deux nappes : l'un ne compte pas dans les glaçons de l'autre */
+    const mince = q => q.fond - q.haut < 5;
     const L = [];
     for (const q of eau.nappes(f.x - f.R, f.x + f.R, f.y - 6)) {
       if (
@@ -64,7 +66,7 @@ function Etats(m, sc) {
       )
         continue;
       const p = L.at(-1)?.at(-1);
-      if (p && q.x - p.x < 4 && Math.abs(q.calme - p.calme) < 6) L.at(-1).push(q);
+      if (p && q.x - p.x < 4 && Math.abs(q.calme - p.calme) < 6 && mince(p) === mince(q)) L.at(-1).push(q);
       else L.push([q]);
     }
     return L;
@@ -93,7 +95,7 @@ function Etats(m, sc) {
   function givrer(C, [, yg, bg], [, yd, bd]) {
     if (!bg && !bd) return;
     const bord = Math.max(bg ? yg : -1e9, bd ? yd : -1e9);
-    const film = C.every(q => q.fond - q.haut < 5);
+    const film = C[0].fond - C[0].haut < 5;
     for (const q of C) {
       const trop = film ? 1e9 : (bord - q.haut) * 1.5;
       if (trop > 0.4) (bg || bd).givre += eau.oter(q.k, trop);
@@ -165,7 +167,7 @@ function Etats(m, sc) {
     b.reste -= q;
   }
   /* la glace se fend entre les glaçons : sans ce jeu, taillés bord à bord, ils resteraient coincés entre les murs */
-  const JEU = 0.7;
+  const JEU = 1;
   function detacher(b) {
     eau.couvrir(b.cases);
     amincir(b);
@@ -371,17 +373,20 @@ function Etats(m, sc) {
   /* ── LA GRANDE LAMPE ── */
   const COEUR = 5; // la place de l'ampoule
   const rayon = g => (g.V > 1 ? Math.sqrt(g.V / Math.PI + COEUR * COEUR) : 0);
-  /* la peau de la boule : quelques ondes qui tournent, et que chaque arrivée d'eau relance */
+  /* la peau de la boule : quelques ondes qui tournent, et que chaque arrivée d'eau relance. Là où un filet la rejoint, elle est tranquille : la jointure ne tremble pas. */
   const MODES = [2, 3, 4, 5];
+  const ecart = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
   const peau = (g, a) => {
     let e = 0;
-    for (const n of MODES) e += g.onde[n] * Math.cos(n * a - m.t * (1.5 - n * 0.13) + n * n);
+    for (const n of MODES) e += g.onde[n] * Math.cos(n * a - m.t * (1.2 - n * 0.1) + n * n);
+    for (const q of g.brins) e *= 1 - Math.min(1, q.f) * Math.exp(-((ecart(a, versLaNappe(g, q)) / 0.7) ** 2));
     return rayon(g) * (1 + e);
   };
+  const versLaNappe = (g, q) => Math.atan2(q.y - g.y, q.x - g.x);
   for (const g of grandes) g.onde = Object.fromEntries(MODES.map(n => [n, 0.02]));
   function aimanter(g, dt) {
     g.k = vers(g.k, g.but, dt / 0.7);
-    for (const n of MODES) g.onde[n] = lp(g.onde[n], 0.05 / n, dt * 0.8);
+    for (const n of MODES) g.onde[n] = lp(g.onde[n], 0.035 / n, dt * 0.8);
     for (const q of g.brins) q.f = lp(q.f, 0, dt * 5);
     if (!g.but) {
       if (g.V > 1 && g.k < 0.6) lacher(g);
@@ -406,16 +411,20 @@ function Etats(m, sc) {
       }
       return best;
     });
+    /* juste sous elle, le filet monte droit ; sinon, du plus près */
+    const droit = eau.nappe(g.x, g.y - 20);
+    if (droit && droit.fond - droit.haut >= 2.5 && m.voit(oeil, g.x, droit.haut - 3))
+      sources.push({ s: 0, d: 0, ...droit, x: g.x });
     const dessous = sources.filter(q => q && Math.abs(q.x - g.x) < 26).sort((a, b) => a.d - b.d)[0];
     for (const q of dessous ? [{ ...dessous, s: 0 }] : sources) {
       if (!q) continue;
       const pris = eau.puiser(q.x, q.haut + 2, Math.min((g.debit / (q.s ? 2 : 1)) * dt, g.max - g.V));
       g.V += pris;
-      if (pris > 0) for (const n of MODES) g.onde[n] = Math.min(0.1 / Math.sqrt(n), g.onde[n] + dt * 0.12);
+      if (pris > 0) for (const n of MODES) g.onde[n] = Math.min(0.045 / Math.sqrt(n), g.onde[n] + dt * 0.06);
       let b = g.brins.find(o => o.s === q.s);
       if (!b) g.brins.push((b = { s: q.s, x: q.x, y: q.haut, f: 0 }));
       b.x = lp(b.x, q.x, 0.1);
-      b.y = lp(b.y, q.haut, 0.2);
+      b.y = lp(b.y, q.calme, 0.1);
       b.f = lp(b.f, q.s ? 1 : 1.5, dt * 9);
     }
   }
@@ -450,47 +459,102 @@ function Etats(m, sc) {
     const L = contours(xa, xb);
     for (const g of grandes) {
       if (g.V <= 1) continue;
-      const l = Array.from({ length: 56 }, (_, i) => {
-        const a = (i / 56) * 6.2832;
-        const r = peau(g, a);
-        return [g.x + Math.cos(a) * r, g.y + Math.sin(a) * r];
-      });
-      l.goutte = 1;
-      L.push(l);
-      for (const q of g.brins) if (q.f > 0.05) L.push(brin(g, q));
+      L.push(silhouette(g, L));
     }
     return L;
   };
-  /* le filet d'eau qui monte d'une nappe à la boule : large à la base, il s'amincit, il ondule. k : 0 à la nappe, 1 dans la boule → [x, y, demi-largeur] */
-  function long(g, q, k) {
-    const R = rayon(g) * 0.8;
-    const a = Math.atan2(q.y - g.y, q.x - g.x);
-    return [
-      lp(q.x, g.x + Math.cos(a) * R, k ** 1.5) + Math.sin(k * 9 - m.t * 11) * 1.3 * Math.sin(k * 3.1416),
-      lp(q.y + 3, g.y + Math.sin(a) * R, k),
-      (4 + 8 * (1 - k) ** 3 + 5 * k ** 5) * q.f * (1 + 0.12 * Math.sin(k * 14 - m.t * 16)),
-    ];
+  /* une courbe entre deux points, qui part et arrive dans la direction voulue. n points, sans les bouts. */
+  function courbe([x, y], [ux, uy], [X, Y], [vx, vy], n, raide = 0.55) {
+    const l = Math.hypot(X - x, Y - y) * raide;
+    return Array.from({ length: n }, (_, i) => {
+      const k = (i + 1) / (n + 1);
+      const [a, b, c, d] = [(1 - k) ** 3, 3 * k * (1 - k) ** 2, 3 * k * k * (1 - k), k ** 3];
+      return [a * x + b * (x + ux * l) + c * (X - vx * l) + d * X, a * y + b * (y + uy * l) + c * (Y - vy * l) + d * Y];
+    });
   }
-  function brin(g, q) {
-    const [G, D] = [[], []];
-    for (let i = 0; i <= 18; i++) {
-      const [x, y, w] = long(g, q, i / 18);
-      G.push([x - w, y]);
-      D.unshift([x + w, y]);
-    }
-    return Object.assign([...G, ...D], { goutte: 1 });
+  /* le filet d'eau qui monte d'une nappe à la boule : il quitte la nappe tout droit, il entre droit dans la boule. Il ondule au milieu, jamais aux bouts. k : 0 à la nappe, 1 à la boule → [x, y, demi-largeur] */
+  const MAILLES = 16;
+  function filet(g, q) {
+    const a = versLaNappe(g, q);
+    const [c, s, R] = [Math.cos(a), Math.sin(a), rayon(g)];
+    const bout = [g.x + c * R, g.y + s * R];
+    const axe = [[q.x, q.y], ...courbe([q.x, q.y], [0, -1], bout, [-c, -s], MAILLES - 1, 0.4), bout];
+    return axe.map(([x, y], i) => {
+      const k = i / MAILLES;
+      const v = Math.sin(k * Math.PI) ** 2;
+      return [
+        x + Math.sin(k * 5 - m.t * 3.4) * 1.1 * v * s,
+        y - Math.sin(k * 5 - m.t * 3.4) * 1.1 * v * c,
+        5 * q.f * (1 + 0.07 * v * Math.sin(k * 8 - m.t * 4.6)),
+      ];
+    });
   }
-  /* un point pris dans un filet : il fait partie de la boule, et l'eau l'y emporte */
+  /* la surface d'une nappe, telle qu'elle est dessinée */
+  function dessus(nappes, x, y) {
+    for (const l of nappes)
+      for (let i = 1; i < (l.haut || 0); i++) {
+        const [[u, v], [U, W]] = [l[i - 1], l[i]];
+        if (x >= u && x < U && Math.abs(v - y) < 12) return lp(v, W, (x - u) / (U - u));
+      }
+    return y;
+  }
+  /* la boule et ses filets sont une seule eau : un seul contour. Chaque filet s'évase dans la nappe d'un côté, dans la boule de l'autre. */
+  function silhouette(g, nappes) {
+    const R = rayon(g);
+    const surLaPeau = a => {
+      const r = peau(g, a);
+      return [g.x + Math.cos(a) * r, g.y + Math.sin(a) * r];
+    };
+    const F = g.brins
+      .filter(q => q.f > 0.05)
+      .map(q => ({ q, a: versLaNappe(g, q), o: Math.min(0.95, (5 * q.f + 9) / R) }))
+      .sort((u, v) => u.a - v.a);
+    const tour = (a, b) => {
+      const n = Math.max(1, Math.round((b - a) / 0.11));
+      return Array.from({ length: n + 1 }, (_, i) => surLaPeau(lp(a, b, i / n)));
+    };
+    if (!F.length) return Object.assign(tour(0, 6.2832), { goutte: 1 });
+    const l = [];
+    F.forEach(({ q, a, o }, i) => {
+      const A = filet(g, q);
+      const long = Math.hypot(A[0][0] - A[MAILLES][0], A[0][1] - A[MAILLES][1]);
+      const [bas, haut] = [cl(9 / long, 0.12, 0.45), 1 - cl(8 / long, 0.12, 0.45)].map(k => Math.round(k * MAILLES));
+      /* un bord du filet, du côté s : de la boule à la nappe */
+      const bord = s => {
+        const J = surLaPeau(a - s * o);
+        const cote = A.map(([x, y, w], k) => {
+          const [u, v] = [A[Math.max(0, k - 1)], A[Math.min(MAILLES, k + 1)]];
+          const d = Math.hypot(v[0] - u[0], v[1] - u[1]) || 1;
+          return [x - (s * w * (v[1] - u[1])) / d, y + (s * w * (v[0] - u[0])) / d, (u[0] - v[0]) / d, (u[1] - v[1]) / d];
+        });
+        const [H, B] = [cote[haut], cote[bas]];
+        const x = A[0][0] + s * (5 * q.f + 13);
+        const pied = [x, dessus(nappes, x, q.y)];
+        return [
+          J,
+          ...courbe(J, [-Math.sin(a - s * o) * s, Math.cos(a - s * o) * s], H, H.slice(2), 5),
+          ...cote.slice(bas, haut + 1).reverse(),
+          ...courbe(B, B.slice(2), pied, [s, 0], 5),
+          pied,
+        ];
+      };
+      const p = F[(i || F.length) - 1];
+      l.push(...tour(p.a + p.o - (i ? 0 : 6.2832), a - o).slice(1, -1), ...bord(1));
+      /* sous la nappe, on ne voit rien : le contour s'y referme */
+      l.push([A[0][0] + 5 * q.f + 13, q.y + 6], [A[0][0] - 5 * q.f - 13, q.y + 6], ...bord(-1).reverse());
+    });
+    return Object.assign(
+      l.map(p => p.slice(0, 2)),
+      { goutte: 1 },
+    );
+  }
+  /* un point pris dans un filet : il fait partie de la boule, et l'eau l'y emporte ; dessous aussi, là où l'eau se rassemble avant de monter */
   const dansUnFilet = (g, x, y) =>
     g.V > 1 &&
     g.brins.some(q => {
       if (q.f < 0.5) return false;
-      const haut = g.y + (q.y - g.y) * 0.1;
-      const k = (q.y + 3 - y) / Math.max(1, q.y + 3 - haut);
-      /* dessous aussi, là où l'eau se rassemble avant de monter */
-      if (k > 1 || y > q.y + 40) return false;
-      const [u, , w] = long(g, q, Math.max(0, k));
-      return Math.abs(x - u) < w + 2;
+      if (y > q.y) return y < q.y + 40 && Math.abs(x - q.x) < 12 * q.f + 2;
+      return filet(g, q).some(([u, v, w]) => Math.hypot(x - u, y - v) < w + 4);
     });
 
   /* ── tout ce qui se passe en une image ── */

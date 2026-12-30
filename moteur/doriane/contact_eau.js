@@ -21,7 +21,8 @@ function ContactEau(D) {
     return Math.min(q.w, q.h) >= 12 && q.w * q.h * 0.01 - q.masse > POIDS * 1.06;
   });
 
-  /* flottant ou pendu à une corde : le contact est doux. Il redevient dur, une fois échoué, quand elle ne le touche plus. */
+  /* flottant ou pendu à une corde : le contact est doux. Il redevient dur, une fois échoué, quand elle ne le touche plus.
+     Un bloc de glace, non : presque aussi lourd que l'eau, il ne s'écarte pas, il s'enfonce sous elle. */
   m.monde.on('pre-solve', c => {
     const a = c.getFixtureA().getBody();
     const z = c.getFixtureB().getBody();
@@ -32,7 +33,7 @@ function ContactEau(D) {
     const pendu = new Set();
     for (const c of m.cordes) for (const a of c.att) if (a?.b && !a.b.fixe && c.ten > a.b.masse * GRAV * S * 0.3) pendu.add(a.b);
     for (const q of m.corps) {
-      if (q.fixe || q.fantome || q.lampe || q.bete) q.mou = 0;
+      if (q.fixe || q.fantome || q.lampe || q.bete || (q.glacon && !q.menu)) q.mou = 0;
       else if ((q.sub && q.sub.part > 0.12) || pendu.has(q)) q.mou = 1;
       else if (q.mou && !(Math.abs(q.x - P.x) < q.R + 6 && Math.abs(q.y - P.y + 15) < q.R + 17)) q.mou = 0;
     }

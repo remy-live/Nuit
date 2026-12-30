@@ -187,7 +187,7 @@ function Eau(m, sc, lire) {
     barres.length = 0;
     BARRES.clear();
     for (const b of m.corps) {
-      if (b.fantome || b.lampe || b.rond || b.creux || b.bete || Math.abs(b.w > b.h ? b.s : b.c) > 0.06) continue;
+      if (b.fantome || b.lampe || b.rond || b.creux || b.bete || b.grille || Math.abs(b.w > b.h ? b.s : b.c) > 0.06) continue;
       if (!b.fixe && Math.abs(m.vitesse(b)[1]) > 14) continue;
       const [l, h] = b.w > b.h || Math.abs(b.s) < 0.5 ? [b.w / 2, b.h / 2] : [b.h / 2, b.w / 2],
         [haut, bas] = [b.y - h, b.y + h];
@@ -767,7 +767,17 @@ function Eau(m, sc, lire) {
       const ferme = s => dist(b.x + s * (b.w / 2 + 2), q.y) < 1;
       let vers = Math.sign(dx) || 1;
       if (ferme(vers)) vers = -vers;
-      if (ferme(vers)) return void ((q.vx *= 0.9), (q.vy = 0));
+      if (ferme(vers)) {
+        /* coincé d'un mur à l'autre, l'objet n'est pas un bouchon : elle s'infiltre, et goutte dessous */
+        q.vx *= 0.9;
+        q.vy = 0;
+        q.prise = (q.prise || 0) + dt;
+        if (q.prise > 0.5) {
+          q.prise = 0;
+          q.y = b.y + Math.abs((b.w / 2) * b.s) + Math.abs((b.h / 2) * b.c) + 1.5;
+        }
+        return;
+      }
       q.vx += (vers * 46 + b.s * 60 - q.vx) * Math.min(1, dt * 5);
       q.vy = 0;
     } else {
@@ -776,7 +786,9 @@ function Eau(m, sc, lire) {
     }
   }
   function voler(dt) {
-    const solides = m.corps.filter(b => !b.fantome && !b.lampe && !b.bete && !b.creux && !b.oriane && b.mat !== 'corde');
+    const solides = m.corps.filter(
+      b => !b.fantome && !b.lampe && !b.bete && !b.creux && !b.oriane && !b.grille && b.mat !== 'corde',
+    );
     for (let i = gouttes.length - 1; i >= 0; i--) {
       const q = gouttes[i];
       if (q.a <= 0) {
@@ -863,7 +875,14 @@ function Eau(m, sc, lire) {
         } else if (dist(q.x, q.y) < 0.8) pose = 1;
         else
           for (const b of m.corps)
-            if (!b.fantome && !b.lampe && Math.abs(q.x - b.x) < b.R && Math.abs(q.y - b.y) < b.R && m.contient(b, q.x, q.y, 0)) {
+            if (
+              !b.fantome &&
+              !b.lampe &&
+              !b.grille &&
+              Math.abs(q.x - b.x) < b.R &&
+              Math.abs(q.y - b.y) < b.R &&
+              m.contient(b, q.x, q.y, 0)
+            ) {
               pose = 2;
               if (b.creux && b.c > 0.6 && (b.V || 0) < b.cap - 1) {
                 b.V += EAU_PLUIE;

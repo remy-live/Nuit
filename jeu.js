@@ -243,6 +243,10 @@ function approcher(k) {
   if (scene !== 'jeu') return;
   loupe = Math.max(0.25, Math.min(rendu.ampleur || 1, loupe * k));
   if (Math.abs(Math.log(loupe)) < 0.06) loupe = 1; // on retombe pile sur la vue normale
+  /* en pause, l'image ne vit plus : on la repeint d'un coup */
+  if (marche) return;
+  rendu.saut = 1;
+  peindre();
 }
 function regler(oui) {
   if (oui && !N) entrer();

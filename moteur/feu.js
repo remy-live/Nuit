@@ -14,6 +14,7 @@ const FEUX = {
 function Feu(m, sc) {
   m.pluie = sc.pluie || 0;
   m.flammes = [];
+  m.braises = []; // ce que l'étincelle d'une mèche jette derrière elle
   m.secousse = 0;
   const seches = () => m.cordes.filter(c => c.seche || c.meche),
     batons = () => m.corps.filter(b => b.k === 'dynamite');
@@ -44,6 +45,7 @@ function Feu(m, sc) {
   };
   function courir(c, dt) {
     const { duree, passe } = c.meche ? FEUX.meche : FEUX.corde;
+    c.passe = passe;
     c.tour = ((c.tour || 0) + 1) % 12;
     let vif = 0;
     for (let i = 0; i < c.x.length; i++) {
@@ -89,6 +91,24 @@ function Feu(m, sc) {
     }
     const k = c.brule.findIndex((b, i) => b >= 1 && i > 0 && i < c.x.length - 1);
     if (k > 0) m.coupe(c, k);
+  }
+  /* où en est l'étincelle d'une mèche : entre le brin qui brûle et son voisin encore sec, elle avance sans s'arrêter aux nœuds. sens : vers où elle court */
+  function fronts(c) {
+    const F = [];
+    c.brule.forEach((b, i) => {
+      if (!b || b >= 1) return;
+      for (const s of [-1, 1]) {
+        const j = i + s;
+        if (j < 0 || j >= c.x.length || c.brule[j] || c.eau[j] > HUMIDE) continue;
+        const k = Math.min(1, b / c.passe);
+        const l = Math.hypot(c.x[j] - c.x[i], c.y[j] - c.y[i]) || 1;
+        F.push({ x: lp(c.x[i], c.x[j], k), y: lp(c.y[i], c.y[j], k), u: (c.x[j] - c.x[i]) / l, v: (c.y[j] - c.y[i]) / l });
+      }
+    });
+    /* le dernier brin finit sur place */
+    const i = F.length ? -1 : c.brule.findLastIndex(b => b > 0 && b < 1);
+    if (i >= 0) F.push({ x: c.x[i], y: c.y[i], u: 0, v: 0 });
+    return F;
   }
   /* un feu qui touche une chose sèche la prend aussi */
   function gagner() {
@@ -162,11 +182,32 @@ function Feu(m, sc) {
   m.flamber = dt => {
     m.flammes = [];
     for (const c of seches()) courir(c, dt);
+    for (const q of m.braises) {
+      q.t += dt;
+      q.vy += 170 * dt;
+      q.x += q.vx * dt;
+      q.y += q.vy * dt;
+      if (m.dist(q.x, q.y) < 0.4) {
+        q.vy = -Math.abs(q.vy) * 0.25;
+        q.vx *= 0.6;
+        q.y -= 0.5;
+      }
+    }
+    m.braises = m.braises.filter(q => q.t < q.d);
     for (const c of seches()) {
+      if (c.meche) {
+        c.brule.forEach((k, i) => k > 0 && k < 1 && m.flammes.push({ x: c.x[i], y: c.y[i], r: 6, c, k, meche: 1 }));
+        for (const { x, y, u, v } of fronts(c)) {
+          m.flammes.push({ x, y, r: 6, c, k: 0.5, meche: 1, tete: 1 });
+          const [e, w] = [20 + Math.random() * 40, (Math.random() - 0.5) * 34];
+          m.braises.push({ x, y, vx: -u * e + w, vy: -v * e - 14 - Math.random() * 38, t: 0, d: 0.2 + Math.random() * 0.34 });
+        }
+        continue;
+      }
       let vu = -9;
       for (let i = 0; i < c.x.length; i++)
         if (c.brule[i] > 0 && c.brule[i] < 1) {
-          m.flammes.push({ x: c.x[i], y: c.y[i], r: 6, c, k: c.brule[i], meche: c.meche, tete: i - vu > 6 });
+          m.flammes.push({ x: c.x[i], y: c.y[i], r: 6, c, k: c.brule[i], tete: i - vu > 6 });
           if (i - vu > 6) vu = i;
         }
     }

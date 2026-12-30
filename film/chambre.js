@@ -132,20 +132,21 @@ export function parLaVitre(o) {
           x - 32,
           y + 60,
         ]);
-    couche('#cdeedd', 0);
-    couche('#46b9aa', 0.8);
-    couche('#2f9a9a', 6);
-    couche('#217a88', 13);
-    couche('#175e73', 21);
-    couche('#114a60', 30);
+    /* la mer du soir : le même bleu sombre que dehors, à peine plus claire sous sa peau */
+    couche('#93b3b4', 0);
+    couche('#3f7480', 0.7);
+    couche('#346475', 6);
+    couche('#2a5367', 13);
+    couche('#224459', 21);
+    couche('#1b384d', 30);
     lumiere(() => {
       for (let i = 0; i < 4; i++) {
         const u = x - 22 + i * 13 + Math.sin(t * 0.3 + i) * 3,
           q = 3 + hasard(i, 40) * 4;
         poly(
-          '#7fe0cc',
+          '#8fb9ba',
           [u, E + 1, u + q, E + 1, u + q - 12, E + 46, u - 16, E + 46],
-          (0.16 + 0.08 * Math.sin(t * 0.8 + i * 2)) * (1 - N),
+          (0.1 + 0.05 * Math.sin(t * 0.8 + i * 2)) * (1 - N),
         );
       }
     });
@@ -169,8 +170,8 @@ export function parLaVitre(o) {
               p.push(axe(i / n) + k1 * l * Math.sin(Math.PI * (0.22 + (0.78 * i) / n)), y + 27 - (g * i) / n);
             return p;
           };
-        poly(melange('#125066', '#0a2038', N * 0.6), rang(-1, 1));
-        poly(melange('#1d6f7c', '#0a2038', N * 0.6), rang(-1, -0.15));
+        poly(melange('#1a3f55', '#0a2038', N * 0.6), rang(-1, 1));
+        poly(melange('#2c5c6c', '#0a2038', N * 0.6), rang(-1, -0.15));
       }
       for (const [p, u, w, s, sens] of o.poissons || []) poisson(x + u, y + w + Math.sin(t * 0.8 + p) * 0.8, s, sens, t + p, N);
     });
@@ -557,7 +558,7 @@ export function peindreChambre(o) {
           v = sol ? 174 + hasard(i, 83) * 20 : 18 + hasard(i, 84) * 50,
           l = (sol ? 9 : 6) + hasard(i, 85) * 9,
           q = Math.sin(t * (0.7 + hasard(i, 86) * 0.7) + i * 1.7);
-        eclat('#a5efd6', u + Math.sin(t * 0.5 + i) * 3, v, l * (0.7 + 0.3 * q), 0.9 + 0.3 * q, (0.17 + 0.13 * q) * E);
+        eclat('#9cc4c4', u + Math.sin(t * 0.5 + i) * 3, v, l * (0.7 + 0.3 * q), 0.9 + 0.3 * q, (0.17 + 0.13 * q) * E);
       }
     });
   /* la lumière qui entre par la vitre */

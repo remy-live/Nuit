@@ -1,10 +1,24 @@
 /* ═════════════ DES ÉNIGMES POUR VOIR ═════════════
    Des salles d'un seul écran, hors de l'histoire. Partout le même but : porter la flamme jusqu'au fanal éteint. L'eau l'éteint ; un fanal allumé la rend.
    Une salle, c'est des données ; ce que les choses font, le moteur le sait déjà. */
+import { T, poly } from '../film/dessin.js';
 import { lieu } from '../monde/niveau.js';
 import { barque, greer } from './barque.js';
 
 const terre = (...p) => [-60, p[1], ...p, p.at(-2) + 60, p.at(-1), p.at(-2) + 60, 320, -60, 320];
+/* une grille d'égout, scellée d'un bord à l'autre */
+function grille(g, b) {
+  const avant = T.g;
+  T.g = g;
+  const [l, h] = [b.w / 2 + 1, b.h / 2];
+  for (let i = 0; i < 4; i++) {
+    const x = b.x - l + ((i + 0.5) * l) / 2;
+    poly('#1a2138', [x - 0.6, b.y - h, x + 0.6, b.y - h, x + 0.6, b.y + h + 1.4, x - 0.6, b.y + h + 1.4]);
+  }
+  poly('#5d6c88', [b.x - l, b.y - h, b.x + l, b.y - h, b.x + l, b.y - h + 1.1, b.x - l, b.y - h + 1.1]);
+  poly('#2b3550', [b.x - l, b.y - h + 1.1, b.x + l, b.y - h + 1.1, b.x + l, b.y - h + 1.8, b.x - l, b.y - h + 1.8]);
+  T.g = avant;
+}
 export const salle = q => ({
   nom: q.nom,
   mot: q.mot,
@@ -216,6 +230,8 @@ export const FEU = [
     objets: [
       { k: 'caisse', x: 200, y: 82, w: 74, h: 19, d: 0.3 },
       { k: 'dynamite', x: 344, y: 144, w: 17, h: 11, petit: 1, d: 0.9, souffle: 104, anneaux: [[-8, -4]] },
+      /* la fente a sa grille : l'eau y passe, les pierres restent dessus */
+      { k: 'grille', x: 146, y: 152.6, w: 9.6, h: 3, fixe: 1, grille: 1, mat: 'fer', dessin: grille },
     ],
     cordes: [
       {

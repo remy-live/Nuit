@@ -45,7 +45,7 @@ TABLEAUX.push({
           eau: -2.6 + Math.sin(t * 0.55) * 0.9,
           poissons: POISSONS(t),
           clair: 1,
-          jour: '#74c9ba',
+          jour: '#78a5aa',
           chaud: 0.8,
           reflets: 1,
           lampe: passage(t + 30) * 0.95,

@@ -3,7 +3,7 @@ import { PHARE, demiPhare } from '../../monde/plan.js';
 import { ciel, nuages } from '../ciel.js';
 import { T, TAU, dans, doux, eclat, entre, halo, hasard, lumiere, melange, placer, poly, rect, rond } from '../dessin.js';
 import { TABLEAUX, heureDuFilm } from '../film.js';
-import { anneau, cire, echelle, poele } from '../objets.js';
+import { anneau, echelle, poele } from '../objets.js';
 import { azimut, phare } from '../phare.js';
 import { passage } from './3-chambre.js';
 TABLEAUX.push({
@@ -77,7 +77,7 @@ TABLEAUX.push({
           rond('#2a1a22', X + Math.cos(a) * (R + 1.5), Y + Math.sin(a) * (R + 1.5), 0.55, 0.55, 1, 8);
           rond('#ffd98c', X + Math.cos(a) * (R + 1.5) - 0.1, Y + Math.sin(a) * (R + 1.5) - 0.14, 0.32, 0.32, 1, 8);
         }
-        /* dedans : la chambre, tout au fond, vue à l'envers. L'échelle dans la lumière de la trappe, le poêle, le ciré. */
+        /* dedans : la chambre, tout au fond, vue à l'envers. L'échelle dans la lumière de la trappe, le poêle. Pas le ciré : il est pendu sur ce mur-ci. */
         const v = [];
         for (let i = 0; i < 90; i++) v.push(X + Math.cos((i / 90) * TAU) * R, Y + Math.sin((i / 90) * TAU) * R);
         dans(v, () => {
@@ -94,7 +94,6 @@ TABLEAUX.push({
           });
           placer(X + 6.1, Y - 16, 0.13, 0, () => echelle(0, 14, 0, 182, '#d79a62', '#5c4430', 9));
           placer(X - 8, Y + 7.8, 0.17, 0, () => poele(0, 0, 1, ['#071826', '#16364a', '#3a6168'], t, { tuyau: -160 }));
-          placer(X + 1.6, Y - 2.5, 0.14, 0, () => cire(0, 0, 1));
           /* le verre : le soir dessus, en reflet */
           lumiere(() => {
             poly('#ff9a6a', [X - 14, Y - 6, X - 6, Y - 15, X - 1, Y - 15, X - 13, Y + 4], 0.16);

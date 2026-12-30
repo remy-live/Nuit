@@ -25,7 +25,7 @@ TABLEAUX.push({
         etoiles: doux(t, 3, 11) * 0.7,
         poissons: POISSONS(t).map(([a, u, v, s]) => [a, u + p * 34, v + p * 26, s, 1]), // la mer les emporte
         clair: entre(0.55, 0.42, p),
-        jour: melange('#4f9fa6', '#8fb4cc', p),
+        jour: melange('#5f8a96', '#8fb4cc', p),
         reflets: 0.65 * (1 - p),
         lampe: 0,
         nuit: 0.5,

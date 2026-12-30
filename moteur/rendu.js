@@ -1501,12 +1501,30 @@ function Rendu(cv) {
     }
     for (const { x, y, meche, tete } of L) {
       if (!meche || !tete) continue;
-      for (let i = 0; i < 7; i++) {
-        const a = i * 0.9 + Math.floor(m.t * 30) * 1.7,
-          l = 2.5 + 5 * HZ(i, Math.floor(m.t * 30));
-        limb(i % 3 ? '#ffd27a' : '#fff6d8', x, y, 0.5, x + Math.cos(a) * l, y + Math.sin(a) * l * 0.9 - 1, 0.1);
+      /* des rayons qui naissent, s'étirent et s'éteignent chacun à leur tour : jamais tous à la fois, jamais d'un coup */
+      for (let i = 0; i < 9; i++) {
+        const q = m.t * 5.5 + i / 9 + HZ(i, 2),
+          u = q % 1,
+          a = i * 0.7 + HZ(i, Math.floor(q)) * 0.7,
+          l = 2 + (4 + 3 * HZ(i, Math.floor(q) + 40)) * Math.sin(u * Math.PI),
+          d = 1.4 * u;
+        limb(
+          i % 3 ? '#ffd27a' : '#fff6d8',
+          x + Math.cos(a) * d,
+          y + Math.sin(a) * d,
+          0.55 * (1 - u * 0.6),
+          x + Math.cos(a) * l,
+          y + Math.sin(a) * l * 0.9,
+          0.1,
+        );
       }
-      disc('#fff6d8', x, y, 1.6, 1.6, 6);
+      const e = 1.5 + 0.2 * Math.sin(m.t * 21);
+      disc('#ffb454', x, y, e * 1.35, e * 1.35, 9);
+      disc('#fff6d8', x, y, e * 0.9, e * 0.9, 9);
+    }
+    for (const q of m.braises) {
+      const k = 1 - q.t / q.d;
+      limb(k > 0.6 ? '#fff0c0' : '#ff9a4a', q.x, q.y, 0.45 * k, q.x - q.vx * 0.025, q.y - q.vy * 0.025, 0.1);
     }
   }
   /* trois bâtons rouges, deux liens, et le bout de mèche qui dépasse */
@@ -1522,9 +1540,15 @@ function Rendu(cv) {
       rect(z ? '#7a4450' : '#ee8a74', -w + 1.4, y, b.w - 1.4, 0.6);
     }
     for (const u of [-0.42, 0.3]) rect('#2c2230', w * u, -h - 0.3, 1.7, b.h + 0.2);
-    if (b.part != null)
-      for (let i = 0; i < 5; i++)
-        limb('#ffd27a', w, -h, 0.5, w + Math.cos(i * 1.3 + m.t * 40) * 5, -h + Math.sin(i * 1.3 + m.t * 40) * 5, 0.1);
+    /* le feu y entre par où entrait la mèche */
+    if (b.part != null) {
+      const [x, y] = b.anneaux?.[0] || [w, -h];
+      for (let i = 0; i < 6; i++) {
+        const l = 2.5 + 3.5 * Math.sin(((m.t * 6 + i / 6) % 1) * Math.PI);
+        limb('#ffd27a', x, y, 0.6, x + Math.cos(i * 1.05 + 0.3) * l, y + Math.sin(i * 1.05 + 0.3) * l, 0.1);
+      }
+      disc('#fff6d8', x, y, 1.4, 1.4, 9);
+    }
   }
   /* une explosion : l'éclair, l'anneau du souffle, puis des bouffées qui montent, du jaune au gris */
   function boum(e) {
@@ -1613,12 +1637,40 @@ function Rendu(cv) {
     const [E, fond, tons] = c.meche
       ? [0.62, '#5c2630', ['#d8604c', '#a84644', '#7c3438']]
       : [0.95, '#5f5140', ['#c9a76c', '#a88a5a', '#80694a']];
-    ruban(fond, E, -E);
+    /* la part d'un lien que le feu a déjà prise : de u à w, le long du lien */
+    const prise = i => {
+      const [a, b] = [c.brule?.[i] || 0, c.brule?.[i + 1] || 0];
+      if (a && b) return [0, 1];
+      if (a) return [0, Math.min(1, a / c.passe)];
+      return b ? [1 - Math.min(1, b / c.passe), 1] : null;
+    };
+    /* un morceau de lien, de u à w */
+    const bout = (col, i, u, w, e, a = 1) => {
+      const P = k => [lp(X[i], X[i + 1], k), lp(Y[i], Y[i + 1], k), lp(nx[i], nx[i + 1], k) * e, lp(ny[i], ny[i + 1], k) * e];
+      const [p, q] = [P(u), P(w)];
+      poly(col, [p[0] + p[2], p[1] + p[3], q[0] + q[2], q[1] + q[3], q[0] - q[2], q[1] - q[3], p[0] - p[2], p[1] - p[3]], a);
+    };
+    const enFeu = c.brule?.some(b => b > 0);
+    if (!enFeu) ruban(fond, E, -E);
+    else
+      for (let i = 0; i < N - 1; i++) {
+        const q = prise(i);
+        if (!q) bout(fond, i, 0, 1, E);
+        else if (q[0] > 0) bout(fond, i, 0, q[0], E);
+        else if (q[1] < 1) bout(fond, i, q[1], 1, E);
+      }
     // éclairée là où la lanterne la touche, lien par lien, sans trou
     for (let i = 0; i < N - 1; i++) {
       const z = clair(X[i], Y[i], 1.1);
       if (z <= 0.04) continue;
       const F = E * 0.8;
+      const brule = enFeu && prise(i);
+      if (brule) {
+        const t = tons[z > 0.45 ? 0 : z > 0.2 ? 1 : 2];
+        if (brule[0] > 0) bout(t, i, 0, brule[0], F);
+        else if (brule[1] < 1) bout(t, i, brule[1], 1, F);
+        continue;
+      }
       poly(tons[z > 0.45 ? 0 : z > 0.2 ? 1 : 2], [
         X[i] + nx[i] * E,
         Y[i] + ny[i] * E,
@@ -1649,7 +1701,8 @@ function Rendu(cv) {
         );
       for (let i = 0; i < N - 1; i++) {
         const e = Math.min(c.eau[i], c.eau[i + 1]),
-          b = c.brule[i];
+          pris = prise(i),
+          b = Math.max(c.brule[i], c.brule[i + 1]);
         if (e > 0.12) lien('#1e2c46', i, E * 1.1, 0.8 * e);
         if (e > 0.3 && (i + Math.floor(m.t * 1.4)) % 9 === 0) {
           const q = (m.t * 1.4) % 1;
@@ -1659,10 +1712,10 @@ function Rendu(cv) {
             0.7 * (1 - q),
           );
         }
-        if (b > 0) {
-          /* elle charbonne en s'amincissant ; au cœur, une braise */
-          lien('#120c14', i, E * (1.15 - 0.55 * Math.min(1, b)), 1);
-          if (b > 0.35) lien('#ff7a3a', i, E * 0.34, 0.55 + 0.45 * Math.sin(m.t * 7 + i * 1.9));
+        if (pris) {
+          /* elle charbonne en s'amincissant, jusqu'à n'être plus rien ; au cœur, une braise */
+          bout('#120c14', i, ...pris, E * (1.15 - 0.95 * Math.min(1, b)));
+          bout('#ff7a3a', i, ...pris, E * 0.34 * (1.2 - b), 0.6 + 0.4 * Math.sin(m.t * 7 + i * 1.9));
         }
       }
     }
@@ -1711,7 +1764,7 @@ function Rendu(cv) {
       poly('#d9ba80', [x - 1.7, y - 0.8, x - 0.5, y - 1.8, x + 1, y - 1.5, x + 0.9, y + 0.3, x - 0.8, y + 0.6]);
     });
     for (const e of [0, N - 1])
-      if (!c.att[e]) {
+      if (!c.att[e] && !(c.meche && enFeu && c.brule[e])) {
         const k = e ? -1 : 1,
           x = X[e],
           y = Y[e],
@@ -2154,8 +2207,11 @@ function Rendu(cv) {
       r.zoom = 1;
     } else if (r.vw0) {
       r.zoom = lp(r.zoom || 1, mn ? 0.7 : P.mode === 'miroir' ? 1.18 : m.sc.banc ? 1.45 : 1, r.saut ? 1 : 0.07 * suit);
-      r.vw = r.vw0 * r.zoom;
-      r.vh = r.vh0 * r.zoom;
+      /* la loupe de celui qui regarde : de tout près, jusqu'à voir la salle entière */
+      r.ampleur = Math.max(1.3, (m.LW + 90) / (r.vw0 * r.zoom));
+      r.recul = lp(r.recul || 1, r.loupe || 1, r.saut ? 1 : 0.14 * suit);
+      r.vw = r.vw0 * r.zoom * r.recul;
+      r.vh = r.vh0 * r.zoom * r.recul;
     }
     /* un niveau peut dire lui-même ce qu'on voit */
     if (m.sc.decor?.cadrer) {
@@ -2182,7 +2238,7 @@ function Rendu(cv) {
     r.cx = r.saut ? ax : lp(r.cx, ax, 0.06 * suit);
     r.cy = r.saut ? ay : lp(r.cy, ay, 0.07 * suit);
     r.saut = 0;
-    r.cx = cl(r.cx, -14, Math.max(-14, m.LW + 14 - r.vw));
+    r.cx = r.vw > m.LW + 28 ? (m.LW - r.vw) / 2 : cl(r.cx, -14, m.LW + 14 - r.vw);
     if (P.absent) {
       r.cx = (m.LW - r.vw) / 2;
       r.cy = 198 - r.vh;
