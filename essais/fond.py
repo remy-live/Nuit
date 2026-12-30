@@ -4,10 +4,11 @@
 import sys, io, base64
 from playwright.sync_api import sync_playwright
 ROBOT = """
+window.ARRIVE = () => N.P.x > 4440 && !!N.m.lampe.feu;
 window.ROBOT = (max, vu = () => {}) => {
   const { P, m } = N, L = m.lampe; let fige = 0, x0 = P.x, n = 0, saut = 0, y0 = P.y;
   const CH = () => m.lit(3800), ouf = () => CH() < 2238;
-  for (; n < max * 60 && !N.fini; n++) {
+  for (; n < max * 60 && !ARRIVE(); n++) {
     let k = '';
     const vers = x => (Math.abs(P.x - x) < 3 ? '' : P.x < x ? 'r' : 'l');
     const dans = P.x > 3688 && P.x < 3850 && P.y > 2217, feu = L.feu && P.lampe;
@@ -50,7 +51,7 @@ with sync_playwright() as p:
         L = g.evaluate("""() => { COMMENCER('descente'); const { P, m } = N; P.poser(1600, 2180, 0, 0); J('', .6);
           const V = [], X = [1800, 2484, 2592, 2966, 3060, 3300, 3316, 3340, 3490, 3676, 3780, 4100, 4450]; let i = 0;
           const t = ROBOT(120, () => { if (i < X.length && P.x > X[i]) { V.push([VOIR(0), ETAT()]); i++; } });
-          V.push([VOIR(0), 'fin ' + N.fini + ' en ' + t.toFixed(0) + ' s · ' + ETAT()], [VOIR(1), 'la carte']); return V; }""")
+          V.push([VOIR(0), 'arrivée ' + ARRIVE() + ' en ' + t.toFixed(0) + ' s · ' + ETAT()], [VOIR(1), 'la carte']); return V; }""")
         S = Image.new('RGB', (3 * 623, 367 * ((len(L) + 2) // 3)))
         for i, (u, t) in enumerate(L):
             print(t); q = Image.open(io.BytesIO(base64.b64decode(u.split(',')[1]))).convert('RGB').resize((620, 364)); ImageDraw.Draw(q).text((5, 4), t, fill='#fff'); S.paste(q, (i % 3 * 623, i // 3 * 367))
@@ -61,8 +62,8 @@ with sync_playwright() as p:
             r = g.evaluate("""([i, s]) => { let q = i * 7919 + 13; const h = () => (q = (q * 16807) % 2147483647) / 2147483647;
               COMMENCER('descente'); const { P, m } = N, D = [1600, 2300, 2560, 2900, 3000, 3180, 3300, 3400, 3640, 3676], x = D[i % D.length];
               P.poser(x, m.sonde(x, 1900, x, 2400).y - 1, 0, 0); m.lampe.feu = h() < .7 ? 1 : 0; J('', .3);
-              for (let t = 0; t < s;) { const d = .1 + h() * 1.1, k = (h() < .55 ? 'r' : h() < .6 ? 'l' : '') + (h() < .35 ? 'u' : h() < .2 ? 'd' : '') + (h() < .3 ? 'a' : ''); J(k, d); J('', h() * .2); t += d; if (N.fini) break; if (N.passe) N.passe = null; if (P.x < 1590) P.poser(1600, 2180, 0, 0); }
-              const avant = ETAT(), t = ROBOT(150); return [N.fini, t, avant, ETAT()]; }""", [i, float(sys.argv[3])])
+              for (let t = 0; t < s;) { const d = .1 + h() * 1.1, k = (h() < .55 ? 'r' : h() < .6 ? 'l' : '') + (h() < .35 ? 'u' : h() < .2 ? 'd' : '') + (h() < .3 ? 'a' : ''); J(k, d); J('', h() * .2); t += d; if (ARRIVE()) break; if (N.passe) N.passe = null; if (P.x < 1590) P.poser(1600, 2180, 0, 0); }
+              const avant = ETAT(), t = ROBOT(150); return [ARRIVE(), t, avant, ETAT()]; }""", [i, float(sys.argv[3])])
             if not r[0]: rate += 1; print(i, 'BLOQUÉE', '\n   avant', r[2], '\n   après', r[3])
             else: print(i, 'finit en %.0f s' % r[1])
         print('bloquées :', rate)

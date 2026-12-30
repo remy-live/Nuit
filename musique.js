@@ -26,9 +26,12 @@ const REPOS = 75, // le silence avant qu'un morceau revienne
 const LIEUX = {
   /* la peur, dans le noir ; puis le piano, dès qu'elle a sa lumière */
   'Le phare': N => [N.m.lampe.feu ? 'piano' : 'harmonie'],
-  /* la descente s'ouvre sur tout le paysage ; dans l'œil, des gouttes. En bas, le piano sur le sable, les algues, les vagues devant le chenal. Au bout, le sommet. */
+  /* la descente s'ouvre sur tout le paysage ; dans l'œil, des gouttes. En bas, le piano sur le sable, les algues, les vagues devant le chenal. Le corail s'éveille avec un chant sous l'eau ; au port, le piano revient, puis le sommet. */
   'La descente'({ e, fini, P: { x, y } }) {
-    if (e.bout) return ['sommet', fini ? null : COUPURE - LEVEE + e.bout];
+    const { songe, e: s } = e.suite;
+    if (s.fin) return ['sommet', fini ? null : COUPURE - LEVEE + s.fin];
+    if (s.eveil && !songe.parti) return ['lagon'];
+    if (x > 6480 && y < 300) return ['piano'];
     if (x > 1480 && y > 1960) return [x < 2900 || x > 3900 ? 'sable' : x < 3560 ? 'algues' : 'vagues'];
     return [x < 650 && y > 545 && y < 760 ? 'grotte' : 'cathedrale'];
   },

@@ -1,6 +1,22 @@
 /* ═════════════ LA DESCENTE, CE QU'ON VOIT ═════════════
    Le paysage, la montagne et le phare viennent de la carte (monde/). Ici, ce que les hommes ont laissé sur la roche : l'échelle d'amarrage, le canot, le filet, le mât, l'épave ; et la lumière de la lanterne sur tout ça. */
-import { T, TAU, borne, dans, entre, halo, hasard, lumiere, melange, placer, poly, rect, rond, trait } from '../film/dessin.js';
+import {
+  T,
+  TAU,
+  borne,
+  dans,
+  doux,
+  entre,
+  halo,
+  hasard,
+  lumiere,
+  melange,
+  placer,
+  poly,
+  rect,
+  rond,
+  trait,
+} from '../film/dessin.js';
 import { LOIN, camera, carteDeLaLanterne, dansLImage, devantElle, epave, horizon } from '../monde/paysage.js';
 import { BORD, CHENAL, GLISSIERE, K, PARVIS, PLAN, X0, Y0, demiPhare, duPhare, solDuFond, surLEpave } from '../monde/plan.js';
 import { dehors } from '../phare/decor.js';
@@ -27,12 +43,31 @@ const CADRES = [
   [2900, 1880, 3150, 2300, 250], // les algues
   [3150, 1880, 3520, 2300, 280], // le récif
   [3520, 1980, 3900, 2400, 300, 110], // le chenal, et le mât d'en face
-  [3900, 1980, 4800, 2400, 240],
+  [3900, 1980, 4700, 2400, 240],
+  [4700, 1900, 5700, 2400, 262], // le jardin de corail
+  [5860, 560, 6068, 720, 240], // la première terrasse, et l'algue
+  [6040, 410, 6240, 552, 230],
+  [6222, 200, 6500, 402, 250], // la troisième, et ses marches
+  [6500, 40, 7700, 300, 262], // le port
 ];
-export function cadrer() {
+/* l'image d'ensemble : en bas, le phare et elle ; plus elle remonte, plus elle s'ouvre, jusqu'à tenir les deux rives */
+function ensemble(x) {
+  const k = doux(x, 4500, 6500),
+    vh = entre(LOIN, 4700, k);
+  return { x: entre(entre(700, 2300, borne((x - 1600) / 2700, 0, 1)), 3640, k), y: vh / 2 - entre(720, 1650, k), vh };
+}
+export function cadrer(e) {
   return (r, P, m, k) => {
     let [vh, devant] = [200, 0];
     for (const [x0, y0, x1, y1, h, d = 0] of CADRES) if (P.x >= x0 && P.x <= x1 && P.y >= y0 && P.y <= y1) [vh, devant] = [h, d];
+    /* dans le songe, on voit large ; quand la mer s'en va, plus large encore */
+    const { songe } = e.suite;
+    if (songe.t)
+      vh = entre(
+        vh,
+        songe.parti ? 520 : 350,
+        songe.parti ? doux(songe.parti, 0.4, 2.5) * (1 - doux(songe.parti, 5, 7.5)) : doux(songe.t, 0.5, 5),
+      );
     const vite = borne((Math.hypot(P.vx, P.vy) - 120) / 220, 0, 1);
     vh *= 1 + 0.35 * vite;
     const w = (vh * r.vw0) / r.vh0,
@@ -43,14 +78,14 @@ export function cadrer() {
       vh,
       vif: entre(0.05, 0.12, vite),
       /* en reculant, on voit toujours le phare et elle : la carte glisse avec elle vers le large */
-      tout: { x: entre(700, 2300, borne((P.x - 1600) / 2700, 0, 1)), y: LOIN / 2 - 720, vh: LOIN },
+      tout: ensemble(P.x),
     });
   };
 }
 
 /* ── LES CHOSES DES HOMMES ── */
 const c = (couleur, l, x, y) => eclaire(couleur, lueur(l, x, y));
-function echelleDeFer(q, l, t, corde) {
+export function echelleDeFer(q, l, t, corde) {
   const n = Math.round((q.y1 - q.y0) / 6.5),
     [A, B] = corde ? ['#a8834c', '#8d6f4a'] : ['#7d4a3c', '#54303a'],
     bouge = y => (corde ? Math.sin(t * 0.8 + y * 0.01) * 1.6 * ((y - q.y0) / (q.y1 - q.y0)) : 0);
@@ -396,13 +431,9 @@ export function derriere(e, r, m) {
   const t = m.t,
     l = m.lampe;
   T.nuit = 0;
-  horizon(
-    r,
-    t,
-    LAISSES.map(q => ({ z: q.z, dessin: oe => q.dessin(oe, l, t, r) })),
-    0,
-    { lampe: l },
-  );
+  horizon(r, t, [...LAISSES.map(q => ({ z: q.z, dessin: oe => q.dessin(oe, l, t, r) })), ...e.suite.decor.loin(r)], 0, {
+    lampe: l,
+  });
   creux(r, l);
   /* le mât est coincé dans la montagne : il en sort, donc la roche, le filet et elle passent devant lui */
   if (enVue(r, MAT.x0 - 40, MAT.y - 40, MAT.x1 + 40, MAT.y + 20)) mat(l);
@@ -429,6 +460,7 @@ export function roches(e, r, m) {
   if (vu(peche.x - 20, peche.y0, peche.x + 20, peche.y1)) filet(peche, l, t);
   if (vu(rive.x - 20, rive.y0, rive.x + 20, rive.y1)) filet(rive, l, t);
   if (vu(3130, 1900, 3360, 2200)) e.geante.dessiner(T.g, 0);
+  e.suite.decor.roches(r);
   /* le pied de ce qui est planté dans le sable */
   for (const [x, large] of PLANTES) if (vu(x - 30, 1980, x + 30, 2300)) enfouir(l, x, solDuFond, large);
   if (vu(poupe.x - 20, poupe.y0, poupe.x + 20, poupe.y1)) echelleDeFer(poupe, l, t, 1);
@@ -438,6 +470,7 @@ export function roches(e, r, m) {
 export function devant(e, r, m) {
   const l = m.lampe;
   if (enVue(r, 3130, 1900, 3360, 2200)) e.geante.dessiner(T.g, 1);
+  e.suite.decor.devant(r);
   if (l.lum > 0.02) lumiere(() => halo('#ffb454', l.x, l.y, 40, 0.26 * l.lum, 5));
 }
 /* de quelle lumière elle est éclairée : la lune, bleue et faible ; la lanterne, quand elle est près. Par paliers, pour que sa tête ne soit pas repeinte à chaque image. */

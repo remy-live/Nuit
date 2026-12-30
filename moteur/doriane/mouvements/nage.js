@@ -229,7 +229,9 @@ MOUVEMENTS.nage = D => {
     /* « haut » la ramène à la surface, pas au-dessus */
     const but = nv == null ? null : T ? Math.max(nv + 25, T.bas + 27) : nv + 25;
     const monte = but == null ? 0 : cl((but - P.y) * 5, -60, 50);
-    const vx = lp(P.vx, sort || d * vm + P.vent[0] * 2, vm < ALLURE ? 0.18 : 0.11);
+    /* un courant la porte, dans une mer rêvée */
+    const [cx, cy] = m.songe?.courant || [0, 0];
+    const vx = lp(P.vx, (sort || d * vm + P.vent[0] * 2) + cx, vm < ALLURE ? 0.18 : 0.11);
     const reste = P.plonge && profond && !I.u && nv != null;
     const vyBut = I.d
       ? ALLURE * ease(P.pique * 1.1) * lp(0.15, 1, P.libre)
@@ -237,7 +239,7 @@ MOUVEMENTS.nage = D => {
         ? Math.max(-10, monte)
         : Math.max(-ALLURE, monte);
     /* sous l'eau tout est plus lent à changer qu'à la surface */
-    const vy = lp(P.vy, vyBut, profond || I.d ? 0.06 : 0.12);
+    const vy = lp(P.vy, vyBut + (profond ? cy : 0), profond || I.d ? 0.06 : 0.12);
     D.aller(vx, vy - GRAV * dt);
     P.ph += dt * (0.5 + Math.hypot(vx, vy) * 0.022);
     D.solDessous(0);

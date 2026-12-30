@@ -1059,6 +1059,9 @@ function Monde(sc) {
     for (const c of [...m.cordes]) if (c.casse) m.coupe(c, c.casse);
     for (const c of m.cordes) if (!c.dort) user(c, dt);
     for (const c of m.cordes) sommeil(c);
+    /* une vraie chute qui passe sur le verre l'éteint, comme l'eau où l'on tombe. Une éclaboussure, non : elle ne dure pas assez. */
+    const sousLaChute = ({ x, y }) =>
+      eau.gouttes.reduce((s, q) => s + (Math.abs(q.x - x) < 8 && Math.abs(q.y - y) < 9 ? q.a : 0), 0) > 4;
     if (l.feu) {
       let clos = 0;
       for (let i = 0; i < 16; i++) {
@@ -1071,7 +1074,7 @@ function Monde(sc) {
       const lit = m.lit(l.x, l.y),
         nv = m.dedans(l.x, l.y) ? m.niveau(l.x, l.y, 2) : null;
       /* l'eau que la lumière soulève tourne autour du verre ; celle de son lit, ou une vraie masse d'eau, l'éteint */ l.clos =
-        nv != null && (lit == null || l.y > lit + 1 || l.y > nv + 16);
+        sousLaChute(l) || (nv != null && (lit == null || l.y > lit + 1 || l.y > nv + 16));
       l.air = l.clos ? l.air - dt / 0.28 : Math.min(1, l.air + dt * 3);
       if (l.air <= 0) {
         l.feu = 0;
@@ -1087,7 +1090,10 @@ function Monde(sc) {
           l.air = 1;
           m.sons.push('feu');
         }
-    for (const t of m.torches) if (t.feu && m.dedans(t.x, t.y)) t.feu = 0;
+    for (const t of m.torches) {
+      t.air = sousLaChute(t) ? (t.air ?? 1) - dt / 0.28 : 1;
+      if (t.feu && (m.dedans(t.x, t.y) || t.air <= 0)) t.feu = 0;
+    }
     for (const q of m.fanaux) {
       q.feu = m.dedans(q.x, q.y - 3) ? 0 : 1;
       q.lum += (q.feu - q.lum) * 0.12;

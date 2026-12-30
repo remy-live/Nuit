@@ -84,7 +84,7 @@ export function devantElle(r, t, sol) {
   dansLImage(r, () => {
     const oe = camera(r);
     placer(0, 120 * (1 - k) ** 2, 1, 0, () => {
-      RANGS.pres.forEach((z, j, R) => j < R.length - 1 && bande(oe, z, R[j + 1], t, 330, sol));
+      RANGS.pres.forEach((z, j, R) => j < R.length - 1 && bande(oe, z, R[j + 1], t, 330, { ...sol, coupe: 1 }));
     });
   });
 }

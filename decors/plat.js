@@ -10,6 +10,7 @@ import { BRUME } from './volume.js';
 export const chemin = (n, f) => Array.from({ length: n + 1 }, (_, i) => f(i / n));
 /* faire(d, t) dessine en mètres, le pied en (0, 0), y vers le haut. d.p(couleur, points, alpha) ; d.nu(…) la même, sans que la nuit touche à la couleur ; d.k : ce qu'elle reçoit de la lanterne ; d.dist : sa distance ; pied : la largeur du sable qui la recouvre */
 export const plat = (x, z, haut, faire, { y = relief(x, z), pied = 0 } = {}) => ({
+  x,
   z,
   dessin(oe, l, t) {
     const s = oe.S(z),
@@ -17,7 +18,11 @@ export const plat = (x, z, haut, faire, { y = relief(x, z), pied = 0 } = {}) => 
       dist = z - oe.z;
     if (dist < 1 || X < -haut * s - 40 || X > T.W + haut * s + 40) return;
     const brume = 1 - Math.exp(-Math.max(0, dist - 9) / 60),
-      k = Math.min(0.85, 1.5 * lueur(l, X0 + (x - AXE) * K, Y0 - (y + haut * 0.35) * K, (z - PLAN) * K)),
+      /* l.partout : une lumière qui vient de lui-même, et l'éclaire tout entier */
+      k = Math.min(
+        0.85,
+        Math.max(l?.partout || 0, 1.5 * lueur(l, X0 + (x - AXE) * K, Y0 - (y + haut * 0.35) * K, (z - PLAN) * K)),
+      ),
       ton = c => {
         const nuit = melange(melange(c, '#2a2148', 0.42), BRUME, brume);
         return k > 0.01 ? melange(nuit, melange(c, '#ffd894', 0.16), k) : nuit;

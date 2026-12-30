@@ -7,6 +7,8 @@
      le chenal est trop bas pour qu'on en sorte en face. Là-bas, quatre vagues tournent sous un fanal qu'elles n'atteignent pas : la corde dénouée, il descend, elles l'éteignent ; il ne reste que sa lanterne, elles y vont, tombent dans le chenal, et il monte. */
 import { lieu } from '../monde/niveau.js';
 import { T } from '../film/dessin.js';
+import { ECHELLE, FEUX } from '../remontee/choses.js';
+import { Remontee } from '../remontee/niveau.js';
 import { Algue } from './algue.js';
 import { canot, peindre as peindreCanot, rouler } from './canot.js';
 import { cadrer, derriere, devant, fanal, fanalPendu, roches, teinte } from './decor.js';
@@ -33,8 +35,8 @@ export function Descente({ phare = null, feu = 1, ici: depart = null } = {}) {
       [1140, 1345, 'algue', 1590, 1740],
     ],
     eaux: EAU,
-    echelles: [...ECHELLES],
-    torches: FANAUX,
+    echelles: [...ECHELLES, ECHELLE],
+    torches: [...FANAUX, ...FEUX],
     gardeLampe: 1, // sans elle, il n'y a pas de jeu : elle ne la pose pas
     objets: [canot(644, 546), poids, radeau, crochet, hisse],
     poulies: [
@@ -93,7 +95,7 @@ export function Descente({ phare = null, feu = 1, ici: depart = null } = {}) {
     f(e, r, m, P);
     T.g = avant;
   };
-  sc.decor = { derriere: ici(derriere), roches: ici(roches), devant: ici(devant), cadrer: cadrer() };
+  sc.decor = { derriere: ici(derriere), roches: ici(roches), devant: ici(devant), cadrer: cadrer(e) };
   const N = lieu(sc, ...(depart || [PORTE.x, PARVIS.y])),
     { m, P } = N;
   N.e = e;
@@ -128,9 +130,11 @@ export function Descente({ phare = null, feu = 1, ici: depart = null } = {}) {
   });
   const geante = (e.geante = Algue(m, { ...GEANTE, sol: solDuFond }));
   m.ennemis = VAGUES.map(o => Ondee(m, P, o));
+  /* après le dernier fanal : le corail, la falaise, le port */
+  const suite = (e.suite = Remontee(N));
   /* ── ce qui se passe tout seul ── */
   const l = m.lampe;
-  N.occupe = () => e.bout > 0 || rentre > 0;
+  N.occupe = () => suite.occupe() || rentre > 0;
   /* la porte du phare : elle peut toujours rentrer */
   let rentre = 0;
   m.usages.push({
@@ -175,12 +179,16 @@ export function Descente({ phare = null, feu = 1, ici: depart = null } = {}) {
     for (const q of m.ennemis) q.pas();
     rouler(m, barque, dt);
     geante.pas(dt);
-    /* au bout du chemin, le feu repris au dernier fanal : on recule, et on voit d'où elle vient */
-    if (e.bout) {
-      e.bout += dt;
-      e.carte = e.bout > 1.2 ? 1 : 0;
-      if (e.bout > 14) N.fini = 1;
-    } else if (P.x > BOUT - 30 && P.lampe && l.feu && P.sol && P.mode === 'libre' && !P.geste) e.bout = dt;
+    suite.pas(dt);
+    /* le feu repris au dernier fanal, on recule, et on voit d'où elle vient. Dès qu'elle marche, on revient. */
+    if (e.bout < 9) {
+      if (e.bout) e.bout += dt;
+      else if (Math.abs(P.x - BOUT) < 30 && P.lampe && l.feu && P.sol && P.mode === 'libre' && !P.geste) e.bout = dt;
+      if (e.bout > 2.4 && Math.abs(P.vx) > 20) e.bout = 9;
+      e.carte = e.bout > 1.2 && e.bout < 8 ? 1 : 0;
+    }
+    /* et tout au bout, on voit le voyage entier */
+    if (suite.e.fin) e.carte = suite.e.fin > 1.2 ? 1 : 0;
   };
   N.poser();
   return N;

@@ -9,7 +9,7 @@ const LUNE = rvb(LUNE_HAUTE);
 export const sousLaLune = (c, k) => melange(melange(c, '#0a1030', 0.72 - 0.4 * k), '#7ea0c8', 0.05 + 0.12 * k);
 /* ce que la lanterne donne ici : de 0 à 1 */
 export const lueur = (l, x, y, z = 0) =>
-  l && l.lum > 0.02 ? l.lum * Math.max(0, 1 - Math.hypot(l.x - x, l.y - y, z) / PORTEE) ** 1.6 : 0;
+  l && l.lum > 0.02 ? l.lum * Math.max(0, 1 - Math.hypot(l.x - x, l.y - y, z - (l.z || 0)) / PORTEE) ** 1.6 : 0;
 /* une couleur du décor, sous cette lumière */
 export const eclaire = (c, k) => rvb(c).map((v, i) => Math.min(255, v * (0.6 + 0.62 * CHAUD[i] * k) + FLAMME[i] * 0.06 * k));
 /* tournée vers le ciel, la pierre blanchit un peu */

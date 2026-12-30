@@ -3,7 +3,7 @@
    La mer n'a rien laissé sur les bosses ; dans les creux, il reste de longues lames d'eau, si minces qu'elles ne sont que du ciel couché par terre. */
 import { HEURES } from '../film/ciel.js';
 import { T, borne, eclat, entre, hasard, melange, poly, teinte } from '../film/dessin.js';
-import { AXE, K, LAGUNE, PLAN, X0, Y0, relief } from './plan.js';
+import { AXE, K, LAGUNE, PLAN, X0, Y0, cime, fondNu, relief } from './plan.js';
 
 const NUIT = HEURES.nuit;
 const EAU = -(LAGUNE - Y0) / K; // le niveau de ce qui reste de mer
@@ -18,14 +18,15 @@ export const RANGS = (() => {
 })();
 /* le relief le long d'un rang : assez de points pour que le dos d'un banc soit une courbe, d'aussi loin qu'on le voie */
 const pasDuRang = z => 1.1 + Math.abs(z - PLAN + 2.4) * 0.055;
-const memoire = new Map();
-const noeud = (z, i) => {
-  let L = memoire.get(z);
-  if (!L) memoire.set(z, (L = new Map()));
+/* devant nous, la côte est en coupe : le sol n'y est que le fond de la mer */
+const memoire = [new Map(), new Map()];
+const noeud = (z, i, coupe) => {
+  let L = memoire[coupe].get(z);
+  if (!L) memoire[coupe].set(z, (L = new Map()));
   let n = L.get(i);
   if (!n) {
     const x = i * pasDuRang(z);
-    L.set(i, (n = [x, relief(x, z), z]));
+    L.set(i, (n = [x, (coupe ? fondNu : relief)(x, z), z]));
   }
   return n;
 };
@@ -124,18 +125,19 @@ const lameEn = (rang, i) => {
 };
 
 /* ── UNE BANDE ── le sol entre deux rangs. Là où il passe sous l'eau, il est coupé net : la rive est une ligne, pas un escalier.
-   bas : jusqu'où on peint dessous. o.h : l'heure ; o.eau : le niveau de la mer ; o.lampe : la lanterne ; o.surEau(z) : ce qui brille sur la mer */
-export function bande(oe, z0, z1, t, bas, { h = NUIT, eau: niveau = EAU, lampe = null, surEau = null } = {}) {
+   bas : jusqu'où on peint dessous. o.coupe : la bande est devant le plan où elle marche. o.h : l'heure ; o.eau : le niveau de la mer ; o.lampe : la lanterne ; o.surEau(z) : ce qui brille sur la mer */
+export function bande(oe, z0, z1, t, bas, { h = NUIT, eau: niveau = EAU, lampe = null, surEau = null, coupe = 0 } = {}) {
   const { W, g } = T,
     d0 = z0 - oe.z;
   if (d0 < 1.6) return;
   /* toute la bande est sous l'image : rien à peindre */
-  if (oe.Y(Math.max(-40, niveau), z0) > 204 && oe.Y(-86, z0) > 204) return;
+  const large = z => ((W / 2 + 6) * Math.max(1.5, z - oe.z)) / oe.f;
+  if (oe.Y(Math.max(cime(oe.x + large(z0)), niveau), z0) > 204 && oe.Y(-86, z0) > 204) return;
   const rang = z => {
       const e = pasDuRang(z),
-        m = ((W / 2 + 6) * Math.max(1.5, z - oe.z)) / oe.f,
+        m = large(z),
         L = [];
-      for (let i = Math.floor((oe.x - m) / e) - 1; i <= Math.ceil((oe.x + m) / e) + 1; i++) L.push(noeud(z, i));
+      for (let i = Math.floor((oe.x - m) / e) - 1; i <= Math.ceil((oe.x + m) / e) + 1; i++) L.push(noeud(z, i, coupe));
       return L;
     },
     A = rang(z0),

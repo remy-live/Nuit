@@ -175,8 +175,11 @@ const niveauxDuPhare = N => {
 
 /* la descente : plus elle descend, plus l'accord est grave et ouvert. Le premier accord majeur du jeu attend le bout du chemin. */
 const EN_DESCENDANT = [
-  [N => N.e.bout > 5 || N.fini, [38, 50, 57, 62, 66, 69]],
-  [N => N.e.bout, [43, 50, 55, 59, 62, 66]],
+  [N => N.e.suite.e.fin > 5 || N.fini, [38, 50, 57, 62, 66, 69]],
+  [N => N.e.suite.e.fin, [43, 50, 55, 59, 62, 66]],
+  [N => N.e.suite.songe.t && !N.e.suite.songe.parti, [41, 48, 57, 60, 64, 69]],
+  [N => N.P.x > 5860 && N.P.y < 300, [43, 50, 55, 59, 62]],
+  [N => N.P.x > 5860 && N.P.y < 800, [40, 47, 55, 59, 62]],
   [N => N.P.y > 1960, [36, 48, 55, 60, 64]],
   [N => N.P.x > 1130, [41, 53, 57, 60, 64]],
   [N => N.P.y > 1200, [34, 46, 53, 58, 62]],
@@ -194,9 +197,10 @@ const niveauxDeLaDescente = N => {
     vite = borne((Math.hypot(P.vx, P.vy) - 80) / 300, 0, 1),
     fond = borne((P.y - 1500) / 700, 0, 1),
     rive = borne((P.x - 1480) / 220, 0, 1) * fond,
-    large = borne(e.bout / 6, 0, 1);
+    large = borne(e.suite.e.fin / 6, 0, 1),
+    songe = e.suite.songe.k;
   return {
-    mer: 0.1 * rive + 0.4 * large,
+    mer: 0.1 * rive + 0.4 * large + 0.5 * songe,
     creux: 0.12 + 0.3 * grotte + 0.3 * large,
     vent: grotte ? 0.06 + 0.3 * vite : (0.3 - 0.2 * fond) * (1 - 0.6 * large) + 0.5 * vite,
     lampe: 0,
@@ -467,6 +471,24 @@ export const Son = (() => {
         chanter(n, 0.3, 5, r);
     },
     eteint: () => claquer(5000, 0.4, 0.1, 'highpass'),
+    /* un corail qui se rallume : une petite cloche, chacun la sienne */
+    corail(i) {
+      const n = [74, 78, 81, 83, 86, 88, 90, 93][(i * 5) % 8];
+      sonner(n, 0.1, 2.6);
+      sonner(n + 12, 0.03, 1.4, 0.04);
+    },
+    /* la mer se souvient : un souffle qui monte de très bas, puis un accord qui s'ouvre */
+    souvenir() {
+      glisser('sine', 36, 73, 9, 0.2, 0.9);
+      claquer(300, 7, 0.3, 'lowpass', 0.8);
+      for (const [n, r] of [
+        [57, 0.6],
+        [64, 2],
+        [69, 3.4],
+        [76, 5],
+      ])
+        sonner(n, 0.12, 6, r);
+    },
     clac: () => glisser('square', 900, 500, 0.03, 0.035),
     /* la fusée est à plus d'un kilomètre : on la voit d'abord, le coup n'arrive que quatre secondes après, sourd */
     fusee() {

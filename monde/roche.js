@@ -6,7 +6,24 @@ import { rocheDuPhare } from '../film/phare.js';
 import { LUNE_HAUTE, blanchir, eclaire, facetteEclairee, lueur } from './clarte.js';
 import { falaise } from './falaise.js';
 import { NUIT } from './paysage.js';
-import { BAS, CHEMIN, ECUEIL, K, LARGEUR, MASSIF, MER, X0, Y0, duPhare, enY, sable } from './plan.js';
+import {
+  BAS,
+  CHEMIN,
+  COTE,
+  ECUEIL,
+  FIN_DU_MONDE,
+  K,
+  LARGEUR,
+  MASSIF,
+  MER,
+  X0,
+  Y0,
+  duPhare,
+  enY,
+  sable,
+  solDuFond,
+  terre,
+} from './plan.js';
 
 const C = 34, // la taille d'une maille
   ton = tonDeLaRoche(NUIT, 1);
@@ -24,7 +41,20 @@ const SOMMET = duPhare(TOUS[PANS.length][1]),
 /* au pied de la montagne commence le sable */
 const PIED = 1023,
   SABLE = melange(NUIT.relief, NUIT.rive, 0.12),
-  PLAGE = [PIED, BAS + 30, PIED, sable(PIED) - 4, ...CHEMIN, CHEMIN.at(-2), BAS + 30];
+  /* où commence la pierre de la côte, où commence la vase du port */
+  [ROC, PORT] = [COTE[0], COTE.at(-2)],
+  jusqu = x => CHEMIN.findIndex((v, i) => i % 2 === 0 && v > x),
+  PLAGE = [PIED, BAS + 30, PIED, sable(PIED) - 4, ...CHEMIN.slice(0, jusqu(ROC)), ROC, BAS + 30],
+  QUAI = CHEMIN.slice(jusqu(PORT)),
+  FALAISE = [ROC, BAS + 30, ...COTE, ...QUAI, CHEMIN.at(-2), BAS + 30],
+  /* la vase : une couche sur la pierre, plus ou moins épaisse */
+  EPAISSE = x => borne((x - PORT) / 90, 0, 1) * (20 + 5 * Math.sin(x * 0.021) + 3 * Math.sin(x * 0.053)),
+  BASSIN = [
+    ...[PORT, COTE.at(-1), ...QUAI],
+    ...Array.from({ length: 60 }, (_, i) => entre(CHEMIN.at(-2), PORT, i / 59)).flatMap(x => [x, solDuFond(x) + EPAISSE(x)]),
+  ],
+  /* les pierres de la côte : les mêmes que celles de la montagne, par grands pans */
+  PIERRES = ['#654868', '#5a3f61', '#4b3358', '#5f4466', '#533a5e'];
 /* la couleur du pan où tombe ce point */
 const couleurs = new Map();
 function pan(i, j, x, y) {
@@ -33,7 +63,10 @@ function pan(i, j, x, y) {
   if (!c) {
     const u = (x - X0) / K,
       v = (y - Y0) / K;
-    if (x > PIED) c = melange(SABLE, NUIT.creux, borne((y - sable(x)) / 170, 0, 0.7));
+    if (x > ROC && (x < PORT || y > solDuFond(x) + EPAISSE(x))) {
+      const [a, b] = [Math.floor((x + 60 * Math.sin(y / 190)) / 250), Math.floor((y + 70 * Math.sin(x / 160)) / 330)];
+      c = ton(PIERRES[Math.floor(hasard(a + 40, b + 60) * PIERRES.length)]);
+    } else if (x > PIED) c = melange(SABLE, NUIT.creux, borne((y - sable(x)) / 170, 0, 0.7));
     else {
       c = '#2a1a40';
       for (const [q, p] of TOUS) if (dedans(p, u, v)) c = q;
@@ -51,10 +84,10 @@ const noeud = (i, j) => [
 ];
 /* la pierre bâtie : les dalles de falaise.js, dans les couleurs du film. Une tablette tournée vers le ciel blanchit un peu. */
 const CAVITE = [296, 530, 660, 1000]; // le seul endroit où la montagne est creuse
-function pierre(r, l, sombre) {
+function pierre(r, l, sombre, tailles = r.vh > 420 ? 2 : 3) {
   const [a, b, c, d] = sombre ? CAVITE : [-1e4, -1e4, 1e4, 1e4],
     cadre = [Math.max(a, r.cx), Math.max(b, r.cy), Math.min(c, r.cx + r.vw), Math.min(d, r.cy + r.vh)];
-  falaise(cadre, r.vh > 420 ? 2 : 3, sombre ? 0.2 : 1, (f, i, j) => {
+  falaise(cadre, tailles, sombre ? 0.2 : 1, (f, i, j) => {
     const c = pan(i + 2048, j + 2048, f.x, f.y);
     return facetteEclairee(f.haut && !sombre ? blanchir(c, 0.24) : c, f.n, f.x, f.y, { l, dedans: sombre, large: f.large });
   });
@@ -116,6 +149,7 @@ const aretes = p => {
 const ARETES = [
   ...aretes(MASSIF).filter(a => a.x > 60 && a.u > 60 && a.x < LARGEUR + 30 && a.y < BAS && a.v < BAS),
   ...aretes(ECUEIL),
+  ...aretes(terre(LARGEUR + 40, FIN_DU_MONDE)).filter(a => a.y < BAS && a.v < BAS),
 ];
 const hors = (r, a, m) =>
   Math.max(a.x, a.u) < r.cx - m ||
@@ -124,11 +158,16 @@ const hors = (r, a, m) =>
   Math.min(a.y, a.v) > r.cy + r.vh + m;
 /* La tranche : là où la roche se termine, elle s'use. Sur le dessus, des plaques claires, plus ou moins épaisses, où la lune se pose ; sur les parois et sous les surplombs, une écaille ici ou là.
    Elle a la couleur du pan qui est dessous. */
-const TRANCHE = [ARETES.filter(a => a.a === MASSIF), ARETES.filter(a => a.a === ECUEIL)].flatMap((L, q) => {
+const TRANCHE = [
+  ARETES.filter(a => a.a === MASSIF),
+  ARETES.filter(a => a.a === ECUEIL),
+  ARETES.filter(a => a.x > LARGEUR + 30),
+].flatMap((L, q) => {
+  const anneau = q === 1; // l'écueil fait le tour ; les deux autres vont d'un bout à l'autre
   /* des points de loin en loin, jamais régulièrement ; aux angles, la normale est celle du coin */
   const P = [];
   L.forEach((a, k) => {
-    const avant = L[k - 1] || (q ? L.at(-1) : a),
+    const avant = L[k - 1] || (anneau ? L.at(-1) : a),
       plage = a.x > PIED + 40 && a.y > 2050,
       n = Math.max(1, Math.round(a.d / (plage ? 24 : 19)));
     for (let i = 0; i < n; i++) {
@@ -142,7 +181,7 @@ const TRANCHE = [ARETES.filter(a => a.a === MASSIF), ARETES.filter(a => a.a === 
     }
   });
   const F = [];
-  for (let i = 0; i < (q ? P.length : P.length - 1); i++) {
+  for (let i = 0; i < (anneau ? P.length : P.length - 1); i++) {
     const [a, b] = [P[i], P[(i + 1) % P.length]],
       haut = -(a.ny + b.ny) / 2,
       dessus = haut > 0.25;
@@ -344,10 +383,24 @@ export function montagneDePres(r, l, t) {
   /* le sable, en coupe comme la roche */
   poly(melange(NUIT.relief, NUIT.creux, 0.2), PLAGE);
   if (pres > 0) estompe(pres, () => dans(PLAGE, () => maille(r, l)));
+  if (r.cx + r.vw > ROC) cote(r, l, pres);
   if (pres > 0.4) {
     tranche(r, l);
     restes(r, l, t);
   }
+}
+/* la côte d'en face : de loin, ses contreforts ; de près, toute sa pierre. Puis la vase du port. */
+function cote(r, l, pres) {
+  const g = Math.max(r.cx, ROC - 40),
+    cadre = { ...r, cx: g, vw: r.cx + r.vw - g };
+  poly(ton('#3f2a50'), FALAISE);
+  dans(FALAISE, () => {
+    if (pres < 1) pierre(cadre, null, 0, 1);
+    if (pres > 0) estompe(pres, () => pierre(cadre, l, 0));
+  });
+  if (r.cx + r.vw < PORT) return;
+  poly(melange(NUIT.relief, NUIT.creux, 0.3), BASSIN);
+  if (pres > 0) estompe(pres, () => dans(BASSIN, () => maille(r, l)));
 }
 const estompe = (a, f) => {
   const { g } = T,

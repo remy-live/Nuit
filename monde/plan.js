@@ -82,7 +82,8 @@ export const PROFIL = [...BORD, ...FRONT, ...NEZ, ...LEVRE, ...DESSOUS];
 
 /* ── LE FOND ── de longues collines, un sillon plein d'eau qui va vers le large, des éboulis au pied de la montagne. En mètres. */
 export const FOND = -78;
-export const relief = (x, z) => {
+/* le fond de la mer, sans la côte d'en face */
+export const fondNu = (x, z) => {
   const d = Math.hypot(x - AXE, (z - PLAN) * 0.9),
     loin = Math.min(1, Math.max(0, (z - 150) / 900)),
     creux = Math.exp(-(((x - 64 - z * 0.12) / (24 + z * 0.06)) ** 2));
@@ -94,9 +95,31 @@ export const relief = (x, z) => {
   h += loin * (16 + 22 * Math.max(0, Math.sin(x * 0.0062 + z * 0.0021 + 0.6)) + 9 * Math.max(0, Math.sin(x * 0.021 + 2)));
   h -= creux * 22 * (0.4 + loin);
   /* au pied de l'épave, un creux où la mer s'est attardée ; une dune le ferme */
+  h += 0.52 * bosse(x, z, 206, 11); // au bord du jardin de corail, un gué
   h += 5 * bosse(x, z, 101, 12) - 0.8 * bosse(x, z, 80, 8);
-  return h + 9 * Math.exp(-((d / 44) ** 2));
+  h += 9 * Math.exp(-((d / 44) ** 2));
+  return h;
 };
+/* et avec elle : la mer ne montait pas plus haut que le port, et n'en découvrait que la vase */
+export const relief = (x, z) => {
+  const h = fondNu(x, z),
+    c = cote(x, z);
+  return c
+    ? h +
+        (VASE + QUAI * lisse(borne01((z - PLAN - 9.5) / 0.8)) + 0.2 * Math.sin(x * 0.7 + z * 0.5) + 0.1 * Math.sin(x * 1.9) - h) *
+          c
+    : h;
+};
+/* une hauteur que le sol ne dépasse jamais, jusqu'à ce x : au fond, puis sur la côte */
+export const cime = x => (x > 240 ? VASE + QUAI + 1 : -40);
+const VASE = 1.4, // le fond du bassin, en mètres : quatre mètres sous l'ancienne mer
+  QUAI = 4.5, // et la ville au-dessus, derrière son quai
+  lisse = k => k * k * (3 - 2 * k),
+  borne01 = k => Math.min(1, Math.max(0, k)),
+  /* d'un rang à l'autre, elle recule un peu, comme une côte */
+  cote = (x, z) =>
+    lisse(borne01((x - 258 - 6 * lisse(borne01((z - PLAN - 5) / 4)) - 0.13 * (z - PLAN) - 1.5 * Math.sin(z * 0.53)) / 9)) *
+    lisse(borne01((76 - Math.abs(z - PLAN)) / 26));
 const bosse = (x, z, u, l) => Math.exp(-(((x - u) / l) ** 2) - ((z - PLAN) / 60) ** 2);
 export const sable = x => enY(-relief((x - X0) / K + AXE, PLAN)); // le sol de sable, là où elle marche
 
@@ -113,7 +136,7 @@ export const surLEpave = p => {
   return q;
 };
 export const LAGUNE = 2262; // la hauteur de l'eau qui reste
-export const LARGEUR = 4760,
+export const LARGEUR = 7600,
   BAS = 2420,
   HAUT = -640;
 
@@ -181,15 +204,57 @@ const TAILLES = [
     ...[3384, 2047, 3402, 2050, 3408, 2060, 3410, 2100, 3420, 2106, 3434, 2108, 3439, 2120, 3441, 2160, 3450, sable(3450)],
   ],
   rocher(ROCHERS[2], 48, 24),
+  /* dans le jardin de corail, une petite place, à plat */
+  [5122, sable(5122), 5136, 2231, 5210, 2229, 5222, sable(5222)],
   [
     ...[3640, sable(3640), 3692, 2214, 3695, 2235, 3692, 2283, 3699, 2334, 3724, 2346, 3790, 2347, 3834, 2342, 3845, 2326],
     ...[3848, 2272, 3845, 2235, 3846, 2214, 3900, sable(3900)],
   ],
 ];
-/* le sol, du pied de la montagne jusqu'au large */
+/* ── LA CÔTE D'EN FACE ── une falaise aussi haute que l'autre ; trois terrasses en haut, puis la vase du port. En pixels. */
+export const TERRASSES = { a: 692, b: 540, c: 390, port: 240 };
+export const COTE = [
+  ...[
+    5630,
+    sable(5630),
+    5652,
+    2070,
+    5666,
+    2020,
+    5672,
+    1950,
+    5694,
+    1880,
+    5690,
+    1800,
+    5712,
+    1712,
+    5740,
+    1640,
+    5734,
+    1548,
+    5756,
+    1452,
+  ],
+  ...[
+    5790, 1384, 5782, 1290, 5806, 1204, 5832, 1122, 5824, 1030, 5850, 944, 5880, 884, 5872, 792, 5888, 730, 5893, 704, 5900, 696,
+  ],
+  ...[
+    5980, 694, 6058, 690, 6062, 660, 6059, 610, 6064, 566, 6061, 548, 6066, 543, 6082, 542, 6096, 547, 6160, 548, 6230, 545, 6236,
+    500, 6234, 440, 6238, 402,
+  ],
+  ...[
+    6236, 393, 6246, 390, 6330, 391, 6398, 390, 6402, 360, 6401, 341, 6408, 338, 6446, 338, 6450, 310, 6449, 291, 6456, 288, 6494,
+    288,
+  ],
+  ...[6498, 262, 6497, 243, 6506, 240, 6530, sable(6530)],
+];
+TAILLES.push(COTE);
+export const FIN_DU_MONDE = 7700;
+/* le sol, du pied de la montagne jusqu'au port */
 export const CHEMIN = (() => {
   const s = [];
-  for (let x = 1040; x <= LARGEUR + 700; x += 20) {
+  for (let x = 1040; x <= FIN_DU_MONDE; x += 20) {
     const t = TAILLES.find(p => x >= p[0] && x <= p.at(-2));
     if (!t) s.push(x, sable(x));
     else if (s.at(-2) < t[0]) s.push(...t);
@@ -202,6 +267,15 @@ export const solDuFond = x => {
   while (CHEMIN[i + 2] <= x) i += 2;
   const [a, b, c, d] = CHEMIN.slice(i, i + 4);
   return b + ((d - b) * (x - a)) / (c - a);
+};
+/* ce sol, d'ici à là, et la terre dessous : ce que le moteur en connaît */
+export const terre = (a, b) => {
+  const i = CHEMIN.findIndex((v, i) => i % 2 === 0 && v >= a),
+    p = CHEMIN.slice(
+      i,
+      CHEMIN.findIndex((v, i) => i % 2 === 0 && v > b),
+    );
+  return [...p, p.at(-2), BAS + 40, p[0], BAS + 40];
 };
 /* la montagne et le fond, tels que le moteur les connaît */
 export const MASSIF = [

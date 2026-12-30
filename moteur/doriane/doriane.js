@@ -188,11 +188,14 @@ function Oriane(m, x, y) {
     D.toucherEau(dt);
     const n1 = m.niveau(P.x - 3, P.y - 3, 4);
     const n2 = m.niveau(P.x + 3, P.y - 3, 4);
-    const nv = n1 == null ? n2 : n2 == null ? n1 : Math.max(n1, n2);
+    const vrai = n1 == null ? n2 : n2 == null ? n1 : Math.max(n1, n2);
+    /* m.songe : une mer dont le lieu se souvient, jusqu'à la hauteur y. Elle y nage comme dans l'autre ; mais rien d'autre ne la sent, elle ne mouille pas et n'éteint rien. */
+    const songe = m.songe && P.y > m.songe.y ? m.songe.y : null;
+    const nv = vrai == null ? songe : songe == null ? vrai : Math.min(vrai, songe);
     const entouree = P.lampe && (m.dedans(P.x - 27, P.y - 24) || m.dedans(P.x + 27, P.y - 24));
     P.bulle = lp(P.bulle || 0, entouree ? 1 : 0, 0.12);
     P.im += ((nv == null ? 0 : cl((P.y - nv) / 34, 0, 1.5)) - P.im) * 0.25;
-    P.mouille = P.im > 0.3 ? Math.min(1, P.mouille + dt * 2) : Math.max(0, P.mouille - dt * 0.12);
+    P.mouille = P.im > 0.3 && vrai != null ? Math.min(1, P.mouille + dt * 2) : Math.max(0, P.mouille - dt * 0.12);
     const { b } = D;
     const nage = P.mode === 'nage';
     b.h = nage ? 20 : P.bas ? 16 : 30;
