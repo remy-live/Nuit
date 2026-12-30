@@ -35,6 +35,16 @@ MOUVEMENTS.corde = D => {
     return true;
   };
 
+  /* où est son corps, quand ses mains sont en k. La roche le tient à distance : elle s'en écarte, les bras tendus. */
+  const LARGEUR = 3;
+  const corps = (c, k, dx = 0, dy = 0) => {
+    const [x, y, vx, vy] = D.point(c, k);
+    const [X, Y] = [x - P.f * 2 + dx, y + 31 + dy];
+    const d = m.dist(X, Y - 12);
+    if (d >= LARGEUR) return { x: X, y: Y, vx, vy, d };
+    const [nx, ny] = m.pente(X, Y - 12);
+    return { x: X + nx * (LARGEUR - d), y: Y + ny * (LARGEUR - d), vx, vy, d };
+  };
   /* sous ses bottes, tout près, le roc ou une chose qui ne bouge pas : une barque qui tombe ne la recevrait pas */
   const recue = () => {
     const sol = m.sonde(P.x, P.y - 12, P.x, P.y + SANS_MAL);
@@ -61,10 +71,10 @@ MOUVEMENTS.corde = D => {
     }),
     sousPas() {
       const q = P.etat;
-      const [x, y, vx, vy] = D.point(q.c, q.k);
       q.ex = (q.ex || 0) * 0.965;
       q.ey = (q.ey || 0) * 0.965;
-      D.poser(x - P.f * 2 + q.ex, y + 31 + q.ey, vx, vy);
+      const { x, y, vx, vy } = corps(q.c, q.k, q.ex, q.ey);
+      D.poser(x, y, vx, vy);
     },
     pas({ I, d, dt }) {
       const q = P.etat;
@@ -80,8 +90,13 @@ MOUVEMENTS.corde = D => {
       const haut = c.y[cl((q.k - 2) | 0, 0, n - 1)] < c.y[cl((q.k + 2) | 0, 0, n - 1)] ? -1 : 1;
       const v = (I.u ? 1 : 0) - (I.d ? 1 : 0);
       const dk = plat ? d * Math.sign(c.x.at(-1) - c.x[0]) * 26 : v * haut * (v > 0 ? 30 : 48);
-      q.k += (dk / c.l) * dt;
-      q.ph += (Math.abs(dk) * dt) / 13;
+      /* elle n'avance pas là où son corps n'entre pas */
+      const k = q.k + (dk / c.l) * dt;
+      const la = corps(c, k).d;
+      if (dk && (la >= LARGEUR || la >= corps(c, q.k).d)) {
+        q.k = k;
+        q.ph += (Math.abs(dk) * dt) / 13;
+      }
       if (I.up || I.u) {
         const r = D.rebord(d || P.f, 46);
         if (r && r.h > 12 && (I.up || q.k < 1.5)) {
