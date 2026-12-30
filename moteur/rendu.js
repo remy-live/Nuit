@@ -443,6 +443,42 @@ function Rendu(cv) {
     }
     return p;
   }
+  /* ── la clarté d'une flamme, gardée ── ses ombres sont longues à découper. Tant que rien ne bouge autour d'elle, on repose la même image ; elle peut trembler et se balancer un peu, c'est l'image qui suit.
+     Quand une chose bouge dans sa lumière, l'image est refaite : une flamme par image seulement, chacune à son tour. Quand c'est la flamme elle-même qui bouge, tout de suite.
+     q : la finesse de la toile où on la pose ; tremble : de combien elle grandit, à cet instant */
+  const clartes = new WeakMap();
+  let refaites = 0;
+  function clarteGardee(f, [R, c], a, q, tremble) {
+    const L = R * QUEUE + 8,
+      toile = [c, a, r.halo, r.net, q, m.sc.rocs.length].join('|'),
+      choses = m.corps
+        .filter(b => !b.lampe && !b.fantome && !b.bete && b !== f.sauf && Math.hypot(b.x - f.x, b.y - f.y) < L + b.R)
+        .map(b => `${Math.round(b.x)},${Math.round(b.y)},${Math.round(b.a * 20)}`)
+        .join('|');
+    let v = clartes.get(f.o);
+    const neuve = !v || v.m !== m || v.toile !== toile || Math.hypot(v.x - f.x, v.y - f.y) > 1;
+    if (neuve || (v.choses !== choses && !refaites)) {
+      if (!neuve) refaites = 1;
+      const image = v?.image ?? document.createElement('canvas'),
+        cote = Math.ceil(2 * L * q),
+        h = image.getContext('2d');
+      if (image.width !== cote) image.width = image.height = cote;
+      h.setTransform(1, 0, 0, 1, 0, 0);
+      h.globalCompositeOperation = 'source-over';
+      h.clearRect(0, 0, cote, cote);
+      h.setTransform(q, 0, 0, q, cote / 2 - f.x * q, cote / 2 - f.y * q);
+      h.globalCompositeOperation = 'screen';
+      const avant = g;
+      g = h;
+      halo(f.x, f.y, R, c, a, f.sauf);
+      g = avant;
+      clartes.set(f.o, (v = { m, image, toile, choses, x: f.x, y: f.y, cote: cote / q }));
+    }
+    const l = v.cote * tremble;
+    g.globalAlpha = f.k;
+    g.drawImage(v.image, f.x - l / 2, f.y - l / 2, l, l);
+    g.globalAlpha = 1;
+  }
   const chemin = (L, g1 = g) => {
     g1.beginPath();
     for (const l of L) {
@@ -549,7 +585,7 @@ function Rendu(cv) {
     ancien = neuf;
     neuf = new Map();
     const f = (s, o, k, plus) => {
-      if (k > 0.03 && VU(o.x, 110)) feux.push({ s, ...SORTE[s], x: o.x, y: o.y, k, ...plus });
+      if (k > 0.03 && VU(o.x, 110)) feux.push({ s, o, ...SORTE[s], x: o.x, y: o.y, k, ...plus });
     };
     f('lampe', l, l.lum, { sauf: l.sur });
     for (const q of m.fanaux) f('lampe', q, q.lum);
@@ -625,7 +661,10 @@ function Rendu(cv) {
     mt(T0.loin, 0.18, h * 0.66 - Y * 0.15, h * 0.24, 9);
     mt(T0.pres, 0.34, h * 0.86 - Y * 0.3, h * 0.16, 6);
   }
-  const fondu = (f, R, a, c = f.teinte) => {
+  /* la clarté d'une lumière, du plein jour à rien. Un seul dégradé par lumière et par portée : ce qui change d'une chose à l'autre, c'est de combien on le pose (globalAlpha). */
+  const fondu = (f, R) => {
+    const fait = (f.fondus ??= {})[R];
+    if (fait) return fait;
     const q = g.createRadialGradient(f.x, f.y, 0, f.x, f.y, R);
     for (const [u, v] of [
       [0, 1],
@@ -634,8 +673,8 @@ function Rendu(cv) {
       [0.85, 0.05],
       [1, 0],
     ])
-      q.addColorStop(u, `rgba(${c},${(a * v * f.k).toFixed(4)})`);
-    return q;
+      q.addColorStop(u, `rgba(${f.teinte},${v})`);
+    return (f.fondus[R] = q);
   };
   const MAT = { sable: ['#6d6048', '#8d7c58'], vase: ['#33302c', '#4a4438'], algue: ['#1f4a3a', '#2f6b4c'] };
   function roches() {
@@ -721,8 +760,10 @@ function Rendu(cv) {
         }
       }
     /* l'arête prend la lumière d'un trait continu, qui s'éteint avec la distance */ for (const f of feux) {
-      g.fillStyle = fondu(f, f.D * 0.9, 0.72);
+      g.globalAlpha = 0.72 * f.k;
+      g.fillStyle = fondu(f, f.D * 0.9);
       g.fill(fil);
+      g.globalAlpha = 1;
     }
     for (const q of r.sable) {
       const a = 1 - q.t / 7;
@@ -1259,118 +1300,143 @@ function Rendu(cv) {
       return;
     }
     if (!VU(b.x, b.R + 10)) return;
-    at(b.x, b.y, 1, b.a, () => {
-      const w = b.w / 2,
-        h = b.h / 2;
-      if (b.rond) {
-        const R = b.r,
-          n = 10,
-          P0 = (q, o = 0) =>
-            Array.from({ length: n }, (_, i) => [Math.cos(((i + o) / n) * TAU) * q, Math.sin(((i + o) / n) * TAU) * q]).flat();
-        if (b.k === 'tonneau') {
-          poly(T0.bois, P0(R));
-          poly(T0.bois2, P0(R * 0.86));
-          for (let i = -2; i <= 2; i++) rect(T0.bois3, -R * 0.8, i * R * 0.33 - 0.3, R * 1.6, 0.6);
-          poly(T0.fer, [
-            ...P0(R).slice(0, 8),
-            ...P0(R * 0.86)
-              .slice(0, 8)
-              .reverse()
-              .reduce((a, v, i, q) => (i % 2 ? a : [...a, q[i + 1], v]), []),
-          ]);
-          disc(T0.fer, R * 0.3, 0, 1.3, 1.3, 6);
-        } else if (b.k === 'rocher') {
-          const q = [];
-          for (let i = 0; i < 9; i++) {
-            const a = (i / 9) * TAU,
-              k = R * (0.9 + HZ(i, b.r) * 0.12);
-            q.push(Math.cos(a) * k, Math.sin(a) * k);
-          }
-          poly(T0.pierre, q);
-          poly(T0.pierre2, [q[8], q[9], q[10], q[11], q[12], q[13], R * 0.1, -R * 0.1, -R * 0.4, R * 0.1]);
-          poly(T0.roche2, [R * 0.1, R * 0.2, R * 0.6, 0, R * 0.5, R * 0.5, 0, R * 0.6]);
-        } else if (b.k === 'bouee') {
-          poly('#8c8478', P0(R));
-          poly('#b8432f', [...P0(R).slice(0, 10), 0, 0]);
-          poly('#b8432f', [...P0(R).slice(10, 20), 0, 0]);
-          poly(
-            '#e6ddcb',
-            P0(R * 0.86)
-              .slice(0, 8)
-              .concat(0, 0),
-          );
-          poly(
-            '#e6ddcb',
-            P0(R * 0.86)
-              .slice(10, 18)
-              .concat(0, 0),
-          );
-          poly(T0.fer, P0(R * 0.36));
-        } else if (b.k === 'bobine') {
-          poly(T0.bois3, P0(R));
-          const q = b.tr ? lp(R * 0.42, R * 0.86, cl(b.tr.reste / 160, 0, 1)) : R * 0.6;
-          poly('#a48a62', P0(q, 0.5));
-          poly('#7d6a4c', P0(q * 0.8, 0.5));
-          poly('#a48a62', P0(q * 0.62, 0.5));
-          for (let i = 0; i < 3; i++) at(0, 0, 1, i * 1.047, () => rect(T0.bois2, -R, -1, R * 2, 2));
-          poly(T0.fer, P0(R * 0.2));
-        }
-        return;
-      }
-      if (b.k === 'dynamite') dynamite(b);
-      else if (b.k === 'moellon') moellon(b);
-      else if (b.k === 'planche') {
-        poly(T0.bois2, [-w, -h, w, -h, w - 0.6, h, -w + 0.5, h]);
-        poly(T0.bois4, [-w, -h, w, -h, w, -h + 1.1, -w, -h + 1.1]);
-        for (let x = -w + 6; x < w - 3; x += 11) rect(T0.bois3, x, -h + 1.5, 5, 0.6);
-        if (b.fragile) {
-          limb(T0.bois3, -1, -h, 0.5, 1, h, 0.5);
-          limb(T0.bois3, 1, -1, 0.4, 4, h, 0.3);
-        }
-      } else if (b.mat === 'pierre') {
-        poly(T0.pierre, [-w, -h * 0.6, -w * 0.5, -h, w * 0.6, -h, w, -h * 0.3, w, h * 0.7, w * 0.6, h, -w * 0.7, h, -w, h * 0.5]);
-        poly(T0.pierre2, [-w, -h * 0.6, -w * 0.5, -h, w * 0.6, -h, w * 0.1, -h * 0.2, -w * 0.5, -h * 0.1]);
-      } else if (b.mat === 'fer') {
-        poly('#2a3444', [-w, -h, w, -h, w, h, -w, h]);
-        poly('#3d4a5e', [-w, -h, w, -h, w - 2.5, -h + 2.5, -w + 2.5, -h + 2.5]);
-        poly('#1a2230', [-w, h, w, h, w - 2.5, h - 2.5, -w + 2.5, h - 2.5]);
-        for (const u of [-1, 0, 1]) for (const v of [-1, 1]) disc('#6c7c92', u * (w - 3), v * (h - 3), 1, 1, 6);
-        rect('#1a2230', -w + 4, -1, w * 2 - 8, 2);
-      } else {
-        poly(T0.bois, [-w, -h, w, -h, w, h, -w, h]);
-        const n = Math.max(2, Math.round(b.h / 7));
-        for (let i = 1; i < n; i++) rect(T0.bois3, -w, -h + (b.h * i) / n - 0.4, w * 2, 0.8);
-        poly(T0.bois2, [-w, -h, w, -h, w, -h + 2.4, -w, -h + 2.4]);
-        poly(T0.bois2, [-w, -h, -w + 3, -h, -w + 3, h, -w, h]);
-        poly(T0.bois3, [w - 3, -h + 2.4, w, -h + 2.4, w, h, w - 3, h]);
-        if (b.h > 11) poly(T0.bois2, [-w + 3, h - 3, -w + 3, h - 5.5, w - 3, -h + 3, w - 3, -h + 5.5]);
-        for (const [u, v] of [
-          [-1, -1],
-          [1, -1],
-          [1, 1],
-          [-1, 1],
-        ])
-          rect(T0.fer, u * (w - 1.6) - 0.7, v * (h - 1.3) - 0.7, 1.4, 1.4);
-        if (b.brise) {
-          limb(T0.bois3, -4, -h + 3, 0.5, 1, 2, 0.5);
-          limb(T0.bois3, 1, 2, 0.5, -3, h - 3, 0.4);
-        }
-      }
-      if (b.anneaux.length && b.k !== 'planche') {
-        for (const [u, v] of b.anneaux)
-          if (!b.rond) {
-            const a = u * 0.93,
-              c = v * 0.93;
-            disc(T0.bois4, a, c, 1.5, 1.5, 6);
-            disc(T0.fer, a, c, 0.7, 0.7, 6);
-          }
-      }
-    });
+    at(b.x, b.y, 1, b.a, () => (PAREILS.has(b.k) ? imageDe(b) : lui(b)));
     eclairer(b);
     if (b.sub) {
       const z = clair(b.x, b.y);
       noyer(b, T0.eau, 0.62);
       if (z > 0.02) noyer(b, T0.vive2, Math.min(0.25, z * 0.6));
+    }
+  }
+  /* deux caisses de même taille sont la même image : on la peint une fois, un peu plus fine qu'il ne faut, puis on la pose, tournée comme on veut */
+  const PAREILS = new Set(['caisse', 'planche', 'pierre', 'tonneau', 'bouee', 'rocher']),
+    images = new Map();
+  function imageDe(b) {
+    const fin = 2 ** (Math.ceil(Math.log2(cv.width / r.vw) * 2) / 2),
+      cle = [b.k, b.w, b.h, b.r, b.mat, b.fragile, b.brise, b.anneaux.join(), fin].join('|'),
+      L = (b.rond ? b.r * 2 : b.w) + 6,
+      H = (b.rond ? b.r * 2 : b.h) + 6;
+    let v = images.get(cle);
+    if (!v) {
+      if (images.size > 150) images.clear();
+      v = document.createElement('canvas');
+      v.width = Math.ceil(L * fin);
+      v.height = Math.ceil(H * fin);
+      const avant = G;
+      G = v.getContext('2d');
+      G.setTransform(fin, 0, 0, fin, (L / 2) * fin, (H / 2) * fin);
+      lui(b);
+      G = avant;
+      images.set(cle, v);
+    }
+    G.drawImage(v, -L / 2, -H / 2, v.width / fin, v.height / fin);
+  }
+  /* une chose, droite, autour de son centre */
+  function lui(b) {
+    const w = b.w / 2,
+      h = b.h / 2;
+    if (b.rond) {
+      const R = b.r,
+        n = 10,
+        P0 = (q, o = 0) =>
+          Array.from({ length: n }, (_, i) => [Math.cos(((i + o) / n) * TAU) * q, Math.sin(((i + o) / n) * TAU) * q]).flat();
+      if (b.k === 'tonneau') {
+        poly(T0.bois, P0(R));
+        poly(T0.bois2, P0(R * 0.86));
+        for (let i = -2; i <= 2; i++) rect(T0.bois3, -R * 0.8, i * R * 0.33 - 0.3, R * 1.6, 0.6);
+        poly(T0.fer, [
+          ...P0(R).slice(0, 8),
+          ...P0(R * 0.86)
+            .slice(0, 8)
+            .reverse()
+            .reduce((a, v, i, q) => (i % 2 ? a : [...a, q[i + 1], v]), []),
+        ]);
+        disc(T0.fer, R * 0.3, 0, 1.3, 1.3, 6);
+      } else if (b.k === 'rocher') {
+        const q = [];
+        for (let i = 0; i < 9; i++) {
+          const a = (i / 9) * TAU,
+            k = R * (0.9 + HZ(i, b.r) * 0.12);
+          q.push(Math.cos(a) * k, Math.sin(a) * k);
+        }
+        poly(T0.pierre, q);
+        poly(T0.pierre2, [q[8], q[9], q[10], q[11], q[12], q[13], R * 0.1, -R * 0.1, -R * 0.4, R * 0.1]);
+        poly(T0.roche2, [R * 0.1, R * 0.2, R * 0.6, 0, R * 0.5, R * 0.5, 0, R * 0.6]);
+      } else if (b.k === 'bouee') {
+        poly('#8c8478', P0(R));
+        poly('#b8432f', [...P0(R).slice(0, 10), 0, 0]);
+        poly('#b8432f', [...P0(R).slice(10, 20), 0, 0]);
+        poly(
+          '#e6ddcb',
+          P0(R * 0.86)
+            .slice(0, 8)
+            .concat(0, 0),
+        );
+        poly(
+          '#e6ddcb',
+          P0(R * 0.86)
+            .slice(10, 18)
+            .concat(0, 0),
+        );
+        poly(T0.fer, P0(R * 0.36));
+      } else if (b.k === 'bobine') {
+        poly(T0.bois3, P0(R));
+        const q = b.tr ? lp(R * 0.42, R * 0.86, cl(b.tr.reste / 160, 0, 1)) : R * 0.6;
+        poly('#a48a62', P0(q, 0.5));
+        poly('#7d6a4c', P0(q * 0.8, 0.5));
+        poly('#a48a62', P0(q * 0.62, 0.5));
+        for (let i = 0; i < 3; i++) at(0, 0, 1, i * 1.047, () => rect(T0.bois2, -R, -1, R * 2, 2));
+        poly(T0.fer, P0(R * 0.2));
+      }
+      return;
+    }
+    if (b.k === 'dynamite') dynamite(b);
+    else if (b.k === 'moellon') moellon(b);
+    else if (b.k === 'planche') {
+      poly(T0.bois2, [-w, -h, w, -h, w - 0.6, h, -w + 0.5, h]);
+      poly(T0.bois4, [-w, -h, w, -h, w, -h + 1.1, -w, -h + 1.1]);
+      for (let x = -w + 6; x < w - 3; x += 11) rect(T0.bois3, x, -h + 1.5, 5, 0.6);
+      if (b.fragile) {
+        limb(T0.bois3, -1, -h, 0.5, 1, h, 0.5);
+        limb(T0.bois3, 1, -1, 0.4, 4, h, 0.3);
+      }
+    } else if (b.mat === 'pierre') {
+      poly(T0.pierre, [-w, -h * 0.6, -w * 0.5, -h, w * 0.6, -h, w, -h * 0.3, w, h * 0.7, w * 0.6, h, -w * 0.7, h, -w, h * 0.5]);
+      poly(T0.pierre2, [-w, -h * 0.6, -w * 0.5, -h, w * 0.6, -h, w * 0.1, -h * 0.2, -w * 0.5, -h * 0.1]);
+    } else if (b.mat === 'fer') {
+      poly('#2a3444', [-w, -h, w, -h, w, h, -w, h]);
+      poly('#3d4a5e', [-w, -h, w, -h, w - 2.5, -h + 2.5, -w + 2.5, -h + 2.5]);
+      poly('#1a2230', [-w, h, w, h, w - 2.5, h - 2.5, -w + 2.5, h - 2.5]);
+      for (const u of [-1, 0, 1]) for (const v of [-1, 1]) disc('#6c7c92', u * (w - 3), v * (h - 3), 1, 1, 6);
+      rect('#1a2230', -w + 4, -1, w * 2 - 8, 2);
+    } else {
+      poly(T0.bois, [-w, -h, w, -h, w, h, -w, h]);
+      const n = Math.max(2, Math.round(b.h / 7));
+      for (let i = 1; i < n; i++) rect(T0.bois3, -w, -h + (b.h * i) / n - 0.4, w * 2, 0.8);
+      poly(T0.bois2, [-w, -h, w, -h, w, -h + 2.4, -w, -h + 2.4]);
+      poly(T0.bois2, [-w, -h, -w + 3, -h, -w + 3, h, -w, h]);
+      poly(T0.bois3, [w - 3, -h + 2.4, w, -h + 2.4, w, h, w - 3, h]);
+      if (b.h > 11) poly(T0.bois2, [-w + 3, h - 3, -w + 3, h - 5.5, w - 3, -h + 3, w - 3, -h + 5.5]);
+      for (const [u, v] of [
+        [-1, -1],
+        [1, -1],
+        [1, 1],
+        [-1, 1],
+      ])
+        rect(T0.fer, u * (w - 1.6) - 0.7, v * (h - 1.3) - 0.7, 1.4, 1.4);
+      if (b.brise) {
+        limb(T0.bois3, -4, -h + 3, 0.5, 1, 2, 0.5);
+        limb(T0.bois3, 1, 2, 0.5, -3, h - 3, 0.4);
+      }
+    }
+    if (b.anneaux.length && b.k !== 'planche') {
+      for (const [u, v] of b.anneaux)
+        if (!b.rond) {
+          const a = u * 0.93,
+            c = v * 0.93;
+          disc(T0.bois4, a, c, 1.5, 1.5, 6);
+          disc(T0.fer, a, c, 0.7, 0.7, 6);
+        }
     }
   }
   /* la lumière sur un objet. r.jour choisit la façon, le temps de trouver la bonne :
@@ -1426,12 +1492,15 @@ function Rendu(cv) {
     if (J === 1 || J === 2) {
       g.globalCompositeOperation = 'lighter';
       for (const f of F) {
-        g.fillStyle = fondu(f, f.D * 1.05, J === 1 ? 0.42 : 0.26);
+        g.globalAlpha = f.k * (J === 1 ? 0.42 : 0.26);
+        g.fillStyle = fondu(f, f.D * 1.05);
         sil();
       }
+      g.globalAlpha = 1;
       g.globalCompositeOperation = 'source-over';
     }
     /* face par face : plus elle regarde la flamme, plus elle prend. La clarté entre d'un doigt dans l'objet et s'y perd. */
+    if (J === 2 || J === 3) g.globalCompositeOperation = 'lighter';
     if (J >= 2)
       for (const f of F)
         for (let i = 0; i < n; i++) {
@@ -1457,13 +1526,17 @@ function Rendu(cv) {
             poly('#ffcf85', p, z);
             continue;
           }
-          g.globalCompositeOperation = 'lighter';
-          g.fillStyle = fondu(f, f.D * 1.05, (J === 3 ? 0.95 : 0.2) * Math.min(1, v * 1.3));
+          /* trop loin, ou trop de biais, pour qu'on le voie */
+          const reste = Math.max(0, 1 - Math.max(0, d - L / 2) / (f.D * 1.05)) ** 2;
+          if (J === 2 && f.k * v * reste < 0.07) continue;
+          g.globalAlpha = f.k * (J === 3 ? 0.95 : 0.2) * Math.min(1, v * 1.3);
+          g.fillStyle = fondu(f, f.D * 1.05);
           for (const t of J === 3 ? [1] : [1, 0.62, 0.3]) {
             tracer([...A, ...B, B[0] - nx * e * t, B[1] - ny * e * t, A[0] - nx * e * t, A[1] - ny * e * t]);
           }
-          g.globalCompositeOperation = 'source-over';
+          g.globalAlpha = 1;
         }
+    g.globalCompositeOperation = 'source-over';
     if (J === 4)
       for (const f of F) {
         const z = f.k * Math.max(0, 1 - Math.hypot(f.x - b.x, f.y - b.y) / 80);
@@ -1966,8 +2039,14 @@ function Rendu(cv) {
   /* une grille bombée, de profil, du bord (x0) à son sommet (x1) : des barreaux qui vont du sommet au bord, tenus par des cercles. Une main n'y passe pas. */
   const grille = (R, x0, x1) => {
     const P = (h, k) => [x0 + (x1 - x0) * Math.sqrt(1 - h * h), R * h * k],
+      /* un fil : d'un seul trait */
       trace = (c, w, L) => {
-        for (let i = 1; i < L.length; i++) limb(c, ...L[i - 1], w, ...L[i], w);
+        g.strokeStyle = c;
+        g.lineWidth = 2 * w;
+        g.lineJoin = 'round';
+        g.beginPath();
+        L.forEach((q, i) => (i ? g.lineTo(...q) : g.moveTo(...q)));
+        g.stroke();
       },
       H = [0, 0.3, 0.58, 0.8, 0.94, 1];
     for (const k of [0.34, 0.68])
@@ -2406,12 +2485,13 @@ function Rendu(cv) {
     decor?.derriere(g, r, m, P);
     /* la clarté dans l'air. Douce, elle n'a pas besoin de finesse : on la peint trois fois plus petit, puis on la pose d'un coup. */
     if (!decor) {
-      const clartes = () => {
+      const eclairerLAir = q => {
+        refaites = 0;
         for (const f of feux) {
           const [R, c, a0] = f.air,
             a = a0 * 1.35;
           if (f.s === 'lampe' || f.s === 'torche')
-            halo(f.x, f.y, R * (1 + 0.02 * Math.sin(m.t * (f.s === 'lampe' ? 13 : 7) + f.x)), c, a * f.k, f.sauf);
+            clarteGardee(f, f.air, a, q, 1 + 0.02 * Math.sin(m.t * (f.s === 'lampe' ? 13 : 7) + f.o.x));
           else nimbe(f.x, f.y, R, c, a * f.k);
         }
       };
@@ -2431,7 +2511,7 @@ function Rendu(cv) {
         c.globalCompositeOperation = 'screen';
         const g1 = g;
         g = c;
-        clartes();
+        eclairerLAir(q);
         g = g1;
         g.save();
         g.setTransform(3, 0, 0, 3, 0, 0);
@@ -2441,7 +2521,7 @@ function Rendu(cv) {
         g.restore();
       } else {
         g.globalCompositeOperation = 'screen';
-        clartes();
+        eclairerLAir(k);
         g.globalCompositeOperation = 'source-over';
       }
     }
