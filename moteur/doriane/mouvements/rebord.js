@@ -64,6 +64,7 @@ MOUVEMENTS.hisse = D => {
       const reste = q.ecart ? 1 - ease(q.t / 0.24) : 0;
       const [ex, ey] = q.ecart || [0, 0];
       D.poser(X + lp(q.x0, q.d * 2.5, kx) + ex * reste, Y + lp(q.y0, 0, ky) + ey * reste);
+      if (q.sens < 0 && !reste && D.seRecevoir(o)) return;
       /* son poids arrive peu à peu sur ce qu'elle escalade */
       if (o?.mou) D.peserSur(o, 0.3 + 0.7 * ky, dt);
       else if (o && !o.fixe) o.B.applyForce(V2(0, D.b.masse * GRAV * S), V2(X * S, Y * S), true);

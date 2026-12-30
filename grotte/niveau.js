@@ -1,8 +1,9 @@
 /* ═════════════ SOUS LA VILLE ═════════════
    La dalle du quai cède sous elle. Elle tombe avec les pavés dans l'eau d'une grotte, et sa lanterne se noie : il ne reste que le trou, là-haut, la pluie qui y passe, et le fanal du quai, qui a basculé et pend dans le vide, encore allumé.
      le lac éteint ; la rive est à droite ; des corniches montent en lacet jusqu'au fanal, qui rend le feu
-     avec la flamme, la galerie : une lanterne éteinte pend au bout d'une corde, au-dessus d'un bassin. Elle l'allume, elle la pousse ; l'eau suit la lumière, et se balance avec elle
-     poussée assez fort, l'eau passe le mur, tombe sur une roue, et la roue lève la herse : il faut y être avant que tout se calme
+     avec la flamme, la galerie. L'eau la suit : elle marche sur une passerelle, l'eau marche dessous, passe le mur avec elle, et tourne la roue qui lève la herse ; il faut courir
+     l'eau monte : elle allume la lampe d'un puits ; l'eau y grimpe, et lui apporte un plateau
+     l'eau se balance : une lanterne pend au bout d'une corde. Elle la pousse, ou s'y pend ; l'eau va et vient avec elle, et passe le mur
    Rien ne presse et rien ne bloque : on ressort toujours de l'eau du côté de la rive. */
 import { borne } from '../film/dessin.js';
 import { K, enX, enY } from '../monde/plan.js';
@@ -10,21 +11,26 @@ import { lieu } from '../monde/niveau.js';
 import { QUAI, X, Y } from '../quartier/plan.js';
 import { Decor } from './decor.js';
 import {
-  BASSIN,
+  BALANCE,
+  BOUT,
   CORDE,
   CORNICHES,
   EAU,
   EPAIS,
   FANAL,
   FOND,
-  FOSSE,
   GAUCHE,
   GOUTTIERE,
-  HERSE,
+  HERSES,
   LARGE,
+  PASSERELLE,
   PONTON,
-  ROUE,
+  PUITS,
+  PLATEAU,
+  RESERVE,
+  SUIT,
   TROU,
+  VEILLEUR,
   VOUTE,
   corniche,
 } from './plan.js';
@@ -39,12 +45,22 @@ const POTENCE = [9.6, -41], // du pied du fanal au bout de son bras, quand il es
   POUSSEE = 46,
   PESE = 330 / 56; // comme il tombe : la pesanteur, sur sa longueur
 
-/* x : où elle est sur le quai, quand la dalle cède ; ou depart : 'eau', 'corniche' ou 'galerie', quand on commence plus loin */
+const MOULINS = [SUIT, BALANCE],
+  plancher = ({ de, a, y, e }) => ({
+    k: 'planche',
+    x: px((de + a) / 2),
+    y: py(y - e / 2),
+    w: (a - de) * K,
+    h: e * K,
+    mat: 'bois',
+    fixe: 1,
+  });
+
+/* x : où elle est sur le quai, quand la dalle cède ; ou depart : 'eau', 'corniche', 'galerie', 'puits' ou 'corde', quand on commence plus loin */
 export function Grotte({ x = 46.9, sens = 1, depart = null } = {}) {
-  const debut = { eau: [47.2, EAU - 0.4], corniche: [53, -0.3], galerie: [54.4, -7.4] }[depart] || [
-      borne(x, TROU[0] + 0.35, 47.6),
-      QUAI,
-    ],
+  const debut = { eau: [47.2, EAU - 0.4], corniche: [53, -0.3], galerie: [54.4, -7.4], puits: [70.2, -8], corde: [79.6, -7.05] }[
+      depart
+    ] || [borne(x, TROU[0] + 0.35, 47.6), QUAI],
     sc = {
       nom: 'Sous la ville',
       L: px(LARGE[1]),
@@ -60,7 +76,8 @@ export function Grotte({ x = 46.9, sens = 1, depart = null } = {}) {
       ].map(points),
       eaux: [
         [px(36), py(EAU), px(53.6), py(-12.7), 1],
-        [px(BASSIN.de - 0.1), py(BASSIN.y), px(BASSIN.a), py(BASSIN.fond), 1],
+        ...MOULINS.map(q => [px(q.de - 0.1), py(q.y), px(q.a), py(q.fond), 1]),
+        [px(RESERVE.de - 0.1), py(PUITS.eau), px(PUITS.a), py(PUITS.fond - 0.1), 1],
       ],
       murs: [
         {
@@ -80,17 +97,16 @@ export function Grotte({ x = 46.9, sens = 1, depart = null } = {}) {
         [0, px(TROU[0]), 0],
         [px(TROU[1]), px(LARGE[1]), 0],
       ],
-      torches: [[px(FANAL.x), py(FANAL.y) - 30]],
+      torches: [
+        [px(FANAL.x), py(FANAL.y) - 30],
+        [px(VEILLEUR.x), py(VEILLEUR.y) - 30],
+        [px(PUITS.lampe[0]), py(PUITS.lampe[1])],
+      ],
+      echelles: [{ x: px(PUITS.de) + 6, y0: py(PUITS.bord), y1: py(PUITS.fond + 1), s: -1 }],
       objets: [
-        {
-          k: 'planche',
-          x: px((PONTON.de + PONTON.a) / 2),
-          y: py(PONTON.y - PONTON.e / 2),
-          w: (PONTON.a - PONTON.de) * K,
-          h: PONTON.e * K,
-          mat: 'bois',
-          fixe: 1,
-        },
+        plancher(PASSERELLE),
+        plancher(PONTON),
+        { k: 'caisse', x: px(PLATEAU.x), y: py(PUITS.eau), w: PLATEAU.l * K, h: PLATEAU.h * K, d: 0.26, mu: 0.6, rails: 1 },
         { k: 'crochet', x: px(CORDE.x), y: py(CORDE.bas), w: 7, h: 13, d: 1.8, mat: 'fer', anneaux: [[0, -7]] },
       ],
       cordes: [
@@ -100,21 +116,24 @@ export function Grotte({ x = 46.9, sens = 1, depart = null } = {}) {
             [px(CORDE.x), py(CORDE.bas) - 7],
           ],
           de: [px(CORDE.x), py(CORDE.haut)],
-          a: { o: 1, u: 0, v: -7 },
+          a: { o: 3, u: 0, v: -7 },
         },
       ],
-      roues: [{ x: px(ROUE.x), y: py(ROUE.y), r: ROUE.r * K, n: 10, porte: 0, tire: ROUE.tire }],
-      vantaux: [{ x: px(HERSE.x), y0: py(HERSE.haut), y1: py(HERSE.bas), barreaux: 1 }],
+      roues: MOULINS.map(({ roue: q }, porte) => ({ x: px(q.x), y: py(q.y), r: q.r * K, n: 10, porte, tire: q.tire })),
+      vantaux: HERSES.map(q => ({ x: px(q.x), y0: py(q.haut), y1: py(q.bas), barreaux: 1 })),
     },
     N = lieu(sc, px(debut[0]), py(debut[1]) - 0.3),
     { m, P } = N,
-    [feu] = m.torches,
+    [feu, , lampeDuPuits] = m.torches,
     pendue = m.corps.find(b => b.k === 'crochet'),
     lampe = { x: pendue.x, y: pendue.y, feu: 0, b: pendue, u: 0, v: 0, R: 130 },
     pied = [feu.x - 9.2, feu.y + 30],
     /* t : depuis que la dalle cède ; penche : de combien le fanal a basculé */
     e = (N.e = { t: 0, casse: 0, tombee: 0, fin: 0, carte: 0, penche: 0, vite: 0, pied });
   m.torches.push(lampe);
+  Object.assign(lampeDuPuits, { feu: 0, R: PUITS.porte });
+  /* la passerelle est à claire-voie : la lumière passe entre ses planches, et l'eau la voit */
+  m.corps.find(b => b.k === 'planche').clair = 1;
   /* elle passe devant elle, elle ne la cogne pas */
   pendue.menu = 1;
   pendue.F.setFilterData({ groupIndex: 0, categoryBits: 2, maskBits: 0xffff & ~4 });
@@ -197,17 +216,17 @@ export function Grotte({ x = 46.9, sens = 1, depart = null } = {}) {
     m.pluie = 0.5;
     m.averse = [px(47.2) - 130, px(47.2) + 130, py(QUAI + 8)];
     if (toutesLes(0.9, dt)) m.verse(px(GOUTTIERE[0]), py(GOUTTIERE[1]), 0, 0, 2.4);
-    /* le bassin se remplit de ce qui lui manque : l'eau sourd de la roche, par le fond */
-    const manque = m.eau
-      .nappes(px(BASSIN.de), px(BASSIN.a), py(CORDE.bas))
-      .reduce((v, q) => v + (q.haut - py(BASSIN.y)) * m.eau.DX, 0);
-    if (manque > 0) m.eau.verserA(px(BASSIN.source[0]), py(BASSIN.source[1]), Math.min(manque * 0.05, BASSIN.debit), 0);
-    m.vider(px(FOSSE.de) + 2, px(FOSSE.a) - 2, 0.04);
+    /* les bassins se remplissent de ce qui leur manque : l'eau sourd de la roche, par le fond. Celle qui a passé le mur s'en va par la grille. */
+    for (const q of MOULINS) {
+      const manque = m.eau.nappes(px(q.de), px(q.a), py(q.y + 1.6)).reduce((v, n) => v + (n.haut - py(q.y)) * m.eau.DX, 0);
+      if (manque > 0) m.eau.verserA(px(q.source[0]), py(q.source[1]), Math.min(manque * 0.05, q.debit), 0);
+      m.vider(px(q.fosse.de) + 2, px(q.fosse.a) - 2, 0.04);
+    }
     const lac = m.eau.nappe(px(44), py(EAU - 2));
     if (lac && lac.haut < py(EAU) - 2) m.vider(px(36), px(53.6), 0.002);
     if (!P.lampe && P.mode === 'releve') P.prendreLampe();
     /* passé la herse : on recule, et on voit la ville, et tout ce qu'elle a dessous */
-    if (e.fin || (P.x > px(72.4) && P.sol)) {
+    if (e.fin || (P.x > px(BOUT) && P.sol)) {
       e.fin += dt;
       e.carte = e.fin > 0.6 ? 1 : 0;
       if (e.fin > 8.5) N.fini = 1;

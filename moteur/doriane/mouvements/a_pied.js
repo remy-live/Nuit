@@ -588,7 +588,7 @@ MOUVEMENTS.libre = D => {
   function descendre({ I }) {
     if (!I.d || P.attend || P.mt <= 0.1) return false;
     const e = D.echelleIci(0);
-    if (e) {
+    if (e && D.passeParLEchelle(e)) {
       D.descendreEchelle(e);
       return true;
     }

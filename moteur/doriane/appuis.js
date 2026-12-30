@@ -17,6 +17,22 @@ function Appuis(D) {
     return h?.b?.mou && !D.porteBien(h.b) ? dessusDe(x, y - haut, y + bas, h.b) : h;
   };
 
+  /* une chose qui bouge et qui la porterait : un radeau, une caisse. La roche n'en est pas une. */
+  D.porteurSous = (x, y, haut, bas) => {
+    const h = sousPied(x, y, haut, bas);
+    return h?.b && !h.b.fixe ? h : null;
+  };
+  /* elle descend en se tenant, et quelque chose arrive sous ses bottes : elle s'y pose. Vrai si c'est fait. */
+  D.seRecevoir = sauf => {
+    const h = D.porteurSous(P.x, P.y, 14, 1);
+    if (!h || h.b === sauf) return false;
+    D.solide(1);
+    D.changer('libre');
+    D.poser(P.x, h.y - 0.2, 0, 0);
+    P.vit = 0;
+    return true;
+  };
+
   /* si elle lâche ici, elle se reçoit sur ses jambes : sous ses bottes, assez près, le roc ou une chose qui ne bouge pas. Une barque qui tombe ne la recevrait pas. */
   const SANS_MAL = 90;
   D.recue = () => {

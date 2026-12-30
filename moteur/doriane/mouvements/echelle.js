@@ -22,6 +22,8 @@ MOUVEMENTS.echelle = D => {
   /* de combien elle pend sous l'échelle : 0, un pied sur le dernier barreau ; 1, au bout de ses bras */
   const pend = e => cl((P.y - e.y1 + 4) / (PENDUE + 4), 0, 1);
   const bord = (e, s) => ({ x: e.x + s * 9, y: e.y0, b: null, h: 12, d: s });
+  /* du bord, elle ne descend que si ses jambes ont la place de passer */
+  D.passeParLEchelle = e => !D.porteurSous(devant(e, e.s || Math.sign(P.x - e.x) || P.f), e.y0, 14, AU_BORD + 8);
   /* de là-haut : dos au vide, un genou, un pied qui cherche le barreau. C'est monter, à l'envers. */
   D.descendreEchelle = e => {
     const s = e.s || Math.sign(P.x - e.x) || P.f;
@@ -85,6 +87,7 @@ MOUVEMENTS.echelle = D => {
           return;
         }
       }
+      if (v <= 0 && D.seRecevoir()) return;
       if (Y >= bas - 0.5 && v < 0) {
         q.y = bas;
         if (sol) {

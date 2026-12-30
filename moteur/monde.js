@@ -184,6 +184,8 @@ function Monde(sc) {
     b.masse = b.B.getMass();
     lire(b);
     if (b.fragile && b.fixe) b.use = 0;
+    /* entre deux rails, il ne fait que monter et descendre, toujours de niveau */
+    if (b.rails) monde.createJoint(new planck.PrismaticJoint({}, sol, b.B, V2(b.x * S, b.y * S), V2(0, 1)));
     m.corps.push(b);
     return b;
   };
