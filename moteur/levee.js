@@ -1,0 +1,188 @@
+/* ═════════════ L'EAU EN L'AIR ═════════════
+   L'eau va à la lumière. D'ordinaire elle se bombe, et son poids la retient. Mais il y a des eaux si vieilles, dans le noir, qu'elles quittent leur lit : la lumière les lève, et les porte.
+   Une seule règle : une lumière porte autant d'eau qu'elle est grande. La lanterne, une goutte ; une lampe, une flaque ; une très grande lampe, un lac.
+   porte : ce qu'elle peut tenir, en pixels carrés d'eau (porte d'une torche ou d'une lampe ; sc.porte pour la lanterne). De là viennent aussi sa portée, et la bulle d'air qu'elle garde autour d'elle.
+   L'eau levée est faite de billes qui se serrent et se retiennent, comme un vrai liquide : elle fait le tour de la lampe, la suit si on la déplace, s'écrase contre la roche. Rien ne se perd : ce qui quitte un bassin est dans l'air, ce que la lumière lâche redevient des gouttes. */
+function Levee(m, sc) {
+  const { dist, eau } = m,
+    billes = (m.billes = []),
+    PORTEUSES = new Map(),
+    TIRE = 620, // comme elle attire
+    PEND = 0.1, // ce qui reste du poids : beaucoup d'eau pend un peu ; une goutte tourne autour de la flamme
+    LIEN = 1.6; // jusqu'où deux billes se retiennent, en diamètres
+  const large = a => 1.0746 * Math.sqrt(a); // le diamètre d'une bille : serrées, elles occupent juste leur eau
+  /* la roche ne laisse pas passer la lumière */
+  const clair = (l, x, y) => {
+    const n = Math.ceil(Math.hypot(x - l.x, y - l.y) / 5);
+    for (let i = 1; i < n; i++) if (dist(lp(l.x, x, i / n), lp(l.y, y, i / n)) < 0) return false;
+    return true;
+  };
+  function regarder(dt) {
+    for (const l of PORTEUSES.values()) l.feu = 0;
+    for (const s of [m.lampe, ...m.torches, ...m.fanaux]) {
+      const porte = (s === m.lampe ? sc.porte : s.porte) || 0;
+      if (!porte) continue;
+      let l = PORTEUSES.get(s);
+      if (!l) PORTEUSES.set(s, (l = { s, x: s.x, y: s.y, vx: 0, vy: 0, du: 0, depuis: 0 }));
+      l.vx = lp(l.vx, (s.x - l.x) / dt, 0.3);
+      l.vy = lp(l.vy, (s.y - l.y) / dt, 0.3);
+      l.x = s.x;
+      l.y = s.y;
+      l.porte = porte;
+      l.R = 60 + 2.2 * Math.sqrt(porte);
+      l.r0 = 8 + 0.1 * Math.sqrt(porte);
+      l.grain = cl(porte / 200, 12, 70);
+      l.feu = s.feu;
+      l.depuis = s.feu ? l.depuis + dt : 0;
+      l.tient = 0;
+    }
+    for (const q of billes) q.l.tient += q.a;
+  }
+  /* un filet monte de la surface, d'abord maigre, puis plus fort */
+  function lever(l, dt) {
+    const reste = l.porte - l.tient;
+    if (l.depuis < 0.6 || reste < 4) return;
+    l.du = Math.min(l.du + l.porte * 0.6 * cl((l.depuis - 0.6) / 1.4, 0.1, 1) * dt, 4 * l.grain);
+    if (l.du < Math.min(l.grain, reste)) return;
+    const L = eau
+      .nappes(l.x - l.R, l.x + l.R, l.y)
+      .filter(q => q.fond - q.haut > 0.3 && Math.hypot(q.x - l.x, q.haut - l.y) < l.R);
+    while (l.du >= Math.min(l.grain, l.porte - l.tient) && l.porte - l.tient >= 4 && L.length) {
+      /* là où elle en est le plus près */
+      const x = l.x + (Math.random() + Math.random() - 1) * (6 + 0.12 * l.R),
+        i = L.reduce((b, q, k) => (Math.abs(q.x - x) < Math.abs(L[b].x - x) ? k : b), 0),
+        q = L[i];
+      if (!clair(l, q.x, q.haut - 3)) {
+        L.splice(i, 1);
+        continue;
+      }
+      const veut = Math.min(l.grain, l.porte - l.tient),
+        autour = L.filter(o => Math.abs(o.x - q.x) < 14 && Math.abs(o.haut - q.haut) < 14);
+      let a = 0;
+      for (const o of autour) a += eau.oter(o.k, veut / autour.length);
+      l.du -= veut;
+      if (a < 0.8) {
+        eau.remettre(q.k, a);
+        L.splice(i, 1);
+        continue;
+      }
+      tenir(l, { x: q.x + (Math.random() - 0.5) * 3, y: q.haut - large(a) / 2, vx: 0, vy: -70, a });
+    }
+  }
+  const tenir = (l, { x, y, vx, vy, a }) => {
+    billes.push({ x, y, vx, vy, a, l, d: large(a), cache: 0, seul: 0 });
+    l.tient += a;
+  };
+  /* une goutte qui tombe à sa portée change de route */
+  function cueillir() {
+    const G = eau.gouttes;
+    for (let i = G.length - 1; i >= 0; i--) {
+      const q = G[i];
+      if (q.lache > 0 && (q.lache -= 1 / 60) > 0) continue;
+      for (const l of PORTEUSES.values()) {
+        if (!l.feu || l.depuis < 0.3 || q.a > l.porte - l.tient || Math.hypot(q.x - l.x, q.y - l.y) > l.R || !clair(l, q.x, q.y))
+          continue;
+        G.splice(i, 1);
+        tenir(l, q);
+        break;
+      }
+    }
+  }
+  const lacher = i => {
+    const [q] = billes.splice(i, 1);
+    q.l.tient -= q.a;
+    eau.lacher(q);
+  };
+  /* ce que chaque lumière fait à l'eau qu'elle porte */
+  function porter(dt) {
+    for (const q of billes) {
+      const { l } = q,
+        dx = l.x - q.x,
+        dy = l.y - q.y,
+        d = Math.hypot(dx, dy) || 1,
+        e = d - l.r0 - q.d / 2,
+        f = TIRE * cl(e / 26, 0, 1),
+        [c, s] = [dx / d, dy / d],
+        frein = Math.min(1, 3.4 * dt);
+      q.vx += (c * f - s * 24) * dt + (l.vx - q.vx) * frein;
+      q.vy += (s * f + c * 24 + GRAV * PEND * Math.min(1, l.tient / 900)) * dt + (l.vy - q.vy) * frein;
+      q.ax = q.x;
+      q.ay = q.y;
+      q.x += q.vx * dt;
+      q.y += q.vy * dt;
+    }
+  }
+  /* les billes se serrent sans se recouvrir, et se retiennent un peu */
+  function serrer() {
+    const C = LIEN * billes.reduce((d, q) => Math.max(d, q.d), 0),
+      T = new Map(),
+      cle = (i, j) => i * 4096 + j;
+    billes.forEach((q, i) => {
+      q.i = Math.floor(q.x / C);
+      q.j = Math.floor(q.y / C);
+      const k = cle(q.i, q.j);
+      T.has(k) ? T.get(k).push(i) : T.set(k, [i]);
+    });
+    for (let i = 0; i < billes.length; i++) {
+      const p = billes[i];
+      for (let u = -1; u < 2; u++)
+        for (let v = -1; v < 2; v++)
+          for (const j of T.get(cle(p.i + u, p.j + v)) || []) {
+            if (j <= i) continue;
+            const q = billes[j],
+              D = (p.d + q.d) / 2,
+              dx = q.x - p.x,
+              dy = q.y - p.y,
+              d = Math.hypot(dx, dy) || 0.01;
+            if (d > LIEN * D) continue;
+            const f = ((d < D ? 0.5 : 0.03) * (d - D)) / d,
+              k = q.a / (p.a + q.a);
+            p.x += dx * f * k;
+            p.y += dy * f * k;
+            q.x -= dx * f * (1 - k);
+            q.y -= dy * f * (1 - k);
+          }
+    }
+    for (const q of billes) {
+      /* jusqu'au verre, elle ne vient pas : la flamme garde son air */
+      const dx = q.x - q.l.x,
+        dy = q.y - q.l.y,
+        d = Math.hypot(dx, dy) || 1,
+        k = Math.max(0, q.l.r0 + q.d / 2 - d) / d;
+      q.x += dx * k;
+      q.y += dy * k;
+      const e = 0.45 * q.d - dist(q.x, q.y);
+      if (e <= 0) continue;
+      const [a, b] = m.pente(q.x, q.y);
+      q.x += a * e;
+      q.y += b * e;
+    }
+  }
+  let tour = 0;
+  m.levee = dt => {
+    if (!billes.length && !sc.porte && ![...m.torches, ...m.fanaux].some(t => t.porte)) return;
+    tour++;
+    regarder(dt);
+    cueillir();
+    for (const l of PORTEUSES.values()) if (l.feu) lever(l, dt);
+    if (!billes.length) return;
+    for (let t = 0; t < 2; t++) {
+      porter(dt / 2);
+      serrer();
+      serrer();
+      for (const q of billes) {
+        q.vx = ((q.x - q.ax) / dt) * 2;
+        q.vy = ((q.y - q.ay) / dt) * 2;
+      }
+    }
+    /* éteinte, trop loin, ou derrière la roche : elle ne tient plus rien */
+    for (let i = billes.length - 1; i >= 0; i--) {
+      const q = billes[i],
+        { l } = q;
+      if ((i + tour) % 12 === 0) q.cache = clair(l, q.x, q.y) ? 0 : q.cache + 0.2;
+      if (!l.feu || q.cache > 0.5 || Math.hypot(q.x - l.x, q.y - l.y) > l.R * 1.3) lacher(i);
+    }
+  };
+  /* est-on dans l'eau que porte une autre lumière ? Une goutte n'y suffit pas : ce n'est de l'eau que s'il y en a. */
+  m.enLair = (x, y, sauf) => billes.some(q => q.l.s !== sauf && q.l.tient > 60 && Math.hypot(q.x - x, q.y - y) < q.d * 0.6 + 2);
+}

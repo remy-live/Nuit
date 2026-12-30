@@ -8,7 +8,7 @@ import { K, PLAN } from '../monde/plan.js';
 import { viser } from '../monde/vue.js';
 import { FENTE, QUAI } from '../quartier/plan.js';
 import { LOINTAINS, rue } from '../quartier/decor.js';
-import { CORNICHES, EAU, EPAIS, FOND, GAUCHE, LARGE, TROU, VOUTE } from './plan.js';
+import { CABLE, CORNICHES, EAU, EPAIS, FOND, GAUCHE, LARGE, TROU, VOUTE, surLeCable } from './plan.js';
 
 const LOIN = '#22325a', // le fond de la grotte, là où l'air est bleu
   PANS = [0, 1, 2, 3, 4].map(i => melange('#1b2748', '#0d1024', i / 4)),
@@ -56,7 +56,7 @@ export function Decor(N, { px, py, DX }) {
         45.2,
         QUAI - EPAIS + 0.1,
       ],
-      [...paires(VOUTE).slice(1).flat(), 72, -7.5, LARGE[1] + 40, -7.5, LARGE[1] + 40, QUAI - EPAIS + 0.1],
+      [...paires(VOUTE).slice(1).flat(), 76, -7.5, LARGE[1] + 40, -7.5, LARGE[1] + 40, QUAI - EPAIS + 0.1],
     ].map(points);
 
   /* ── la ville, au-dessus ── la même qu'en haut, vue par la même caméra */
@@ -75,10 +75,10 @@ export function Decor(N, { px, py, DX }) {
     eclairer(0.8, true);
   };
   /* ce que les flammes ravivent : le fanal, et sa lanterne. Le quai est épais : d'un côté à l'autre, il ne passe de lumière que par le trou. */
-  const [feu] = m.torches,
+  const [feu, lampe] = m.torches,
     eclairer = (a, dehors) => {
       const passe = q => (q.y < py(QUAI) === dehors ? 1 : e.casse ? 0.25 : 0);
-      if (feu.feu) rayonner({ x: feu.x, y: feu.y, lum: 0.85 }, m.t, a * passe(feu));
+      for (const q of m.torches) if (q.feu) rayonner({ x: q.x, y: q.y, lum: 0.85 }, m.t, a * passe(q));
       rayonner(m.lampe, m.t, a * passe(m.lampe));
     };
 
@@ -164,6 +164,17 @@ export function Decor(N, { px, py, DX }) {
       poly('#262f58', p(u, 0.16, u + 0.5 / l, 0.16, u + 0.36 / l, 0.4, u + 0.12 / l, 0.36));
     }
   };
+  /* le mât, et le câble mou d'où pend la lampe */
+  const cable = () => {
+    const [x, y] = CABLE.de,
+      N = 14;
+    poly('#4a2c36', points([x - 0.1, CABLE.pied, x - 0.07, y + 0.3, x + 0.07, y + 0.3, x + 0.1, CABLE.pied]));
+    poly('#5a3640', points([x - 0.3, y + 0.12, x + 0.3, y + 0.12, x + 0.3, y - 0.04, x - 0.3, y - 0.04]));
+    for (let i = 0; i < N; i++) {
+      const [a, b] = [i, i + 1].map(k => entre(x, CABLE.a[0], k / N));
+      trait('#2c2036', px(a), py(surLeCable(a)), 0.5, px(b), py(surLeCable(b)), 0.5);
+    }
+  };
   const caverne = r =>
     dans(e.casse ? vide : ferme, () => {
       poly(LOIN, [r.cx - 5, r.cy - 5, r.cx + r.vw + 5, r.cy - 5, r.cx + r.vw + 5, r.cy + r.vh + 5, r.cx - 5, r.cy + r.vh + 5]);
@@ -171,6 +182,7 @@ export function Decor(N, { px, py, DX }) {
       eclairer(0.75, false);
       for (const [c, p] of PILIER) poly(c, points(p));
       CORNICHES.forEach(dresser);
+      cable();
       eclairer(0.9, false);
       jour();
     });
@@ -290,6 +302,13 @@ export function Decor(N, { px, py, DX }) {
     fanal({ ...t, pied: null })(g);
   };
   feu.dessin = lampadaire(feu);
+  lampe.dessin = g => {
+    const avant = T.g;
+    T.g = g;
+    trait('#2c2036', lampe.x, lampe.y - CABLE.pend * K, 0.45, lampe.x, lampe.y - 9, 0.45);
+    T.g = avant;
+    fanal({ ...lampe, pied: null })(g);
+  };
   /* dans l'épaisseur du quai, tant qu'il tient, on ne voit que la rue */
   for (const b of m.corps) if (b.mur) b.dessin = (g, q) => q.mur || pave(g, q);
 
@@ -304,7 +323,7 @@ export function Decor(N, { px, py, DX }) {
     roches: ici(roche),
     devant: ici(r => {
       if (m.lampe.lum > 0.02) lumiere(() => halo('#ffb454', m.lampe.x, m.lampe.y, 44, 0.26 * m.lampe.lum, 5));
-      if (feu.feu) lumiere(() => halo('#ffb454', feu.x, feu.y, 70, 0.3, 6));
+      for (const q of m.torches) if (q.feu) lumiere(() => halo('#ffb454', q.x, q.y, 70, 0.3, 6));
       if (r.vh > 500) carteDeLaLanterne(r, m.lampe);
     }),
     /* un morceau de pavé cassé en deux est encore un pavé */
@@ -323,7 +342,7 @@ export function Decor(N, { px, py, DX }) {
         y: P.y - vh * entre(0.2, 0.4, eau) - 14 + 40 * vite,
         vh,
         vif: entre(0.06, 0.2, vite),
-        tout: { x: px(53), y: py(-1.5), vh: borne((50 * K * r.vh0) / r.vw0, 420, 800) },
+        tout: { x: px(55), y: py(-1.5), vh: borne((50 * K * r.vh0) / r.vw0, 420, 800) },
       });
     },
   };

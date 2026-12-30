@@ -717,7 +717,7 @@ function Eau(m, sc, lire) {
   const gouttes = [];
   function goutte(x, y, vx, vy, a) {
     if (a <= 0.01) return;
-    if (gouttes.length > 300) {
+    if (gouttes.length > 800) {
       rendre(gouttes.shift());
     }
     gouttes.push({ x, y, vx, vy, a });
@@ -1217,6 +1217,7 @@ function Eau(m, sc, lire) {
       let v = 0;
       for (let k = 0; k < N; k++) v += V[k];
       for (const q of gouttes) v += q.a;
+      for (const q of m.billes) v += q.a;
       for (const b of m.corps) if (b.creux) v += (b.V || 0) + (b.reste || 0);
       for (const s of m.sabliers || []) v += s.V[0] + s.V[1];
       for (let e = 0; e < NE; e++) v += CHUTE[e];
@@ -1389,6 +1390,11 @@ function Eau(m, sc, lire) {
       if (q) L.push(q);
     }
     return L;
+  };
+  /* ce qu'une lumière lâche retombe en gouttes : il y en a autant qu'il faut */
+  o.lacher = ({ x, y, vx, vy, a }) => {
+    gouttes.push({ x, y, vx, vy, a, lache: 0.5 });
+    mouille = true;
   };
   o.oter = (k, q) => {
     const t = Math.min(V[k], q);
@@ -1661,7 +1667,7 @@ function Eau(m, sc, lire) {
   };
   /* les gouttes, et les corps faits d'eau, se fondent entre eux : un champ, dont on suit le bord */
   function paquets(L, xa, xb) {
-    const D = gouttes.filter(q => q.x > xa - 10 && q.x < xb + 10),
+    const D = [...gouttes, ...m.billes].filter(q => q.x > xa - 10 && q.x < xb + 10),
       E = (m.corpsDEau || []).filter(q => !q.fini && q.x > xa - 90 && q.x < xb + 90).map(q => q.troncons());
     if (!D.length && !E.length) return;
     let x0 = 1e9,
@@ -1688,6 +1694,7 @@ function Eau(m, sc, lire) {
       W = Math.ceil((x1 + 11 - x0) / C) + 1,
       H = Math.ceil((y1 + 11 - y0) / C) + 1;
     /* une goutte seule s'étire dans sa course ; au milieu des autres, elle reste ronde et la masse est lisse */ for (const q of D) {
+      if (q.l) continue;
       let n = 0;
       for (const o of D) if (o !== q && Math.abs(o.x - q.x) < 9 && Math.abs(o.y - q.y) < 9) n++;
       q.seul = Math.max(0, 1 - n / 4);
@@ -1695,10 +1702,10 @@ function Eau(m, sc, lire) {
     const F = new Float32Array(W * H);
     for (const q of D) {
       const r = 1.1 + Math.sqrt(q.a / 3.1416) * 1.38,
-        v = Math.hypot(q.vx, q.vy) || 1,
+        v = Math.hypot(q.vx, q.vy),
         al = 1 + Math.min(1, v / 220) * (q.seul ?? 1),
-        c = q.vx / v,
-        s = q.vy / v,
+        /* immobile, elle n'a pas de sens : celui de sa chute */
+        [c, s] = v > 0.01 ? [q.vx / v, q.vy / v] : [0, 1],
         i0 = Math.max(1, ((q.x - r * 2 - x0) / C) | 0),
         i1 = Math.min(W - 2, ((q.x + r * 2 - x0) / C + 1) | 0),
         j0 = Math.max(1, ((q.y - r * 2 - y0) / C) | 0),

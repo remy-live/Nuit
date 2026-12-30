@@ -37,7 +37,7 @@ function Monde(sc) {
       torches: (sc.torches || []).map(([x, y]) => ({ x, y, feu: 1 })),
       miroirs: (sc.miroirs || []).map(o => ({ ...o })),
       fanaux: (sc.fanaux || [])
-        .map(([x, y]) => ({ x, y, R: 78, F: 1050, r0: 16, lampe: 1, feu: 1, lum: 1 }))
+        .map(([x, y, porte = 0]) => ({ x, y, porte, R: 78, F: 1050, r0: 16, lampe: 1, feu: 1, lum: 1 }))
         .map(l => (l.src = l)),
       poulies: sc.poulies || [],
       rais: [],
@@ -263,6 +263,7 @@ function Monde(sc) {
   }
   /* ── eau ── (eau.js) */
   const eau = (m.eau = Eau(m, sc));
+  Levee(m, sc);
   m.poids = [];
   Reserves(m, sc);
   Etats(m, sc);
@@ -1053,6 +1054,7 @@ function Monde(sc) {
       m.sousPas?.(dt / 4);
     }
     eau.apres(dt);
+    m.levee(dt);
     m.maconner(dt);
     m.flamber(dt);
     m.aplomb = null;
@@ -1074,7 +1076,7 @@ function Monde(sc) {
       const lit = m.lit(l.x, l.y),
         nv = m.dedans(l.x, l.y) ? m.niveau(l.x, l.y, 2) : null;
       /* l'eau que la lumière soulève tourne autour du verre ; celle de son lit, ou une vraie masse d'eau, l'éteint */ l.clos =
-        sousLaChute(l) || (nv != null && (lit == null || l.y > lit + 1 || l.y > nv + 16));
+        sousLaChute(l) || m.enLair(l.x, l.y, l) || (nv != null && (lit == null || l.y > lit + 1 || l.y > nv + 16));
       l.air = l.clos ? l.air - dt / 0.28 : Math.min(1, l.air + dt * 3);
       if (l.air <= 0) {
         l.feu = 0;
@@ -1091,7 +1093,7 @@ function Monde(sc) {
           m.sons.push('feu');
         }
     for (const t of m.torches) {
-      t.air = sousLaChute(t) ? (t.air ?? 1) - dt / 0.28 : 1;
+      t.air = sousLaChute(t) || m.enLair(t.x, t.y, t) ? (t.air ?? 1) - dt / 0.28 : 1;
       /* t.froid : une lumière vivante, sans flamme. L'eau n'y peut rien, et on n'y prend pas de feu. */
       if (t.feu && !t.froid && (m.dedans(t.x, t.y) || t.air <= 0)) t.feu = 0;
     }

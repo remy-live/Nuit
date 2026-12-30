@@ -6,4 +6,5 @@ export const SOUS_LA_VILLE = [
   { nom: 'La chute', mot: 'La dalle cède.', monter: () => Grotte() },
   { nom: 'Le lac', mot: 'Dans le noir.', monter: () => Grotte({ depart: 'eau' }) },
   { nom: 'La corniche', mot: 'Sous le fanal.', monter: () => Grotte({ depart: 'corniche' }) },
+  { nom: 'La galerie', mot: 'Avec la flamme.', monter: () => Grotte({ depart: 'galerie' }) },
 ];
