@@ -124,13 +124,63 @@ const rocher = (x, l, h) => {
     y = Math.min(sable(a), sable(b)) - h;
   return [a, sable(a), a + 1, y + 7, a + 6, y + 1, x, y, b - 7, y + 1, b - 1, y + 6, b, sable(b)];
 };
-export const ROCHERS = [2480, 3420]; // deux rochers, et sur chacun un fanal que l'eau n'atteint pas
+export const ROCHERS = [2480, 2962, 3486]; // des rochers, et sur chacun un fanal que l'eau n'atteint pas
 export const MARE = { x0: 2606, x1: 2670, y: 2085, fond: 2146 };
+export const MARE_AUX_ALGUES = { x0: 3072, x1: 3136, y: 2101, fond: 2152 };
+export const RECIF = { x: 3330, haut: 1990 }; // un mur de roche en travers du chemin : trop haut pour elle, trop haut pour les vagues
 export const CHENAL = { x0: 3692, x1: 3846, rive: 2214, y: 2258, fond: 2346 }; // l'eau y est trop basse pour qu'on s'en hisse
 const TAILLES = [
   rocher(ROCHERS[0], 46, 24),
   [2596, sable(2596), 2606, 2079, 2609, 2102, 2613, 2138, 2640, 2146, 2664, 2137, 2668, 2098, 2670, 2078, 2682, sable(2682)],
-  rocher(ROCHERS[1], 50, 26),
+  rocher(ROCHERS[1], 48, 24),
+  [
+    3060,
+    sable(3060),
+    3072,
+    2080,
+    3075,
+    2100,
+    3073,
+    2142,
+    3104,
+    2152,
+    3130,
+    2144,
+    3134,
+    2104,
+    3136,
+    2082,
+    3148,
+    2083,
+    3166,
+    sable(3166),
+  ],
+  [
+    ...[
+      3300,
+      sable(3300),
+      3328,
+      2140,
+      3331,
+      2110,
+      3329,
+      2060,
+      3333,
+      2012,
+      3331,
+      1993,
+      3340,
+      1990,
+      3362,
+      1991,
+      3372,
+      1996,
+      3377,
+      2040,
+    ],
+    ...[3384, 2047, 3402, 2050, 3408, 2060, 3410, 2100, 3420, 2106, 3434, 2108, 3439, 2120, 3441, 2160, 3450, sable(3450)],
+  ],
+  rocher(ROCHERS[2], 48, 24),
   [
     ...[3640, sable(3640), 3692, 2214, 3695, 2235, 3692, 2283, 3699, 2334, 3724, 2346, 3790, 2347, 3834, 2342, 3845, 2326],
     ...[3848, 2272, 3845, 2235, 3846, 2214, 3900, sable(3900)],

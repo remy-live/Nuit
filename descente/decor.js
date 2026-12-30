@@ -24,7 +24,8 @@ const CADRES = [
   [1480, 1840, 1660, 2260, 340], // la poupe, et la lagune dessous
   [1640, 2150, 2140, 2400, 230],
   [2140, 1980, 2930, 2300, 240], // le banc de sable
-  [2930, 1980, 3520, 2300, 250], // les algues
+  [2900, 1880, 3150, 2300, 250], // les algues
+  [3150, 1880, 3520, 2300, 280], // le récif
   [3520, 1980, 3900, 2400, 300, 110], // le chenal, et le mât d'en face
   [3900, 1980, 4800, 2400, 240],
 ];
@@ -427,6 +428,7 @@ export function roches(e, r, m) {
   if (vu(amarrage.x - 20, amarrage.y0 - 20, amarrage.x + 20, amarrage.y1)) echelleDeFer(amarrage, l, t, 0);
   if (vu(peche.x - 20, peche.y0, peche.x + 20, peche.y1)) filet(peche, l, t);
   if (vu(rive.x - 20, rive.y0, rive.x + 20, rive.y1)) filet(rive, l, t);
+  if (vu(3130, 1900, 3360, 2200)) e.geante.dessiner(T.g, 0);
   /* le pied de ce qui est planté dans le sable */
   for (const [x, large] of PLANTES) if (vu(x - 30, 1980, x + 30, 2300)) enfouir(l, x, solDuFond, large);
   if (vu(poupe.x - 20, poupe.y0, poupe.x + 20, poupe.y1)) echelleDeFer(poupe, l, t, 1);
@@ -435,6 +437,7 @@ export function roches(e, r, m) {
 }
 export function devant(e, r, m) {
   const l = m.lampe;
+  if (enVue(r, 3130, 1900, 3360, 2200)) e.geante.dessiner(T.g, 1);
   if (l.lum > 0.02) lumiere(() => halo('#ffb454', l.x, l.y, 40, 0.26 * l.lum, 5));
 }
 /* de quelle lumière elle est éclairée : la lune, bleue et faible ; la lanterne, quand elle est près. Par paliers, pour que sa tête ne soit pas repeinte à chaque image. */

@@ -72,9 +72,18 @@ MOUVEMENTS.echelle = D => {
       q.bal = (q.bal || 0) + q.bv * dt;
       /* une échelle vue de face : elle y grimpe de dos */
       const X = lp(P.x, lp(devant(e, P.f), e.x - (e.face ? 0 : P.f * 1.6), ease(k)), 0.25);
-      if (Y <= e.y0 + AU_BORD && v > 0) {
-        D.hisser(bord(e, e.s || P.f), 'pend');
+      /* une échelle vivante peut se dérober : trop courte, elle ne la tient plus */
+      if (e.y1 - e.y0 < 20) {
+        lacher();
         return;
+      }
+      if (Y <= e.y0 + AU_BORD && v > 0) {
+        /* pas encore dressée jusqu'au bord, elle ne mène nulle part : elle s'y tient, et monte avec elle */
+        if (e.mene === false) q.y = Y = e.y0 + AU_BORD;
+        else {
+          D.hisser(bord(e, e.s || P.f), 'pend');
+          return;
+        }
       }
       if (Y >= bas - 0.5 && v < 0) {
         q.y = bas;

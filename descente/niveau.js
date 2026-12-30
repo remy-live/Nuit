@@ -3,13 +3,15 @@
    L'eau éteint, le feu rallume : tout le reste en découle.
      le radeau passe la grotte à pied sec ; sinon, le fanal du bord la rallume · le contrepoids la descend · la voile est une glissade
      la lagune éteint, le fanal du premier rocher rallume · les vagues viennent à la lumière ; dans la mare, elles redeviennent de l'eau
+     le récif est trop haut : l'algue géante se dresse vers la lanterne, et porte Doriane tant qu'elle brûle
      le chenal est trop bas pour qu'on en sorte en face. Là-bas, quatre vagues tournent sous un fanal qu'elles n'atteignent pas : la corde dénouée, il descend, elles l'éteignent ; il ne reste que sa lanterne, elles y vont, tombent dans le chenal, et il monte. */
 import { lieu } from '../monde/niveau.js';
 import { T } from '../film/dessin.js';
+import { Algue } from './algue.js';
 import { canot, peindre as peindreCanot, rouler } from './canot.js';
 import { cadrer, derriere, devant, fanal, fanalPendu, roches, teinte } from './decor.js';
-import { BAS, ECUEIL, HAUT, LARGEUR, MASSIF, PARVIS, PORTE, surLEpave } from '../monde/plan.js';
-import { BOUT, COQUE, DRISSE, EAU, ECHELLES, FANAUX, MAT, REPERES, ROUF, VAGUES, VOILE } from './choses.js';
+import { BAS, ECUEIL, HAUT, LARGEUR, MASSIF, PARVIS, PORTE, solDuFond, surLEpave } from '../monde/plan.js';
+import { BOUT, COQUE, DRISSE, EAU, ECHELLES, FANAUX, GEANTE, MAT, REPERES, ROUF, VAGUES, VOILE } from './choses.js';
 
 /* phare : le lieu d'où elle vient, où elle peut rentrer ; ici : où elle est, quand on commence plus bas */
 export function Descente({ phare = null, feu = 1, ici: depart = null } = {}) {
@@ -31,7 +33,7 @@ export function Descente({ phare = null, feu = 1, ici: depart = null } = {}) {
       [1140, 1345, 'algue', 1590, 1740],
     ],
     eaux: EAU,
-    echelles: ECHELLES,
+    echelles: [...ECHELLES],
     torches: FANAUX,
     gardeLampe: 1, // sans elle, il n'y a pas de jeu : elle ne la pose pas
     objets: [canot(644, 546), poids, radeau, crochet, hisse],
@@ -124,6 +126,7 @@ export function Descente({ phare = null, feu = 1, ici: depart = null } = {}) {
       m.sons.push('noue');
     },
   });
+  const geante = (e.geante = Algue(m, { ...GEANTE, sol: solDuFond }));
   m.ennemis = VAGUES.map(o => Ondee(m, P, o));
   /* ── ce qui se passe tout seul ── */
   const l = m.lampe;
@@ -171,6 +174,7 @@ export function Descente({ phare = null, feu = 1, ici: depart = null } = {}) {
     if (!P.lampe && P.mode === 'releve') P.prendreLampe();
     for (const q of m.ennemis) q.pas();
     rouler(m, barque, dt);
+    geante.pas(dt);
     /* au bout du chemin, le feu repris au dernier fanal : on recule, et on voit d'où elle vient */
     if (e.bout) {
       e.bout += dt;
