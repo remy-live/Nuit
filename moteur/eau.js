@@ -275,7 +275,8 @@ function Eau(m, sc, lire) {
   };
   /* l'eau est lente à s'éprendre : `p` croît tant qu'une lumière reste en place, moins haut si on la porte, et retombe en douceur quand elle s'en va. Longtemps immobile, elle porte plus loin. */
   const PORTE = 0.65,
-    VIF = 45,
+    /* ce que sa lanterne sait faire de l'eau, ici. sc.vague : elle en dresse plus haut (haut), de plus loin (loin), et la vague la suit sans traîner (vif) */
+    VAGUE = { haut: 32, pose: 88, loin: 0, vif: 45, ...sc.vague },
     EPRIS = 0.8,
     OUBLI = 0.5,
     lueurs = (m.lueurs = []);
@@ -316,9 +317,9 @@ function Eau(m, sc, lire) {
         q.y = lp(q.y ?? l.y, l.y, z);
       }
       q.F = l.F;
-      /* l'attraction porte plus loin que la clarté */ q.R = l.R * 1.3;
+      /* l'attraction porte plus loin que la clarté */ q.R = (l.lampe && VAGUE.loin) || l.R * 1.3;
       q.sur = l.sur;
-      const but = q.tache || q.torche ? 1 : (l.tenue ? PORTE : 1) / (1 + (q.v / VIF) ** 2);
+      const but = q.tache || q.torche ? 1 : (l.tenue ? PORTE : 1) / (1 + (q.v / (l.lampe ? VAGUE.vif : 45)) ** 2);
       q.p += (but - q.p) * (1 - Math.exp(-dt / (but > q.p ? (l.lampe ? EPRIS : 0.45) : OUBLI)));
     }
     for (let i = lueurs.length - 1; i >= 0; i--) {
@@ -396,7 +397,7 @@ function Eau(m, sc, lire) {
         c1 = colonne(l.x + l.P),
         R = l.P,
         /* une grande lampe tire plus fort qu'une petite */
-        H = l.torche ? 0.4 * l.R : lp(32, 88, l.loin);
+        H = l.torche ? 0.4 * l.R : l.lampe ? lp(VAGUE.haut, VAGUE.pose, l.loin) : lp(32, 88, l.loin);
       for (let k = PREM[c0]; k < PREM[c1 + 1]; k++) {
         if (!PRES[k]) continue;
         const x = xc(col[k]),

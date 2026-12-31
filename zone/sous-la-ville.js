@@ -1,4 +1,5 @@
 /* ═════════════ SOUS LA VILLE ═════════════ de l'eau qui coule on ne sait d'où, la dalle qui cède, et la grotte */
+import { Epaves } from '../epaves/niveau.js';
 import { Greve } from '../greve/niveau.js';
 import { Grotte } from '../grotte/niveau.js';
 import { Rempart } from '../rempart/niveau.js';
@@ -17,4 +18,6 @@ export const SOUS_LA_VILLE = [
   { nom: 'Le banc de sable', mot: 'Le petit, et sa mère.', monter: () => Greve() },
   { nom: 'Les mâts', mot: 'Trois lanternes.', monter: () => Greve({ depart: 'sable' }) },
   { nom: 'Le grand bassin', mot: 'Sur son dos.', monter: () => Greve({ depart: 'libre' }) },
+  { nom: 'Le cimetière des bateaux', mot: 'De l’autre côté.', monter: () => Epaves() },
+  { nom: 'La cale', mot: 'Sous ses pieds.', monter: () => Epaves({ depart: 'pont' }) },
 ];

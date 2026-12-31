@@ -1,15 +1,15 @@
 /* ═════════════ LE BANC DE SABLE, CE QU'ON VOIT ═════════════
    Le sable en coupe sous ses pieds ; derrière, la plaine jusqu'à l'horizon, et d'autres mâts, plus loin. À gauche, la falaise d'où elle vient ; à droite, celle qu'il faut passer. */
 import { fanal, teinte } from '../descente/decor.js';
-import { T, borne, dans, doux, entre, halo, hasard, lumiere, melange, placer, poly, trait } from '../film/dessin.js';
+import { T, borne, dans, doux, entre, halo, lumiere, melange, placer, poly, trait } from '../film/dessin.js';
 import { flammes } from '../grotte/coupe.js';
 import { carteDeLaLanterne, dansLeCadre, horizon } from '../monde/paysage.js';
 import { K, PLAN, enX, enY, relief } from '../monde/plan.js';
+import { peau, strates } from '../monde/strates.js';
 import { viser } from '../monde/vue.js';
 import { pasDuRang } from '../monde/sable.js';
 import { BASSIN, CIME, EN_FACE, FOND, LARGE, PAROI, QUAI, SABLE, TROU, X, Y } from './plan.js';
 
-const COUPE = ['#5d5070', '#4d4263', '#3d3556', '#2e2948', '#211f3a', '#17172d'];
 const COTE = 523; // là où finit la ville, sur la carte (monde/plan.js)
 /* les mâts au loin : [x, z, haut, penché] */
 const AU_LOIN = [
@@ -155,34 +155,6 @@ export function Decor(N, { px, py, mats, baleines }) {
   };
   /* le sable en coupe : ses couches, de moins en moins claires */
   const lit = u => 2.6 * Math.exp(-(((u - QUAI.a + 1) / 4) ** 2)) - 1.4 * doux(u, QUAI.a - 2, QUAI.a + 6);
-  const coupe = r => {
-    const [u0, u1] = [LARGE[0] + r.cx / K - 2, LARGE[0] + (r.cx + r.vw) / K + 2];
-    /* le haut de chaque couche ; elle s'arrête sous le haut de la suivante */
-    const haut = i => {
-      if (!i) return [r.cx - 60, r.cy, r.cx + r.vw + 60, r.cy];
-      if (i === COUPE.length) return [r.cx - 60, r.cy + r.vh + 9, r.cx + r.vw + 60, r.cy + r.vh + 9];
-      const p = [],
-        v0 = 0.5 - i * 1.15 - i * i * 0.16;
-      for (let u = Math.floor(u0 / 2) * 2; u <= u1 + 2; u += 2)
-        p.push(px(u), py(v0 + lit(u) + 0.24 * Math.sin(u * 0.37 + i * 1.9) + 0.3 * (hasard(u, i) - 0.5)));
-      return p;
-    };
-    COUPE.forEach((c, i) => {
-      const dessous = haut(i + 1),
-        p = haut(i);
-      for (let k = dessous.length - 2; k >= 0; k -= 2) p.push(dessous[k], dessous[k + 1] + 2);
-      poly(c, p);
-    });
-  };
-  const bord = () => {
-    const L = [],
-      bas = [];
-    for (let i = 0; i < SABLE.length; i += 2) {
-      L.push(SABLE[i], SABLE[i + 1]);
-      bas.unshift(SABLE[i], SABLE[i + 1] - 0.1 - 0.06 * hasard(i, 2));
-    }
-    poly('#8b7c9c', points([...L, ...bas]));
-  };
   /* le quai : un tablier, deux pieux, et les planches qui retiennent le sable */
   const quai = () => {
     const { de, a, haut, pied } = QUAI;
@@ -230,10 +202,10 @@ export function Decor(N, { px, py, mats, baleines }) {
       falaise();
       lautre();
       dans(masse, () => {
-        coupe(r);
+        strates(r, { g: LARGE[0], py, lit });
         eclairer(0.8);
       });
-      bord();
+      peau(SABLE, points);
       quai();
       baleines.dessine(r);
     }),

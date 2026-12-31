@@ -2,7 +2,6 @@
    Une lanterne au bout d'une drisse. On lui donne du feu en bas ; puis on la hisse, on l'amène. Elle brûle toujours.
    Basse, elle boit ce qui est sous elle. Haute, elle ne touche plus l'eau, mais elle voit les autres lampes par-dessus les dunes, et ce qu'elle porte se partage. */
 import { T, borne, doux, entre, halo, lumiere, poly, rect, trait } from '../film/dessin.js';
-import { K } from '../monde/plan.js';
 import { HAUTE, LANTERNE, MATS, POTENCE } from './plan.js';
 
 const DUREE = 2; // le temps de la hisser, ou de l'amener

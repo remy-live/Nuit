@@ -3,7 +3,7 @@
    Elle a une épaisseur : u va de la queue au nez, v descend, w va vers nous. Son corps est une suite de tranches rondes, qu'on peint de la plus lointaine à la plus proche.
    De profil, c'est un aplat ; quand elle se tourne, elle passe le nez devant nous, et on voit son autre côté.
    Tout suit l'échine : elle se courbe, la queue bat de haut en bas, et dans un virage la tête part la première. */
-import { T, borne, entre, melange, placer, poly } from '../film/dessin.js';
+import { borne, entre, melange, placer, poly } from '../film/dessin.js';
 
 /* une ligne du nez à la queue : sa hauteur en u */
 const ligne =

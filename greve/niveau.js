@@ -5,6 +5,7 @@
      libre, il porte Doriane à travers le bassin. On allume au pied de l'autre falaise, on hisse ; la mère souffle, et le jet passe par-dessus */
 import { K } from '../monde/plan.js';
 import { lieu } from '../monde/niveau.js';
+import { Epaves } from '../epaves/niveau.js';
 import { Baleines } from './baleines.js';
 import { Decor } from './decor.js';
 import { Mats } from './mats.js';
@@ -80,7 +81,7 @@ export function Greve({ depart = null } = {}) {
     if (e.scene === 'adieu') {
       e.fin += dt;
       e.carte = e.fin > 1.4 ? 1 : 0;
-      if (e.fin > 9) N.fini = 1;
+      if (e.fin > 9) N.passe = () => Epaves();
     }
   };
   /* elle finit de descendre d'elle-même ; elle va jusqu'au bord du trou, et ils se regardent */

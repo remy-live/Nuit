@@ -12,8 +12,10 @@ window.FACE=s=>{if(N().P.f!==s)window[D](s>0?'r':'l',1/30)};
 window.GESTE=(x,s,n)=>{VA(x);FACE(s);let k=0;while(!(N().but?.nom||'').startsWith(n)&&k++<14)window[D]('',.1);if(!(N().but?.nom||'').startsWith(n))return 0;window[D]('a',.05);window[D]('',.9);return 1};
 window.MAT=(i,n)=>{const q=N().mats[i].q.mat;QUAI(0);return GESTE(q.x,Math.sign(q.bras),n)};
 /* d'où qu'elle en soit, jusqu'en haut de l'autre falaise */
+/* elle est de l'autre côté : le lieu suivant est monté, ou la fin est jouée */
+window.PASSEE=()=>NUIT.N.m.sc.nom!=='Le banc de sable'||!!NUIT.N.fini||NUIT.scene!=='jeu';
 window.FINIR=(max=300)=>{const t0=N().e.t;
-  while(N().e.t-t0<max&&!N().fini&&NUIT.scene==='jeu'){
+  while(!PASSEE()&&N().e.t-t0<max){
     const n=N(),[a,b,c]=n.mats,{petit:q,mere:g,surLui}=n.baleines,l=n.m.lampe,{x,y}=ou(),T=t=>n.m.cercles().find(l=>l.s===t)?.tient||0,flamme=l.feu&&n.P.lampe;
     if(!LIBRE()){window[D]('',.5);continue}
     if(n.P.mode==='corde'){window[D]('a',.05);window[D]('',.8);continue}
@@ -54,7 +56,7 @@ window.FINIR=(max=300)=>{const t0=N().e.t;
     if(!c.but){if(T(c)>5600)MAT(2,'hisser');else window[D]('',.6);continue}
     window[D]('',3.2);if(q.ou!=='air'&&q.l?.s===a&&(T(b)<3800||T(a)<3800)||q.ou==='eau'&&!a.but||T(b)<3800){MAT(2,'amener');window[D]('',2.4)}
   }return e_()};
-const e_=()=>{const n=N(),{petit:q}=n.baleines;return n.e.scene+' '+n.e.t.toFixed(0)+'s P '+ou().x.toFixed(1)+','+ou().y.toFixed(1)+' '+n.P.mode+' feu '+n.m.lampe.feu+' petit '+(q.x/23.5-12).toFixed(1)+' '+q.ou+' '+q.etat+' | '+n.mats.map((t,i)=>(t.feu?t.but?'H':'B':'-')+(n.m.cercles().find(l=>l.s===t)?.tient||0).toFixed(0)).join(' ')+' s'+n.signal.feu+n.signal.but};
+const e_=()=>{const n=N();if(!n.baleines)return 'elle est passée : '+n.m.sc.nom;const{petit:q}=n.baleines;return n.e.scene+' '+n.e.t.toFixed(0)+'s P '+ou().x.toFixed(1)+','+ou().y.toFixed(1)+' '+n.P.mode+' feu '+n.m.lampe.feu+' petit '+(q.x/23.5-12).toFixed(1)+' '+q.ou+' '+q.etat+' | '+n.mats.map((t,i)=>(t.feu?t.but?'H':'B':'-')+(n.m.cercles().find(l=>l.s===t)?.tient||0).toFixed(0)).join(' ')+' s'+n.signal.feu+n.signal.but};
 window.OUEN=e_;
 window.HASARD=(g,s)=>{let r=g*7919+3;const a=()=>(r=(r*16807)%2147483647)/2147483647;let t=0;while(t<s){const d=.1+a()*1.1,k=a();window[D](k<.3?'r':k<.54?'l':k<.68?'a':k<.76?'ru':k<.84?'lu':k<.89?'d':k<.94?'u':'',d);t+=d}return e_()};
 }"""
@@ -69,10 +71,10 @@ with sync_playwright() as p:
         g=page(sys.argv[3] if len(sys.argv)>3 else D[1]);V=[]
         for i in range(24):
             print(g.evaluate("()=>FINIR(9)"));g.evaluate("()=>{J('',.034);NUIT.peindre()}");V.append(Image.open(io.BytesIO(g.screenshot())).convert('RGB').resize((617,347)))
-            if g.evaluate("()=>NUIT.scene!=='jeu'||!!NUIT.N.fini"):break
+            if g.evaluate("()=>PASSEE()"):break
         S=Image.new('RGB',(1860,350*((len(V)+2)//3)));[S.paste(v,(k%3*620,k//3*350)) for k,v in enumerate(V)];S.save(sys.argv[2])
     else:
         n,s,de=int(sys.argv[2]),float(sys.argv[3]),int(sys.argv[4]) if len(sys.argv)>4 else 0
         for i in range(de,n):
-            g=page(D[i%3]);h=g.evaluate("([i,s])=>HASARD(i,s)",[i,s]);f=g.evaluate("()=>FINIR(400)");print(i,'|',h,'→',f,'FINI' if g.evaluate("()=>!!NUIT.N.fini||NUIT.scene!=='jeu'||NUIT.zone.ouverte") else '*** PAS FINI',flush=True);g.close()
+            g=page(D[i%3]);h=g.evaluate("([i,s])=>HASARD(i,s)",[i,s]);f=g.evaluate("()=>FINIR(400)");print(i,'|',h,'→',f,'FINI' if g.evaluate("()=>PASSEE()||NUIT.zone.ouverte") else '*** PAS FINI',flush=True);g.close()
     print('ERR',er);b.close()
