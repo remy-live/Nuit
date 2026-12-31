@@ -1122,10 +1122,15 @@ function Monde(sc) {
     // chocs : ce qui est fragile se brise, une planche usée cède
     for (const b of [...m.corps]) {
       if (b.fixe && b.fragile && !b.mur) {
+        /* ce qui pend à elle pèse sur elle aussi */
+        for (const c of m.cordes)
+          if (c.charge.some(q => q > 0.1)) c.att.forEach((p, k) => p?.b === b && Object.assign(b, { charge: 1, pese: c.x[k] }));
+        if (b.clou && b.charge && !surLaFente(b)) b.charge = 0;
         if (b.use > 0) {
           b.use += b.charge ? dt : -dt * 0.5;
           b.use = Math.max(0.001, b.use);
-          if (b.use > 0.55) {
+          if (b.clou && b.use > (b.tient ?? 0.55)) rompre(b);
+          else if (b.use > 0.55) {
             b.fixe = 0;
             b.B.setType('dynamic');
             b.masse = b.B.getMass();
@@ -1154,6 +1159,48 @@ function Monde(sc) {
     for (const e of m.eclats) e.t += dt;
     m.eclats = m.eclats.filter(e => e.t < (e.duree || (e.vapeur ? 1.6 : 0.6)));
   };
+  /* une planche pourrie. fente : où elle est fendue, depuis son milieu ; clou : le bout qui est cloué, -1 ou 1 ; tient : combien de temps on peut peser au-delà de la fente.
+     Elle se rompt là : le bout cloué reste, l'autre tombe, avec ce qu'il porte. */
+  function rompre(b) {
+    const { w, h, a, mat, dessin, d, fente: u, clou } = b,
+      moities = [
+        [-w / 2, u, -1],
+        [u, w / 2, 1],
+      ].map(([u0, u1, bout]) => {
+        const [x, y] = m.monter(b, (u0 + u1) / 2, 0),
+          q = m.ajoute({
+            k: 'planche',
+            x,
+            y,
+            w: u1 - u0 - 1,
+            h,
+            a,
+            mat,
+            dessin,
+            d,
+            rompu: -bout,
+            fixe: bout === clou ? 1 : 0,
+            anneaux: [],
+          });
+        /* le bout qui tombe s'en va par la cassure */
+        if (bout !== clou) {
+          q.B.setAngularVelocity(-bout * 0.9);
+          q.B.setLinearVelocity(V2(bout * 34 * S, 0));
+        }
+        return [q, (u0 + u1) / 2];
+      });
+    for (const c of m.cordes)
+      for (const p of c.att)
+        if (p?.b === b) {
+          const [q, milieu] = moities[p.u > u ? 1 : 0];
+          p.b = q;
+          p.u -= milieu;
+        }
+    m.retire(b);
+    m.sons.push('casse');
+  }
+  /* pèse-t-on au-delà de sa fente ? */
+  const surLaFente = b => (b.pese - m.monter(b, b.fente, 0)[0]) * b.clou < 0;
   function briser(b) {
     const [vx, vy] = [b.vx0 || 0, b.vy0 || 0],
       w = b.w,

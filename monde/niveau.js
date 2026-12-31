@@ -2,10 +2,11 @@
    Tous les lieux tournent de la même façon : un monde, Doriane dedans, ce qui s'y passe tout seul, et parfois un tableau ou un gros plan qui interrompt.
    vivre(dt)  : ce que le lieu fait à chaque pas
    occupe()   : vrai quand elle ne répond plus aux touches ; ou les touches que le lieu tient pour elle, { d: 1 }
+   flou       : de 0 à 1, l'image est floue
    roulis     : de combien l'image est penchée, là où elle peut l'être
    montrer(q) : un tableau (dessine) ou un gros plan (main) ; net : on y va et on en revient d'un coup, sans fondu
    passe      : le nom du lieu où elle s'en va ; ou de quoi le faire, quand on n'en revient pas : on y est d'un coup */
-const RIEN = { l: 0, r: 0, u: 0, d: 0, a: 0, up: 0, ap: 0 };
+export const RIEN = { l: 0, r: 0, u: 0, d: 0, a: 0, up: 0, ap: 0 };
 export function lieu(sc, x, y) {
   const m = Monde(sc),
     P = Oriane(m, x, y);
@@ -46,6 +47,12 @@ export function lieu(sc, x, y) {
       I.up = I.ap = 0;
       N.bruits.push(...m.sons.map(b => [b].flat()));
       m.sons.length = 0;
+    },
+    /* les touches qu'il faut pour qu'elle aille à sa lanterne, et la reprenne */
+    reprendre() {
+      const d = m.lampe.x - P.x;
+      if (P.mode !== 'libre' || !P.sol || P.geste) return {};
+      return Math.abs(d) < 15 ? { a: 1, ap: 1 } : { [d > 0 ? 'r' : 'l']: 1 };
     },
     /* laisser les choses se poser avant qu'on regarde */
     poser(n = 40) {

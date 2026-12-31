@@ -2588,6 +2588,7 @@ function Rendu(cv) {
       r.vh = r.vh0 * r.zoom * r.recul;
     }
     r.penche = 0;
+    r.droit = r.hz = null;
     /* un niveau peut dire lui-même ce qu'on voit */
     if (m.sc.decor?.cadrer) {
       m.sc.decor.cadrer(r, P, m, r.saut ? 1 : suit);
@@ -2658,12 +2659,13 @@ function Rendu(cv) {
     elle(teinte);
     [g, G] = avant;
   };
-  /* l'image se penche (r.penche, un angle) autour de son milieu. Le cadre s'élargit d'autant : les coins ne sont jamais vides. */
+  /* l'image se penche (r.penche, un angle) autour de son milieu. Le cadre s'élargit d'autant : les coins ne sont jamais vides. r.droit : ce qu'il était, avant. */
   function pencher() {
     const a = r.penche;
     if (!a) return;
     const [c, s] = [Math.cos(a), Math.sin(a)],
       [x, y] = [r.cx + r.vw / 2, r.cy + r.vh / 2];
+    r.droit = { cx: r.cx, cy: r.cy, vw: r.vw, vh: r.vh };
     [r.vw, r.vh] = [r.vw * Math.abs(c) + r.vh * Math.abs(s), r.vw * Math.abs(s) + r.vh * Math.abs(c)];
     [r.cx, r.cy] = [x - r.vw / 2, y - r.vh / 2];
     return () => {
@@ -2736,6 +2738,23 @@ function Rendu(cv) {
     if (!decor?.parMorceaux) invite(o);
     if (o.vue) dessous(nappes);
   }
+  /* un autre lieu que celui du moment, peint sur cette toile-là, dans le repère qu'on y a posé ; il a son décor à lui. cadre : ce qu'on en voit ; cadre.droit : ce même cadre avant qu'il se penche */
+  r.ailleurs = (toile, m1, P1, cadre) => {
+    const avant = [g, G, cam, m, P],
+      { cx, cy, vw, vh, droit, hz } = r,
+      { decor } = m1.sc;
+    g = G = toile;
+    [m, P] = [m1, P1];
+    Object.assign(r, { droit: null }, cadre);
+    cam = [r.cx, r.cy];
+    allumer();
+    decor.derriere(g, r, m, P);
+    contenu(decor);
+    decor.devant(g, r, m, P);
+    [g, G, cam, m, P] = avant;
+    Object.assign(r, { cx, cy, vw, vh, droit, hz });
+    allumer();
+  };
   /* ce qui vit là : les machines, l'eau, les choses, elle. decor : ce que le lieu peint au milieu de tout cela */
   function contenu(decor) {
     const l = m.lampe;

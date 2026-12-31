@@ -1,13 +1,19 @@
 /* ═════════════ LE MIROIR, OÙ SONT LES CHOSES ═════════════
    Une épaisseur de doigt d'eau, à perte de vue. Tout se dit en mètres, depuis l'endroit où elle y entre ; zéro est la surface.
-   Dans le reflet, la mer est encore là. À mesure qu'elle marche, l'image se retourne : on passe du côté du reflet. Puis elle se redresse, et il ne reste que les épaves. */
+   Dans le reflet, la mer est encore là. À mesure qu'elle marche, l'image se retourne : on passe du côté du reflet. Puis elle se redresse, et il ne reste que les épaves.
+   Et tout au bout, dans l'eau, ce n'est plus son reflet : c'est elle, couchée au pied du navire (voile/). Un dernier demi-tour, et elle se réveille. */
 import { doux } from '../film/dessin.js';
 import { K } from '../monde/plan.js';
 
 export const LARGE = [-240, 480]; // rien ne l'arrête, ni d'un côté ni de l'autre
 export const OEIL = 3.3; // à quelle hauteur est l'œil qui la regarde
-export const FIN = 226; // là, elle s'arrête
-export const COMPAGNON = { vient: 37, devance: 100, fuit: 152, repasse: 210 };
+/* la vue : la hauteur du cadre, et de combien elle regarde devant, en parts de sa largeur */
+export const VUE = { haut: 300, devant: 0.12 };
+export const FIN = 226; // là, elle s'arrête : sous elle, dans l'eau, elle dort
+export const COMPAGNON = { vient: 37, devance: 100, fuit: 152 };
+/* ce qui se passe quand elle s'est arrêtée, en secondes : des pas viennent, la lanterne se rallume, ils s'en vont ; l'image se retourne, et le rêve s'efface */
+export const EVEIL = { vient: 0.9, allume: 4.2, repart: 5.2, tourne: [5.4, 12.2], efface: [11.4, 13.6], fin: 14.4 };
+export const VEILLE = 24; // à tant de mètres d'elle, l'eau commence à montrer ce qui est vrai
 /* les deux demi-tours, chacun sur une longue marche */
 const TOURS = [
   [50, 96],

@@ -3,7 +3,8 @@
    La lune éclaire tout, partout pareil, et l'eau ne bouge pas. Mais la voile fait de l'ombre, et l'eau quitte l'ombre pour la clarté (moteur/clair.js).
      deux bassins, qui communiquent par le bas. En bas, la voile est dans la lumière du premier : l'eau est toute dans le second.
      hissée, elle découvre le premier et cache le second : l'eau y monte, le radeau avec, et de là on passe la cloison.
-     lâchée, elle redescend toute seule. L'ombre revient sur le premier ; l'eau repasse dans le second, et l'y soulève jusqu'à la sortie. */
+     lâchée, elle redescend toute seule. L'ombre revient sur le premier ; l'eau repasse dans le second, et l'y soulève jusqu'à la sortie.
+   À la poupe, une planche au-dessus du vide. Elle casse. C'est là aussi qu'elle se réveillera (miroir/). */
 import { borne, doux, entre } from '../film/dessin.js';
 import { souple } from '../epaves/plan.js';
 
@@ -70,7 +71,7 @@ export const VOILE = { u: 22.2, haut: 9.95, bas: 5.1, course: 4.8, treuil: 17.7 
    De combien de pixels elle appelle l'eau ; et les rayons qu'on voit, à l'endroit de la voile */
 export const CADRE = { de: 13.4, a: 37, v: 8.1, haut: 380 },
   LUNE = { ou: [16.5, 14.6], force: 70, montre: [12.3, 5.25] };
-/* la plaine d'où elle vient ; la dune que le vent a poussée contre la poupe ; et, tout au bout, un doigt d'eau */
+/* la plaine d'où elle vient ; et, passé la poupe, le sable */
 export const PLAINE = [
     [LARGE[0], 0.95],
     [-4, 1.1],
@@ -78,17 +79,24 @@ export const PLAINE = [
     [6, 1.05],
     [10.5, 1.34],
   ],
-  DUNE = [
-    [40.05, 6.62],
-    [42, 6.3],
-    [44.6, 5.2],
-    [47.4, 3.7],
-    [51, 2.1],
-    [55, 1.2],
-    [59, 0.92],
+  GREVE = [
+    [37.9, 1.24],
+    [41, 1.5],
+    [49.4, 1.48],
+    [54, 1.14],
+    [59, 0.94],
     [LARGE[1], 0.9],
   ],
-  RIVE = 57;
+  /* le dehors de la poupe : elle surplombe */
+  ETAMBOT = [
+    [40.16, 6.86],
+    [40, 5.6],
+    [39.6, 4],
+    [38.9, 2.6],
+  ],
+  /* une planche, et une corde au bout pour descendre. Elle est fendue, à tant de la poupe */
+  PLANCHE = { de: 40, a: 44.6, v: [6.78, 6.55], fente: 1.9, corde: 2.3 },
+  FIN = 62;
 /* sa coque (epaves/coque.js) */
 const lisse = u =>
   entre(entre(entre(gaillard(u) + 0.8, 6.05, doux(u, 12.3, 13.5)), 7.5, doux(u, 30, 35)), 8.5, doux(u, 35.6, 38.4));

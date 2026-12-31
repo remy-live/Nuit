@@ -40,8 +40,9 @@ const LIEUX = {
   'Sous la ville': ({ e }) => [e.fin ? 'cathedrale' : e.tombee > 2.5 ? 'grotte' : null],
   'Les bancs de sable': () => ['sable'],
   'Le cimetière des bateaux': () => ['harmonie'],
-  'La lune et la voile': () => ['harmonie'],
-  'Le miroir': () => ['reflet'],
+  /* elle tombe, et le morceau s'arrête ; au réveil, rien ; puis le piano, quand elle a repris sa lanterne */
+  'La lune et la voile': ({ e }) => [e.scene === 'suite' ? 'piano' : e.tombee ? null : 'harmonie'],
+  'Le miroir': ({ e }) => [e.scene === 'eveil' ? null : 'reflet'],
   'La forêt d’algues': () => ['algues'],
   'Le jardin de corail': () => ['lagon'],
   'La mémoire de l’eau': () => ['reflet'],

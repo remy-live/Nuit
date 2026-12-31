@@ -46,7 +46,11 @@ MOUVEMENTS.sonnee = D => {
       D.solDessous(1);
       if (P.sol) {
         q.sol += dt;
-        D.aller(P.vx * 0.86, D.vitesseY());
+        /* couchée, elle garde sa place, même en pente ; sauf si ce qui la porte s'en va */
+        const b = P.sol.b,
+          bouge = b && !b.fixe && Math.hypot(...D.m.vitesse(b)) > 2;
+        if (q.sol < 0.6 || bouge) q.place = P.x;
+        D.aller(q.sol < 0.6 || bouge ? P.vx * 0.86 : (q.place - P.x) * 8, D.vitesseY());
       }
       if (P.mt <= 1.9 || (!q.sol && P.mt < 4)) return;
       D.solide(1);

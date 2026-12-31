@@ -7,18 +7,19 @@ import { aisselier, barrique, carene, echelle, mat, montant, piece, plancher } f
 import { chantier } from '../epaves/chantier.js';
 import { flanc } from '../epaves/coque.js';
 import { suite } from '../epaves/plan.js';
-import { T, borne, dans, dansTous, doux, entre, halo, hasard, lumiere, placer, poly, rect } from '../film/dessin.js';
+import { T, borne, dans, dansTous, doux, entre, halo, hasard, lumiere, placer, poly, rect, trait } from '../film/dessin.js';
 import { flammes } from '../grotte/coupe.js';
-import { carteDeLaLanterne, dansLeCadre, horizon } from '../monde/paysage.js';
-import { K, PLAN, enX, enY } from '../monde/plan.js';
+import { OEIL, VUE } from '../miroir/plan.js';
+import { carteDeLaLanterne, dansLeCadre, droit, horizon, horizonDe } from '../monde/paysage.js';
+import { K, PLAN, enX, enY, relief } from '../monde/plan.js';
 import { peau, strates } from '../monde/strates.js';
 import { viser } from '../monde/vue.js';
 import {
   BASSIN,
   CADRE,
   CLOISON,
-  DUNE,
   FOND,
+  GREVE,
   LARGE,
   LUNE,
   MAT,
@@ -27,7 +28,6 @@ import {
   POUPE,
   PROUE,
   PUITS,
-  RIVE,
   RUPTURE,
   X,
   Y,
@@ -38,10 +38,53 @@ import {
   quille,
 } from './plan.js';
 
+/* des pas dans le sable, qui partent de là où elle est couchée, vers le large. Ils sont un peu plus grands qu'en vrai : on doit les voir */
+const PAS = 62,
+  SEMELLE = [
+    [-0.24, -0.09],
+    [-0.26, 0.08],
+    [0.02, 0.1],
+    [0.26, 0.08],
+    [0.3, -0.04],
+    [0.18, -0.13],
+  ];
 export function Decor(N, { px, py }) {
   const { m, e } = N,
     [DX, DY] = [px(0) - enX(X), py(0) - enY(-Y)],
     { points, plats, prets, peindre, pendre } = chantier({ px, py }),
+    /* une semelle : [le long du pas, en travers], en mètres */
+    pas = () =>
+      Array.from({ length: PAS }, (_, i) => {
+        const loin = 1.3 * i, // le chemin parcouru
+          [du, dz] = [0.75, 0.66],
+          cote = i % 2 ? 0.15 : -0.15,
+          z = PLAN + 0.9 + loin * dz;
+        return {
+          z: z - 0.8,
+          dessin(oe) {
+            if (e.traces <= i / PAS) return;
+            const x0 = X + LARGE[0] + e.lit[0] / K + 2.5 + loin * du,
+              sol = relief(x0, z),
+              semelle = (a, c, v = 0) => {
+                const [x, w] = [x0 + a * du + (cote + c) * dz, z + a * dz - (cote + c) * du];
+                return [oe.X(x, w), oe.Y(sol + v, w)];
+              },
+              forme = SEMELLE.flatMap(([a, c]) => semelle(a, c));
+            poly('#2a203f', forme, 0.8 - 0.3 * (i / PAS));
+            poly(
+              '#a294b8',
+              [
+                ...semelle(...SEMELLE[4]),
+                ...semelle(...SEMELLE[5]),
+                ...semelle(...SEMELLE[0]),
+                ...semelle(-0.26, -0.12, -0.05),
+                ...semelle(0.2, -0.17, -0.05),
+              ],
+              0.55,
+            );
+          },
+        };
+      }),
     choses = [
       grand(X - 34, 150, { cap: 0.3, gite: -0.36, tangage: 0.05 }),
       chalutier(X + 14, 156),
@@ -49,20 +92,20 @@ export function Decor(N, { px, py }) {
       flaque(X + 30, 128, 6, 1.4, 3),
       flaque(X + 52, 122, 9, 1.6, 8),
       flaque(X + 66, 134, 14, 2, 5),
+      ...pas(),
     ].sort((a, b) => b.z - a.z),
     eclairer = flammes(m, 1e9, () => 1);
   for (const t of m.torches) t.dessin = g => fanal({ ...t, pied: null })(g);
   const [G, D] = LARGE,
     sable = points([
       ...PLAINE,
-      ...suite(quille, 10.5, DUNE[0][0]).map(([u, v]) => [u, v + 0.05]),
-      ...DUNE,
+      ...suite(quille, 10.5, GREVE[0][0]).map(([u, v]) => [u, v + 0.05]),
+      ...GREVE,
       [D + 60, 0.9],
       [D + 60, FOND - 30],
       [G - 60, FOND - 30],
       [G - 60, 0.95],
-    ]),
-    lit = u => 5.4 * doux(u, 34, 41) * (1 - doux(u, 43, 57));
+    ]);
   /* ── ce qui ne bouge pas ── */
   const mature = prets([...mat(MAT.u, 0.9, MAT.haut, 0.34, 0, 1), ...mat(37.2, 5.5, 12.6, 0.27, 0.5, 4)]),
     aFond = prets([
@@ -117,7 +160,8 @@ export function Decor(N, { px, py }) {
   let fondDuNavire = null,
     vuDe = [1e9, 0];
   const regarder = r => {
-    const oeil = [G + (r.cx + r.vw / 2) / K, -(r.cy + r.vh * 0.46) / K];
+    const d = droit(r),
+      oeil = [G + (r.cx + r.vw / 2) / K, -(d.cy + d.vh * 0.46) / K];
     if (Math.hypot(oeil[0] - vuDe[0], oeil[1] - vuDe[1]) < 0.12) return;
     vuDe = oeil;
     const f = flanc(oeil, NEF);
@@ -132,19 +176,35 @@ export function Decor(N, { px, py }) {
     pendre([37.5, 11.6], noeud(33), 0.5, 0.42);
     pendre([37.6, 12], [40, 8.6], 0.2, 0.42);
   };
-  /* au bas de la dune, un doigt d'eau : le ciel y commence */
-  const film = r => {
-    const g = Math.max(px(RIVE), r.cx - 20),
-      d = r.cx + r.vw + 20;
-    if (d < g) return;
-    const y = py(0.9);
-    poly('#4f7f98', [g, y + 0.6, g + 60, y - 1.4, d, y - 1.4, d, y + 2.6, g + 40, y + 2.2], 0.9);
-    poly('#a9d6df', [g + 14, y - 0.1, g + 60, y - 1.6, d, y - 1.6, d, y - 0.9, g + 60, y - 0.7], 0.9);
-    for (let i = 0; i < 26; i++) {
-      const x = px(RIVE) + 30 + 470 * hasard(i, 3);
-      if (x > g && x < d) poly('#d9ecf0', [x - 5, y + 0.6, x, y + 0.2, x + 5, y + 0.6, x, y + 1], 0.5);
-    }
+  /* la planche de la poupe, entière ou en deux morceaux (rompu : de quel côté est la cassure) */
+  const planche = (g, b) => {
+    const avant = T.g,
+      [l, h] = [b.w / 2, b.h / 2],
+      eclats = b.rompu ? [3, 0.2, 0.6, 0.5, 4.2, 0.75].map((v, i) => (i % 2 ? v * 2 * h - h : b.rompu * (l + v))) : [],
+      dessus = [-l, -h, l, -h];
+    T.g = g;
+    placer(b.x, b.y, 1, b.a, () => {
+      poly('#5d3b45', [
+        ...dessus,
+        ...(b.rompu === 1 ? eclats : []),
+        l,
+        h,
+        -l + 1.5,
+        h,
+        ...(b.rompu === -1 ? [-l, h, ...eclats.slice(4), ...eclats.slice(2, 4), ...eclats.slice(0, 2)] : []),
+      ]);
+      poly('#b07a64', [-l, -h, l, -h, l, -h + 1.1, -l, -h + 1.1]);
+      for (let x = -l + 9; x < l - 6; x += 17) trait('#3d2733', x, -h + 2.1, 0.35, x + 9, -h + 2.5, 0.35);
+      if (b.fragile)
+        for (const [u, v] of [
+          [-7, 4],
+          [5, 9],
+        ])
+          trait('#2b1a28', b.fente + u, -h + 1, 0.55, b.fente + v, h, 0.3);
+    });
+    T.g = avant;
   };
+  for (const b of m.corps) if (b.clou) b.dessin = planche;
   /* la lune est au ciel : elle ne bouge pas dans l'image. Quand on est aux bassins, elle est juste là d'où vient sa lumière */
   const cadre = (r, { de, a, v, haut }) => ({
     ...{ x: px((de + a) / 2), y: py(v) },
@@ -153,7 +213,7 @@ export function Decor(N, { px, py }) {
   const enImage = r => {
     const c = cadre(r, CADRE),
       q = c.vh / 200;
-    return [r.vw / (r.vh / 100) + (px(LUNE.ou[0]) - c.x) / q, 100 + (py(LUNE.ou[1]) - c.y) / q];
+    return [(r.vw * 100) / droit(r).vh + (px(LUNE.ou[0]) - c.x) / q, 100 + (py(LUNE.ou[1]) - c.y) / q];
   };
   /* sous le nuage, il fait plus sombre */
   const assombrir = r => {
@@ -165,37 +225,44 @@ export function Decor(N, { px, py }) {
     g.restore();
   };
   const ici = f => (g, r) => dansLeCadre(g, r, () => f(r));
-  return {
+  /* le ciel, la plaine et ce qu'elle porte ; puis le sable qu'on a sous les pieds */
+  const lointain = r => {
+    const { cy, vh } = droit(r),
+      lune = enImage(r);
+    m.clair.ou = [r.cx + (lune[0] * vh) / 200, cy + (lune[1] * vh) / 200];
+    placer(DX, DY, 1, 0, () =>
+      horizon(
+        { ...r, ...{ cx: r.cx - DX, cy: r.cy - DY, droit: { cy: cy - DY, vh } }, ciel: { lune, nuage: e.nuage } },
+        ...[m.t, choses, PLAN + 0.5, { lampe: null }],
+      ),
+    );
+  };
+  const greve = r => {
+    dans(sable, () => strates(r, { g: G, py }));
+    peau(PLAINE.flat(), plats);
+    peau(GREVE.flat(), plats);
+  };
+  const moi = {
+    seul: 0, // rien que le navire et elle, sans le ciel, le sable, ni la lumière qu'ils reçoivent
     derriere: ici(r => {
       T.nuit = 0;
       regarder(r);
-      const q = r.vh / 200,
-        lune = enImage(r);
-      m.clair.ou = [r.cx + lune[0] * q, r.cy + lune[1] * q];
-      placer(DX, DY, 1, 0, () =>
-        horizon(
-          { ...r, cx: r.cx - DX, cy: r.cy - DY, ciel: { lune, nuage: e.nuage } },
-          ...[m.t, choses, PLAN + 0.5, { lampe: null }],
-        ),
-      );
+      if (!moi.seul) lointain(r);
       peindre(mature);
       greement();
       peindre(fondDuNavire.L);
       peindre(aFond);
-      dans(fondDuNavire.contour, () => eclairer(0.8));
+      if (!moi.seul) dans(fondDuNavire.contour, () => eclairer(0.8));
     }),
     roches: ici(r => {
-      dans(sable, () => strates(r, { g: G, py, lit }));
-      peau(PLAINE.flat(), plats);
-      peau(DUNE.flat(), plats);
-      film(r);
+      if (!moi.seul) greve(r);
       peindre(coupe);
-      dansTous([sable, navire], () => eclairer(0.7));
+      if (!moi.seul) dansTous([sable, navire], () => eclairer(0.7));
     }),
     devant: ici(r => {
       assombrir(r);
       if (m.lampe.lum > 0.02) lumiere(() => halo('#ffb454', m.lampe.x, m.lampe.y, 44, 0.26 * m.lampe.lum, 5));
-      if (r.vh > 500) carteDeLaLanterne(r, m.lampe);
+      if (droit(r).vh > 500) carteDeLaLanterne(r, m.lampe);
     }),
     teinte: teinte(m),
     cadrer(r, P, m, k) {
@@ -205,10 +272,18 @@ export function Decor(N, { px, py }) {
         marche = { x: P.x + 0.1 * 270 * aspect * P.f, y: P.y - 60, vh: 270 };
       /* les deux bassins, la voile et le treuil d'un seul coup d'œil */
       let c = aller(marche, cadre(r, CADRE), doux(u, 7, 13.6));
-      c = aller(c, marche, doux(u, 38, 45));
+      c = aller(c, marche, doux(u, 35.4, 38.4));
       if (e.scene === 'loin') c = { x: px(19), y: py(7.6), vh: borne((66 * K) / aspect, 640, 1300), vif: 0.03 };
-      if (e.scene === 'adieu') c = { x: P.x + 120, y: py(4.6), vh: 300, vif: 0.02 };
+      if (e.scene === 'chute') c = { x: P.x - 14, y: py(3.4), vh: 236, vif: 0.045 };
+      /* au réveil, la vue est celle où l'a laissée le rêve (miroir/) ; puis elle marche, et c'est la vue de tous les jours */
+      const eveil = e.lit ? 1 - doux(P.x, e.lit[0] + 30, e.lit[0] + 210) : 0;
+      if (eveil) {
+        const reve = { x: e.lit[0] - VUE.devant * VUE.haut * aspect, y: e.lit[1] - OEIL * K, vh: VUE.haut };
+        c = aller(marche, reve, eveil);
+        r.hz = entre(horizonDe(marche.vh), 100, eveil);
+      }
       viser(r, k, { vif: 0.045, ...c, tout: { x: px(24), y: py(9), vh: borne((76 * K) / aspect, 760, 1500) } });
     },
   };
+  return moi;
 }

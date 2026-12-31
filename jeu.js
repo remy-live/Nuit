@@ -2,6 +2,7 @@
    Une seule page, une seule toile : le film, le phare, puis la descente, sans coupure. Le film est une fonction du temps ; les lieux où l'on joue avancent pas à pas, soixante fois par seconde.
    Ici, on ne fait que tenir l'horloge, écouter les touches et montrer l'image. */
 import { T, borne } from './film/dessin.js';
+import { flou } from './film/flou.js';
 import { Film, TABLEAUX } from './film/film.js';
 import './film/tableaux/1-approche.js';
 import './film/tableaux/2-hublot.js';
@@ -114,6 +115,7 @@ function peindreLeJeu(g) {
     rendu.pres = atelier.ouvert ? dePres(N.P) : null;
     rendu.loupe = loupe;
     rendu.dessine(N.m, N.P, { but: N.but, fige: !marche });
+    if (N.flou > 0) flou(toile, N.flou, N.m.t);
   }
 }
 /* pendant qu'on règle son visage : elle, de près, au milieu de la place que laisse le panneau */
@@ -262,6 +264,8 @@ function jouerA(lieu, autour = lieu.autour || {}) {
 /* d'un lieu à l'autre : la vue ne bouge pas, une image se fond dans l'autre. Sans retour, on coupe net. */
 function passerLaPorte(vers) {
   if (typeof vers === 'function') {
+    /* quand tout est flou, on glisse d'une image à l'autre */
+    if (N.flou > 0.5) garderImage(PASSAGE);
     N = vers();
     lieux = {};
     rendu.saut = 1;

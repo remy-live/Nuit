@@ -69,7 +69,7 @@ function Objets(D) {
     lampe.tenue = 1;
     lampe.fantome = 1;
     P.lampe = 1;
-    m.pose(lampe, P.x, P.y - 14, true);
+    m.pose(lampe, ...(P.main || [P.x, P.y - 14]), true);
     filtre(lampe, 0);
   };
   D.rendreLampe = P.rendreLampe = (x, y, vx = 0, vy = 0, fixe) => {

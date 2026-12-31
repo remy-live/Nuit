@@ -13,13 +13,17 @@ export const NUIT = HEURES.nuit;
 export const LOIN = 3140; // la hauteur du cadre quand on voit tout, de la coupole au fond
 const HORIZON = [118, 150]; // où est l'horizon dans l'image : de près, de loin
 export const recul = r => borne((r.vh - 150) / 900, 0, 1);
+export const horizonDe = vh => entre(...HORIZON, recul({ vh }));
 
-/* la caméra qui voit exactement ce que montre le cadre r. L'image fait 200 de haut. r.plan : à quelle distance est ce qu'elle regarde ; d'ordinaire, le plan où marche Doriane. */
+/* le cadre, tel qu'il est quand l'image ne penche pas (rendu.js) : r, lui, s'élargit pour que les coins ne soient jamais vides */
+export const droit = r => r.droit || r;
+/* la caméra qui voit exactement ce que montre le cadre r. L'image fait 200 de haut. r.plan : à quelle distance est ce qu'elle regarde ; d'ordinaire, le plan où marche Doriane. r.hz : où est l'horizon, si le lieu en décide */
 export function camera(r) {
-  const q = r.vh / 200,
-    hz = entre(...HORIZON, recul(r)),
+  const { cy, vh } = droit(r),
+    q = vh / 200,
+    hz = r.hz ?? horizonDe(vh),
     d = FOYER / (K / q); // à quelle distance du plan
-  return Oeil({ x: (r.cx + r.vw / 2 - MILIEU) / K + AXE, y: -(r.cy + hz * q - Y0) / K, z: (r.plan ?? PLAN) - d, hz });
+  return Oeil({ x: (r.cx + r.vw / 2 - MILIEU) / K + AXE, y: -(cy + hz * q - Y0) / K, z: (r.plan ?? PLAN) - d, hz });
 }
 /* tout ce que le lieu peint : là, dans ce cadre, et rien de ce qui en sort */
 export function dansLeCadre(g, r, f) {
@@ -32,10 +36,11 @@ export function dansLeCadre(g, r, f) {
 }
 /* dessiner dans l'image, 200 de haut, alors que la toile est déjà réglée sur le cadre */
 export function dansLImage(r, f) {
-  const W = T.W,
-    q = r.vh / 200;
+  const { W } = T,
+    { cy, vh } = droit(r),
+    q = vh / 200;
   T.W = r.vw / q;
-  placer(r.cx, r.cy, q, 0, f);
+  placer(r.cx, cy, q, 0, f);
   T.W = W;
 }
 

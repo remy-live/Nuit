@@ -66,6 +66,7 @@ MOUVEMENTS.hisse = D => {
       D.poser(X + lp(q.x0, q.d * 2.5, kx) + ex * reste, Y + lp(q.y0, 0, ky) + ey * reste);
       if (q.sens < 0 && !reste && D.seRecevoir(o)) return;
       /* son poids arrive peu à peu sur ce qu'elle escalade */
+      if (o?.fragile) Object.assign(o, { charge: 1, pese: P.x });
       if (o?.mou) D.peserSur(o, 0.3 + 0.7 * ky, dt);
       else if (o && !o.fixe) o.B.applyForce(V2(0, D.b.masse * GRAV * S), V2(X * S, Y * S), true);
       if (k < 1) return;
@@ -204,6 +205,7 @@ MOUVEMENTS.pend = D => {
       }
       const y = Math.min(bas, sol ? sol.y : 1e9);
       D.poser(X + e.d * q.ox + q.ex, cl(y, P.y - 4, P.y + 4));
+      if (e.b?.fragile) Object.assign(e.b, { charge: 1, pese: P.x });
       if (e.b && !e.b.fixe) m.poids.push({ b: e.b, x: X, y: Y, q: D.b.masse });
       if ((I.up && P.mt > 0.12) || (I.u && P.mt > 0.55)) {
         D.quitter();

@@ -7,7 +7,7 @@ JS="""
 window.OU=()=>{const {N}=NUIT;return N.ou().x};
 /* marcher jusqu'à u, en appuyant du bon côté ; l'image suit */
 window.JUSQUA=(u,q='r')=>{let n=0;while(OU()<u&&n++<4000&&NUIT.scene==='jeu')J(q,.05);return DIT()};
-window.DIT=()=>{const {N}=NUIT;return N.ou().x.toFixed(1)+' '+N.e.scene+' tour '+(N.e.roulis/Math.PI).toFixed(2)+' lui '+N.lui.quoi+' '+((N.lui.x-N.P.x)/23.5).toFixed(1)+' ronds '+N.ronds.length};0;
+window.DIT=()=>{const {N}=NUIT;return N.ou().x.toFixed(1)+' '+N.e.scene+' tour '+(N.e.roulis/Math.PI).toFixed(2)+(N.lui?' lui '+N.lui.quoi+' '+((N.lui.x-N.P.x)/23.5).toFixed(1)+' ronds '+N.ronds.length:'')};0;
 """
 with sync_playwright() as p:
     b=p.chromium.launch();g=b.new_page(viewport={'width':1280,'height':720});er=[];g.on('pageerror',lambda e:er.append(str(e)[:400]))
@@ -30,6 +30,6 @@ with sync_playwright() as p:
         print('d’un trait, sans lâcher la droite : ',g.evaluate("()=>{TIENS('r',42);return DIT()}"))
         aller('De l’autre côté');g.evaluate("()=>TIENS('',1)")
         va('à l’envers','l',2);g.evaluate("()=>TIENS('',.3)");va('à l’envers','r',2);va('à l’envers, un saut','lu',1)
-        g.evaluate("()=>TIENS('',.3)");print('jusqu’au bout :',g.evaluate("()=>{let n=0;while(NUIT.N.e.scene!=='adieu'&&n++<300)TIENS(Math.cos(NUIT.N.roulis)<0?'l':'r',.5);return DIT()}"))
-        print('puis :',g.evaluate("()=>{const L=[];for(let i=0;i<9;i++){TIENS('',1);L.push(DIT())}return L.join(' / ')+' '+NUIT.scene+' fini '+NUIT.N?.fini}"))
+        g.evaluate("()=>TIENS('',.3)");print('jusqu’au bout :',g.evaluate("()=>{let n=0;while(NUIT.N.e.scene==='jeu'&&n++<300)TIENS(Math.cos(NUIT.N.roulis)<0?'l':'r',.5);return DIT()}"))
+        print('puis :',g.evaluate("()=>{const L=[];for(let i=0;i<15;i++){TIENS('',1);L.push(DIT())}return L.join(' / ')+' '+NUIT.scene+' '+NUIT.N?.m.sc.nom}"))
     print('ERR',er);b.close()

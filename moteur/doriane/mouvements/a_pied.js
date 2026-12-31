@@ -448,7 +448,7 @@ MOUVEMENTS.libre = D => {
     /* ses pas repoussent la caisse, mais elle ne la lance pas comme un tapis roulant */
     if (objet && !objet.mou && !(-tx * dv * vb[0] > 0 && Math.abs(vb[0]) > 38))
       objet.B.applyLinearImpulse(V2(-tx * dv * S * b.masse, -ty * dv * S * b.masse), V2(s.x * S, s.y * S), Math.abs(dv) > 0.4);
-    if (s.b?.fixe && (s.b.fragile || s.b.mur)) s.b.charge = 1;
+    if (s.b?.fixe && (s.b.fragile || s.b.mur)) Object.assign(s.b, { charge: 1, pese: P.x });
     /* sur ce qui flotte, elle joue des genoux et des hanches : presque tout son poids passe au milieu */
     if (s.b?.mou) s.b.B.applyLinearImpulse(V2(-tx * dv * S * b.masse * 0.35, 0), s.b.B.getPosition(), true);
   }

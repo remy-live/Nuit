@@ -229,9 +229,9 @@ const niveauxDeLaGrotte = ({ e }) => {
   const dessous = borne(e.tombee, 0, 1);
   return { mer: 0, creux: 0.14 + 0.3 * dessous, vent: 0.12 - 0.07 * dessous, lampe: 0, feu: 0, nappe: 0.75 };
 };
-/* le miroir : de ce côté, presque rien ; de l'autre, la mer */
+/* le miroir : de ce côté, presque rien ; de l'autre, la mer. Au dernier demi-tour elle se réveille : la mer n'y est plus */
 const niveauxDuMiroir = N => {
-  const la = (1 - Math.cos(N.e.roulis)) / 2;
+  const la = N.e.roulis < 6.3 ? (1 - Math.cos(N.e.roulis)) / 2 : 0;
   return { ...niveauxPartout(), mer: 0.95 * la ** 1.5, creux: 0.14 + 0.1 * la, vent: 0.12 * (1 - 0.6 * la) };
 };
 const PARTITIONS = {
