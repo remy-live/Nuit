@@ -38,7 +38,8 @@ export function deLoin(qui, X, Y, s, etat, faire) {
     return false;
   }
   const { g } = T,
-    fin = s * Math.abs(g.getTransform().a),
+    M = g.getTransform(),
+    fin = s * Math.hypot(M.a, M.b),
     voulu = 2 ** (Math.ceil(Math.log2(fin) * 2) / 2),
     change = v.etat !== etat || v.fin < voulu * 0.99 || v.fin > voulu * 2.1 || jour - v.jour > VIE;
   if (v.trop <= voulu) return false;

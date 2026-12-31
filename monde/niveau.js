@@ -2,6 +2,7 @@
    Tous les lieux tournent de la même façon : un monde, Doriane dedans, ce qui s'y passe tout seul, et parfois un tableau ou un gros plan qui interrompt.
    vivre(dt)  : ce que le lieu fait à chaque pas
    occupe()   : vrai quand elle ne répond plus aux touches ; ou les touches que le lieu tient pour elle, { d: 1 }
+   roulis     : de combien l'image est penchée, là où elle peut l'être
    montrer(q) : un tableau (dessine) ou un gros plan (main) ; net : on y va et on en revient d'un coup, sans fondu
    passe      : le nom du lieu où elle s'en va ; ou de quoi le faire, quand on n'en revient pas : on y est d'un coup */
 const RIEN = { l: 0, r: 0, u: 0, d: 0, a: 0, up: 0, ap: 0 };
@@ -34,7 +35,7 @@ export function lieu(sc, x, y) {
       for (const c of m.cordes) c.charge.fill(0);
       m.poids.length = 0;
       const tenu = N.occupe(),
-        J = (N.touches = tenu ? { ...RIEN, ...tenu } : I);
+        J = (N.touches = tenu ? { ...RIEN, ...tenu } : N.roulis === undefined ? I : orienter(I));
       N.but = P.contexte(J);
       P.pas(J);
       m.pas();
@@ -52,6 +53,21 @@ export function lieu(sc, x, y) {
       N.bruits.length = 0;
     },
   };
+  /* l'image peut se pencher, jusqu'à se retourner (N.roulis) : la droite de l'écran n'est plus celle du monde.
+     Une touche garde le sens qu'elle avait quand on l'a pressée : l'image tourne sous ses pieds, et elle continue du même pas. */
+  const sens = { l: 0, r: 0 };
+  function orienter(I) {
+    const envers = Math.cos(N.roulis) < 0,
+      J = { ...I, l: 0, r: 0 };
+    for (const [k, autre] of [
+      ['l', 'r'],
+      ['r', 'l'],
+    ]) {
+      if (!I[k]) sens[k] = 0;
+      else J[(sens[k] ||= envers ? autre : k)] = 1;
+    }
+    return J;
+  }
   function tourner() {
     const t0 = N.cine.t;
     N.cine.t += 1 / 60;

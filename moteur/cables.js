@@ -5,12 +5,15 @@
    fil     : il passe sur une poulie ; de l'autre côté, un contrepoids. Le crochet vide remonte jusqu'au nœud. La lanterne pèse plus que le contrepoids : elle descend toute seule, sans hâte.
              La manivelle le remonte plus haut que le nœud : là, un cliquet le tient.
            sc.fils   : { x, y (la poulie), noeud, haut, bas (où va le crochet), treuil }
+   voile   : elle pend de sa vergue, et la vergue monte au mât. La manivelle la hisse ; lâchée, elle redescend de son poids, sans hâte. Elle arrête la lune (clair.js).
+           sc.voiles : { x, haut, bas (la toile, quand elle est en bas), course (de combien elle monte), demi (sa demi-largeur, à l'œil), poulie:[x, y] (en haut du mât), treuil }
    Le crochet est un point où l'on accroche, comme les autres (m.crocs) ; mais il bouge, et ce qu'il porte avec lui. */
 function Cables(m, sc) {
   const TIRAGE = 60, // ce que la manivelle retient dans sa main
     CHARIOT = { rapport: 1.9, elan: 0.014 },
     CHUTE = 11, // la lanterne descend : tant de pixels par seconde, pas plus
-    REMONTE = 34;
+    REMONTE = 34,
+    VOILE = { rapport: 1.5, chute: 11 };
   const treuil = (o, ...plus) => {
     const t = Object.assign({ sens: 1, r: 7, a: 0, om: 0, T: TIRAGE, cote: 1, ...o }, ...plus);
     m.treuils.push(t);
@@ -60,6 +63,18 @@ function Cables(m, sc) {
     return f;
   });
 
+  m.voiles = (sc.voiles || []).map(o => {
+    const q = { k: 0, v: 0, ...o };
+    m.ecrans.push((q.ecran = { x: q.x, y0: q.haut, y1: q.bas }));
+    q.treuil = treuil(o.treuil, {
+      mene(dl) {
+        q.k = cl(q.k + dl * VOILE.rapport, 0, q.course);
+        q.v = 0;
+      },
+    });
+    return q;
+  });
+
   m.mouvoirLesFils = dt => {
     for (const c of m.cables) {
       /* le chariot part, s'arrête : ce qui pend reste en arrière, puis se balance */
@@ -86,6 +101,16 @@ function Cables(m, sc) {
         f.treuil.a -= (f.v * dt) / f.treuil.r;
       }
       accompagner(f);
+    }
+    for (const q of m.voiles) {
+      if (!q.treuil.main && q.k > 0) {
+        q.v += (VOILE.chute - q.v) * Math.min(1, dt * 1.5);
+        q.k = Math.max(0, q.k - q.v * dt);
+        q.treuil.a -= (q.v * dt) / q.treuil.r;
+      } else q.v = 0;
+      q.treuil.main = 0;
+      q.ecran.y0 = q.haut - q.k;
+      q.ecran.y1 = q.bas - q.k;
     }
   };
 }

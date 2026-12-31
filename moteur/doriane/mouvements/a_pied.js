@@ -235,8 +235,9 @@ MOUVEMENTS.libre = D => {
 
   /* vrai si le choc l'assomme */
   function atterrir() {
-    const v = P.vmax || 0;
     const q = P.sol.b;
+    /* ce qui flotte s'enfonce sous elle : c'est l'eau qui l'arrête, plus doucement */
+    const v = (P.vmax || 0) * (q?.sub && !q.fixe && q.d < 1 ? 0.7 : 1);
     if (q?.k === 'ballon' && v > 105) q.perce = 1;
     if (q?.mou) D.atterrirSur(q, v);
     if (q?.mur) m.heurter(q, 0, D.b.masse * v * S);

@@ -492,7 +492,7 @@ function Rendu(cv) {
   let bain = null;
   function mouiller(L, x, y, teinte, fn) {
     const T = g.getTransform(),
-      k = T.a,
+      k = Math.hypot(T.a, T.b),
       W = Math.ceil(LM * k),
       Q = Math.ceil(HM * k),
       dx = Math.round((x - LM / 2) * k + T.e),
@@ -517,7 +517,11 @@ function Rendu(cv) {
     c.fill();
     c.globalAlpha = 1;
     g.save();
-    g.setTransform(1, 0, 0, 1, 0, 0);
+    /* posé au point près ; dans une image penchée, il tourne avec elle */
+    if (T.b) {
+      g.scale(1 / k, 1 / k);
+      g.translate(-T.e, -T.f);
+    } else g.setTransform(1, 0, 0, 1, 0, 0);
     g.drawImage(bain, 0, 0, W, Q, dx, dy, W, Q);
     g.restore();
   }
@@ -2076,7 +2080,96 @@ function Rendu(cv) {
     limb(FIL, x + 2.3, y - 0.2, 0.8, x + 0.6, y + 2, 0.7);
     limb(FIL, x + 0.6, y + 2, 0.7, x - 1.8, y + 0.8, 0.5);
   };
+  /* une voile, vue de trois quarts : sa vergue est en travers, le vent l'a creusée. Le mât est derrière */
+  const toile = q => {
+    const D = q.demi || 44,
+      [y0, y1] = [q.haut - q.k, q.bas - q.k],
+      n = 10,
+      biais = 9,
+      bord = (t, y, creux) => {
+        const u = t * 2 - 1;
+        return [q.x + u * D + creux * (1 - u * u) * 11, y + u * biais + creux * (1 - u * u) * 3];
+      },
+      rang = (v, creux) => Array.from({ length: n + 1 }, (_, i) => bord(i / n, lp(y0, y1, v), creux)),
+      R = [
+        rang(0, 0),
+        rang(0.3, 0.72),
+        rang(0.68, 1),
+        rang(1, 0.62).map(([x, y], i) => [x, y - 3.5 * Math.sin((i / n) * 3.14) + 1.6 * Math.sin(i * 2.3 + m.t * 0.7)]),
+      ],
+      TONS = ['#857599', '#7d6d93', '#75658b', '#6d5e84', '#75658b', '#6b5c82', '#64557b', '#5d4f74', '#64557b', '#584a6e'];
+    for (let j = 0; j < 3; j++)
+      for (let i = 0; i < n; i++)
+        poly(
+          TONS[i],
+          [...R[j][i], ...R[j][i + 1], ...R[j + 1][i + 1], ...R[j + 1][i]].map((v, k) => v + (k === 2 || k === 4 ? 0.3 : 0)),
+        );
+    /* ses laizes, sa ralingue, sa vergue */
+    for (const i of [3, 6]) for (let j = 0; j < 3; j++) limb('#54466a', ...R[j][i], 0.35, ...R[j + 1][i], 0.35);
+    for (let i = 0; i < n; i++) limb('#a797b4', ...R[3][i], 0.6, ...R[3][i + 1], 0.6);
+    const [a, b] = [bord(-0.06, y0 - 2, 0), bord(1.06, y0 - 2, 0)];
+    limb('#2b2136', ...a, 2.2, ...b, 2.6);
+    limb('#4b3b50', a[0], a[1] - 1, 0.7, b[0], b[1] - 1.2, 0.8);
+    for (let i = 0; i <= n; i += 2) limb('#8a7768', R[0][i][0], R[0][i][1] + 1, 0.4, R[0][i][0] + 0.4, R[0][i][1] - 4.4, 0.4);
+  };
+  /* le clair de lune (clair.js), dans l'air : des rayons côte à côte. Ils viennent tous du ciel ; ceux que la voile n'arrête pas vont se poser. */
+  let derniers = { cle: '', L: [] };
+  function clairDeLune() {
+    const c = m.clair,
+      [e] = m.ecrans;
+    if (!c?.montre || !e) return;
+    const [ux, uy] = c.vers,
+      [h0, h1] = c.montre,
+      PAS = 7,
+      cle = `${Math.round(e.y0)}`;
+    /* jusqu'où va chacun : on ne le cherche que si la voile a bougé */
+    if (derniers.cle !== cle) {
+      const L = [];
+      for (let h = h0; h <= h1; h += PAS) {
+        const passe = h < e.y0 || h > e.y1;
+        let d = 0;
+        if (passe) while (d < 700 && m.dist(e.x + ux * d, h + uy * d) > 0) d += 5;
+        L.push([h, d]);
+      }
+      derniers = { cle, L };
+    }
+    const LONG = 900,
+      clair = '#a9d6ee',
+      lueur = (L, a) => {
+        if (L.length < 2) return;
+        const p = [];
+        for (const [h] of L) p.push(e.x - ux * LONG, h - uy * LONG);
+        for (const [h, d] of [...L].reverse()) p.push(e.x + ux * d, h + uy * d);
+        poly(clair, p, a);
+      };
+    g.save();
+    g.globalCompositeOperation = 'lighter';
+    /* ceux qui passent, ceux qu'elle arrête : des groupes de rayons voisins, plus pâles au bord */
+    const { L } = derniers;
+    for (let i = 0; i < L.length;) {
+      let j = i;
+      while (j < L.length && L[j][1] > 0 === L[i][1] > 0) j++;
+      for (const [b, a] of [
+        [0, 0.055],
+        [1, 0.04],
+        [3, 0.035],
+      ])
+        lueur(L.slice(i + b, j - b), a);
+      i = j;
+    }
+    g.restore();
+  }
   function filsDacier() {
+    for (const q of m.voiles) {
+      const t = q.treuil,
+        [x, y] = q.poulie,
+        y0 = q.haut - q.k;
+      limb(FIL, x + 3, y, 0.5, q.x, y0 - 4, 0.5);
+      limb(FIL, x - 3, y, 0.5, t.x, t.y, 0.5);
+      rouet(x, y, 5, q.k / 6);
+      toile(q);
+      treuil(t);
+    }
     for (const c of m.cables) {
       const [a, b] = [c.de, c.a],
         plein = m.lampe.croc === c.croc,
@@ -2494,6 +2587,7 @@ function Rendu(cv) {
       r.vw = r.vw0 * r.zoom * r.recul;
       r.vh = r.vh0 * r.zoom * r.recul;
     }
+    r.penche = 0;
     /* un niveau peut dire lui-même ce qu'on voit */
     if (m.sc.decor?.cadrer) {
       m.sc.decor.cadrer(r, P, m, r.saut ? 1 : suit);
@@ -2564,7 +2658,23 @@ function Rendu(cv) {
     elle(teinte);
     [g, G] = avant;
   };
+  /* l'image se penche (r.penche, un angle) autour de son milieu. Le cadre s'élargit d'autant : les coins ne sont jamais vides. */
+  function pencher() {
+    const a = r.penche;
+    if (!a) return;
+    const [c, s] = [Math.cos(a), Math.sin(a)],
+      [x, y] = [r.cx + r.vw / 2, r.cy + r.vh / 2];
+    [r.vw, r.vh] = [r.vw * Math.abs(c) + r.vh * Math.abs(s), r.vw * Math.abs(s) + r.vh * Math.abs(c)];
+    [r.cx, r.cy] = [x - r.vw / 2, y - r.vh / 2];
+    return () => {
+      g.translate(x, y);
+      g.rotate(a);
+      g.translate(-x, -y);
+    };
+  }
   function peindre(k, o) {
+    const [x0, y0] = [r.cx, r.cy],
+      tourner = pencher();
     cam = [r.cx, r.cy];
     /* un niveau a son décor à lui : il peint ce qui est derrière, puis la lumière et ce qui est devant */
     const decor = m.sc.decor,
@@ -2574,7 +2684,8 @@ function Rendu(cv) {
     if (!decor) fond();
     /* le sol tremble */
     const tremble = 3.2 * m.secousse ** 2;
-    g.setTransform(k, 0, 0, k, (-r.cx + Math.sin(m.t * 83) * tremble) * k, (-r.cy + Math.sin(m.t * 67 + 1) * tremble) * k);
+    g.setTransform(k, 0, 0, k, (-x0 + Math.sin(m.t * 83) * tremble) * k, (-y0 + Math.sin(m.t * 67 + 1) * tremble) * k);
+    tourner?.();
     decor?.derriere(g, r, m, P);
     /* la clarté dans l'air. Douce, elle n'a pas besoin de finesse : on la peint trois fois plus petit, puis on la pose d'un coup. */
     if (!decor) {
@@ -2632,6 +2743,7 @@ function Rendu(cv) {
     miroirs();
     rais();
     verres();
+    clairDeLune();
     const L = (nappes = m.contours(r.cx, r.cx + r.vw));
     /* ce qui restait d'eau est rendu à la mer, là où elle est revenue */
     if (m.mer) {

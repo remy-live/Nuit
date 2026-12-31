@@ -3,13 +3,14 @@
 import { chalutier, grand } from '../decors/epaves.js';
 import { flaque } from '../decors/choses.js';
 import { fanal, teinte } from '../descente/decor.js';
-import { T, borne, dans, dansTous, doux, entre, halo, lumiere, placer, poly, trait } from '../film/dessin.js';
+import { T, borne, dans, dansTous, doux, entre, halo, lumiere, placer, poly, rond, trait } from '../film/dessin.js';
 import { flammes } from '../grotte/coupe.js';
 import { carteDeLaLanterne, dansLeCadre, horizon } from '../monde/paysage.js';
 import { K, PLAN, enX, enY } from '../monde/plan.js';
 import { peau, strates } from '../monde/strates.js';
 import { viser } from '../monde/vue.js';
 import { barrique, bossoir, carene, claireVoie, aisselier, echelle, mat, montant, piece, plancher, voile } from './bois.js';
+import { chantier } from './chantier.js';
 import { flanc } from './coque.js';
 import {
   AVANCEE,
@@ -20,6 +21,7 @@ import {
   FIL,
   FOND,
   LARGE,
+  NEF,
   PALIER,
   PILE,
   PLAINE,
@@ -40,13 +42,7 @@ import {
 export function Decor(N, { px, py }) {
   const { m, e } = N,
     [DX, DY] = [px(0) - enX(X), py(0) - enY(-Y)],
-    points = L => L.flatMap(([u, v]) => [px(u), py(v)]),
-    plats = p => p.map((v, k) => (k % 2 ? py(v) : px(v))),
-    /* des formes en mètres, prêtes à peindre */
-    prets = L => L.map(([c, p, a]) => [c, points(p), a]),
-    peindre = L => {
-      for (const [c, p, a] of L) poly(c, p, a);
-    },
+    { points, plats, prets, peindre, pendre, chaine } = chantier({ px, py }),
     choses = [
       grand(X + 26, 140),
       grand(X + 76, 172, { cap: -0.5, gite: -0.3, tangage: -0.08 }),
@@ -142,18 +138,8 @@ export function Decor(N, { px, py }) {
     const oeil = [LARGE[0] + (r.cx + r.vw / 2) / K, -(r.cy + r.vh * 0.46) / K];
     if (Math.hypot(oeil[0] - vuDe[0], oeil[1] - vuDe[1]) < 0.12) return;
     vuDe = oeil;
-    const f = flanc(oeil);
+    const f = flanc(oeil, NEF);
     fondDuNavire = { ...f, L: prets(f.L), contour: points(f.contour) };
-  };
-  /* un cordage qui pend, d'un point à l'autre */
-  const pendre = (a, b, mou, w, c = '#8a7768') => {
-    let p = a;
-    for (let i = 1; i <= 14; i++) {
-      const k = i / 14,
-        q = [entre(a[0], b[0], k), entre(a[1], b[1], k) - mou * 4 * k * (1 - k)];
-      trait(c, px(p[0]), py(p[1]), w, px(q[0]), py(q[1]), w);
-      p = q;
-    }
   };
   const greement = () => {
     const { noeud } = fondDuNavire;
@@ -164,33 +150,22 @@ export function Decor(N, { px, py }) {
     pendre([40.4, 15.1], noeud(45.6), 0.7, 0.42);
   };
   /* la chaîne qui va du radeau à la herse : elle passe sur deux rouets, sous le gaillard */
-  const chaine = () => {
+  const chaineDeLaHerse = () => {
     const { radeau } = N,
       [herse] = m.vantaux,
       x0 = radeau.x + radeau.w / 2 - 3,
       haut = py(gaillard(45)) + 13,
-      x1 = herse.x,
-      maillons = (x, y, X, Y) => {
-        const n = Math.max(1, Math.round(Math.hypot(X - x, Y - y) / 3.4));
-        for (let i = 0; i < n; i++) {
-          const [a, b] = [(i + 0.12) / n, (i + 0.88) / n],
-            c = i % 2 ? '#8d8894' : '#6a6678';
-          trait(c, entre(x, X, a), entre(y, Y, a), i % 2 ? 0.45 : 0.7, entre(x, X, b), entre(y, Y, b), i % 2 ? 0.45 : 0.7);
-        }
-      };
-    maillons(x0, haut, x0, radeau.y - radeau.h / 2);
-    maillons(x0, haut, x1, haut);
-    maillons(x1, haut, x1, herse.b.y - herse.h / 2);
+      x1 = herse.x;
+    chaine(x0, haut, x0, radeau.y - radeau.h / 2);
+    chaine(x0, haut, x1, haut);
+    chaine(x1, haut, x1, herse.b.y - herse.h / 2);
     for (const x of [x0 + 2, x1 - 2])
       for (const [r, c] of [
         [3.4, '#241a30'],
         [2.4, '#8f6a58'],
         [0.8, '#241a30'],
       ])
-        poly(
-          c,
-          Array.from({ length: 12 }, (_, i) => [x + r * Math.cos(i * 0.5236), haut + 1.5 + r * Math.sin(i * 0.5236)]).flat(),
-        );
+        rond(c, x, haut + 1.5, r, r, 1, 12);
   };
   m.vantaux[0].dessin = (g, { x, b, h }) => {
     /* vue par la tranche : ses barreaux, ses traverses, ses pointes */
@@ -218,7 +193,7 @@ export function Decor(N, { px, py }) {
       dans(sable, () => strates(r, { g: LARGE[0], py, lit }));
       peau(DUNE.flat(), plats);
       peau(PLAINE.flat(), plats);
-      chaine();
+      chaineDeLaHerse();
       peindre(coupe);
       dansTous([sable, navire], () => eclairer(0.7));
     }),

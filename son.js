@@ -229,7 +229,13 @@ const niveauxDeLaGrotte = ({ e }) => {
   const dessous = borne(e.tombee, 0, 1);
   return { mer: 0, creux: 0.14 + 0.3 * dessous, vent: 0.12 - 0.07 * dessous, lampe: 0, feu: 0, nappe: 0.75 };
 };
+/* le miroir : de ce côté, presque rien ; de l'autre, la mer */
+const niveauxDuMiroir = N => {
+  const la = (1 - Math.cos(N.e.roulis)) / 2;
+  return { ...niveauxPartout(), mer: 0.95 * la ** 1.5, creux: 0.14 + 0.1 * la, vent: 0.12 * (1 - 0.6 * la) };
+};
 const PARTITIONS = {
+  'Le miroir': [PARTOUT, niveauxDuMiroir],
   'Sous la ville': [DANS_LA_GROTTE, niveauxDeLaGrotte],
   'Le phare': [DANS_LE_PHARE, niveauxDuPhare],
   'La descente': [EN_DESCENDANT, niveauxDeLaDescente],
@@ -470,6 +476,11 @@ export const Son = (() => {
       claquer(900, 0.5, 0.22, 'lowpass', 0.5);
       claquer(2600, 0.35, 0.07);
       glisser('sine', 180, 60, 0.22, 0.12);
+    },
+    /* un pied dans un doigt d'eau */
+    flaque(f = 1) {
+      claquer(1500, 0.11, 0.075 * f, 'bandpass', 0.35);
+      glisser('sine', 520 + 160 * Math.random(), 880, 0.07, 0.022 * f, 0.7);
     },
     /* une baleine respire ; et de loin en loin elle appelle. h : plus haut pour le petit */
     souffle: (f = 0.15) => claquer(1100, 1.2, f, 'bandpass', 0.35),

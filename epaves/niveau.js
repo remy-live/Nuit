@@ -2,6 +2,7 @@
    Elle a passé la falaise. Devant elle, des épaves, jusqu'à l'horizon ; et le premier navire, ouvert, qu'il faut traverser. Où sont les choses, et ce qu'on y fait : plan.js. */
 import { K } from '../monde/plan.js';
 import { lieu } from '../monde/niveau.js';
+import { Voile } from '../voile/niveau.js';
 import { Decor } from './decor.js';
 import {
   AVANCEE,
@@ -156,7 +157,7 @@ export function Epaves({ depart = null } = {}) {
     if (e.scene === 'adieu') {
       e.fin += dt;
       e.carte = e.fin > 1.4 ? 1 : 0;
-      if (e.fin > 9) N.fini = 1;
+      if (e.fin > 9) N.passe = () => Voile();
     }
   };
   /* elle arrive au bord, et regarde ; à la fin, elle va jusqu'à la proue */

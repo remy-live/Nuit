@@ -34,6 +34,7 @@ function Monde(sc) {
       cordes: [],
       treuils: [],
       crocs: [...(sc.crocs || [])],
+      ecrans: [], // ce qui arrête la lune, et rien d'autre
       torches: (sc.torches || []).map(([x, y]) => ({ x, y, feu: 1 })),
       miroirs: (sc.miroirs || []).map(o => ({ ...o })),
       fanaux: (sc.fanaux || [])
@@ -1013,6 +1014,7 @@ function Monde(sc) {
   /* les miroirs, la lune et ce que l'eau en fait : lumiere.js */
   const lumiere = Lumiere(m);
   Cables(m, sc);
+  Clair(m, sc);
   for (const q of m.miroirs) {
     let y = q.y + 8;
     while (y < LH && dist(q.x, y) > 0.5) y++;

@@ -40,9 +40,10 @@ export function dansLImage(r, f) {
 }
 
 const LUNE = [0.2, 78];
+/* où elle est dans l'image */
+export const laLune = oe => [T.W * LUNE[0] - oe.x * 0.05, oe.hz - LUNE[1]];
 export function voute(oe, t) {
-  const { W } = T,
-    [lx, ly] = [W * LUNE[0] - oe.x * 0.05, oe.hz - LUNE[1]];
+  const [lx, ly] = laLune(oe);
   ciel(NUIT, oe.hz, t);
   etoiles(oe.hz, t, 1);
   lumiere(() => halo('#9fc6dc', lx, ly, 44, 0.42, 7));
@@ -77,7 +78,7 @@ const bateau = (qui, oe, x, y, z, taille, couche, feu) => {
 };
 /* ce qui est loin peut être moins fin que Doriane : on le peint à part, sur moins de pixels, puis on le pose. T.fond : la part qu'on en garde. */
 const FOND = document.createElement('canvas');
-function aLHorizon(f) {
+export function aLHorizon(f) {
   const { g, fond = 1 } = T;
   if (fond >= 1) return f();
   const { width, height } = g.canvas,

@@ -77,7 +77,8 @@ function Eau(m, sc, lire) {
     GA = new Int32Array(N).fill(-1),
     DR = new Int32Array(N).fill(-1),
     VOIR = new Float32Array(N),
-    RAI = new Float32Array(N);
+    RAI = new Float32Array(N),
+    CLA = new Float32Array(N); // ce que la lune y appelle (clair.js)
   /* ── les passages d'une case à sa voisine : un seuil, un linteau ── */
   const A = [],
     B = [],
@@ -465,7 +466,8 @@ function Eau(m, sc, lire) {
       )
         COUV[k] = 1;
       else if (YL[k] > plaf[k] + 4) COUV[k] = 0;
-      CIB[k] = PRES[k] ? VOIR[k] + RAI[k] : 0;
+      if (m.clair && PRES[k]) CLA[k] += (m.clair.appel(xc(col[k]), Math.min(sol[k], BASE[k])) - CLA[k]) * 0.05;
+      CIB[k] = PRES[k] ? VOIR[k] + RAI[k] + CLA[k] : 0;
     }
     bornerAuxGlaces(CIB);
     /* sous un plafond, l'eau n'a pas de surface à soulever, mais elle transmet : d'un bout à l'autre du passage plein, l'attraction varie peu à peu. Un puits étroit monte ainsi par le fond, et un tunnel qui se vide ne garde pas un mur d'eau. */

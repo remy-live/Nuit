@@ -2,8 +2,10 @@
 import { Epaves } from '../epaves/niveau.js';
 import { Greve } from '../greve/niveau.js';
 import { Grotte } from '../grotte/niveau.js';
+import { Miroir } from '../miroir/niveau.js';
 import { Rempart } from '../rempart/niveau.js';
 import { Quartier } from '../quartier/niveau.js';
+import { Voile } from '../voile/niveau.js';
 export const SOUS_LA_VILLE = [
   { nom: 'Le filet d’eau', mot: 'Au bout du quai.', monter: () => Quartier('filet') },
   { nom: 'La chute', mot: 'La dalle cède.', monter: () => Grotte() },
@@ -21,4 +23,8 @@ export const SOUS_LA_VILLE = [
   { nom: 'Le cimetière des bateaux', mot: 'De l’autre côté.', monter: () => Epaves() },
   { nom: 'La cale', mot: 'Une manivelle.', monter: () => Epaves({ depart: 'pont' }) },
   { nom: 'Les deux puits', mot: 'Au bout du fil.', monter: () => Epaves({ depart: 'puits' }) },
+  { nom: 'La lune et la voile', mot: 'Une ombre.', monter: () => Voile() },
+  { nom: 'Les deux bassins', mot: 'Le vent est tombé.', monter: () => Voile({ depart: 'bord' }) },
+  { nom: 'Le miroir', mot: 'Un doigt d’eau.', monter: () => Miroir() },
+  { nom: 'De l’autre côté', mot: 'La mer est là.', monter: () => Miroir({ depart: 'envers' }) },
 ];

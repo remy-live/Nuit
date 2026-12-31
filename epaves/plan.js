@@ -4,6 +4,8 @@
      la cale     : l'eau va à la lumière, et pousse devant elle ce qui flotte. Un câble traverse, une manivelle le mène : la vague suit la lanterne. Allée doucement, elle porte la petite caisse jusque sur la grosse ; trop vite, elle passe dessous. L'eau partie, la pile reste, et l'on monte.
      les deux puits : ils communiquent par le bas. La lanterne pend à un fil et descend toute seule dans l'un : l'eau y monte, et baisse dans l'autre. Le radeau, en descendant, tire sur sa chaîne et lève une herse. Quand la lanterne arrive en bas, l'eau revient, et la herse retombe.
      le gaillard : de là-haut, un treuil remonte la lanterne. */
+import { borne, doux, entre } from '../film/dessin.js';
+
 export const X = 618, // sur la carte du monde
   Y = -76.5,
   LARGE = [-14, 76],
@@ -28,7 +30,7 @@ export const souple = P => u => {
 };
 /* une courbe, en points */
 export const suite = (f, a, b, pas = 0.4) => {
-  const n = Math.max(1, Math.round((b - a) / pas));
+  const n = Math.max(1, Math.round(Math.abs(b - a) / pas));
   return Array.from({ length: n + 1 }, (_, i) => a + ((b - a) * i) / n).map(u => [u, f(u)]);
 };
 /* le navire, de la poupe à la proue : son pont, creusé au milieu comme tous les ponts ; son gaillard ; le dessous de sa coque ; son plancher, qui remonte avec l'étrave */
@@ -127,3 +129,37 @@ export const LAISSEES = [
   [15.1, 6.5],
   [36.75, 6.24],
 ];
+/* sa coque (coque.js). La lisse est haute à la poupe, basse au milieu, haute au gaillard ; au-dessus de la cale, les planches sont parties */
+const haut = u =>
+    entre(
+      entre(7.1 + 1.25 * doux(u, 14, 15.4), pont(u) + 0.95, doux(u, 17, 19.4)),
+      gaillard(u) + 0.75,
+      doux(u, CLOISON.de - 0.8, CLOISON.de + 0.1),
+    ),
+  large = u => {
+    const [loin, forme] = u > 31 ? [22.6, 2.6] : [18.6, 5];
+    return 4.7 * Math.pow(borne(1 - Math.pow(Math.abs(u - 31) / loin, forme), 0, 1), 0.7);
+  };
+export const NEF = {
+  debut: 14.2,
+  fin: 52.9,
+  quille,
+  lisse: haut,
+  large,
+  trous: [
+    [10, 19.4, 33.8],
+    [9, 20.8, 27.4],
+    [9, 29.6, 32.6],
+    [8, 22.4, 25.1],
+    [10, 14, 15.1],
+    [10, 38.8, 41.6],
+  ],
+  nue: [CALE.de + 0.6, CALE.a - 0.4],
+  cloisons: [...[CALE.de, CALE.a, PUITS.de, PILE.a].map(u => [u, pont(u) - 0.1]), [CLOISON.de, gaillard(CLOISON.de) - 0.12]],
+  ponts: [
+    [pont, 14.6, CALE.de],
+    [pont, CALE.a, PILE.a],
+    [gaillard, 43.3, 52.4],
+  ],
+  poupe: [13.75, 15.5, 14.3, pont],
+};

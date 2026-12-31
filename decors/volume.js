@@ -1,7 +1,7 @@
 /* ═════════════ DES VOLUMES ═════════════
    Un décor est fait de facettes posées dans l'espace : en mètres, x vers la droite, y vers le haut, z vers le large. La caméra est celle de tout le monde (monde/paysage.js) :
    de près ou de loin, un mur reste à sa place. Chaque facette prend la lune selon sa pente, la lanterne selon sa distance, et la brume selon son éloignement. */
-import { T, borne, entre, gonfler, hasard, horsDeVue, melange, rvb, teinte, tracer } from '../film/dessin.js';
+import { T, borne, dans, entre, gonfler, hasard, horsDeVue, melange, rvb, teinte, tracer } from '../film/dessin.js';
 import { facette, lueur } from '../monde/clarte.js';
 import { cadreDe, deLoin, estLoin } from '../monde/loin.js';
 import { AXE, K, PLAN, X0, Y0 } from '../monde/plan.js';
@@ -45,13 +45,18 @@ export const leFil = (a, b, w) => {
     [b[0] - x, b[1] - y, b[2]],
   ];
 };
-/* un objet : ses facettes, puis elles sont peintes de la plus lointaine à la plus proche. z : son rang parmi les autres */
-export const objet = (z, faire) => {
+/* un objet : ses facettes, puis elles sont peintes de la plus lointaine à la plus proche. z : son rang parmi les autres ; ligne : posé sur l'eau, on ne voit rien de lui plus bas que cela */
+export const objet = (z, faire, { ligne } = {}) => {
   let boite = null; // la place qu'il prend, en mètres : [x, y, z] le plus petit, [x, y, z] le plus grand
   const dresser = (oe, l, t) => {
     const v = Volume(oe, l);
     faire(v, t);
     boite = v.boiteDe();
+    if (ligne !== undefined) {
+      const tout = v.peindre,
+        [y, L] = [oe.Y(ligne, z), 1e4];
+      v.peindre = () => dans([-L, -L, L, -L, L, y, -L, y], tout);
+    }
     return v;
   };
   const moi = {

@@ -213,7 +213,8 @@ export const trait = (c, x, y, w, u, v, z, a) => {
 export const rond = (c, x, y, rx, ry = rx, a = 1, n = 0, o = 0) => {
   const R = Math.max(Math.abs(rx), Math.abs(ry));
   if (a <= 0.002 || horsDeVue([x - R, y - R, x + R, y + R])) return;
-  n = n || borne(Math.round(6 + Math.sqrt(Math.max(rx, ry) * Math.abs(T.g.getTransform().a)) * 2.6), 10, 96);
+  const M = T.g.getTransform();
+  n = n || borne(Math.round(6 + Math.sqrt(Math.max(rx, ry) * Math.hypot(M.a, M.b)) * 2.6), 10, 96);
   const p = [];
   for (let i = 0; i < n; i++) p.push(x + Math.cos((i / n) * TAU + o) * rx, y + Math.sin((i / n) * TAU + o) * ry);
   poly(c, p, a);
@@ -235,6 +236,15 @@ export const retourner = f => {
   g.save();
   g.scale(-1, 1);
   voirAinsi(vue && [-vue[2], vue[1], -vue[0], vue[3], vue[4]], f);
+  g.restore();
+};
+/* la tête en bas : tout se renverse autour d'une ligne de l'image, comme dans l'eau */
+export const renverser = (y, f) => {
+  const { g, vue } = T;
+  g.save();
+  g.translate(0, 2 * y);
+  g.scale(1, -1);
+  voirAinsi(vue && [vue[0], 2 * y - vue[3], vue[2], 2 * y - vue[1], vue[4]], f);
   g.restore();
 };
 /* découper : dans ces formes, on ne voit que ce que le trou laisse voir */
