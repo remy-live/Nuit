@@ -13,7 +13,7 @@ window.HISSE=(x,s)=>{let n=0,y=OU().y;while(OU().y<y+x&&n++<9){TIENS(s,.15);TIEN
 window.AUPRES=(x)=>{let n=0;while(Math.abs(OU().x-x)>.06&&n++<500){const d=OU().x<x?'r':'l',loin=Math.abs(OU().x-x);TIENS(loin>.7||n%4===0?d:'',1/60)}TIENS('',.3)};
 window.POUSSE=()=>{const L=NUIT.N.m.torches.at(-1),X=()=>(L.x-NUIT.N.P.x)/23.5+OU().x;let a=X(),i=0;while(i++<400){J('',1/60);const b=X();if((b>=a&&b<84.75&&NUIT.N.but?.nom?.startsWith('pousser'))||(i>30&&Math.abs(b-a)<.0005))break;a=b}J('a',1/60);J('',1.1)};
 /* le robot : d'où qu'elle soit dans la grotte, elle reprend du feu et va au bout */
-window.FINIR=(jusque=130)=>{let n=0;window.VU=[];while(NUIT.scene==='jeu'&&!NUIT.zone.ouverte&&n++<jusque){const {N}=NUIT,{x,y}=OU();VU.push(x.toFixed(1)+','+y.toFixed(1)+' '+N.P.mode);
+window.FINIR=(jusque=130)=>{let n=0;window.VU=[];while(NUIT.scene==='jeu'&&NUIT.N.m.sc.nom!=='Le banc de sable'&&!NUIT.zone.ouverte&&n++<jusque){const {N}=NUIT,{x,y}=OU();VU.push(x.toFixed(1)+','+y.toFixed(1)+' '+N.P.mode);
   if(N.cine||N.occupe()){TIENS('',.5);continue}
   const L=N.m.torches.at(-1)||{},creux=N.m.torches[1],puits=N.m.torches[2],herse=i=>N.m.vantaux[0].k,LX=()=>(L.x-N.P.x)/23.5+OU().x,flamme=N.m.lampe.feu,rad=N.m.corps.find(q=>q.k==='caisse'),RY=()=>(N.P.y-rad.y)/23.5+OU().y;
   /* 5. LE BOUT DE LA VILLE : jusqu'au bord, un saut, et la corde jusqu'en bas */
@@ -89,7 +89,7 @@ with sync_playwright() as p:
     else:
         for i in range(int(sys.argv[4]) if len(sys.argv)>4 else 0,int(sys.argv[2])):
             lance(['La chute','Le lac','La corniche','La galerie','Le puits','La corde','Le grand puits','Le bout de la ville'][i%8])
-            r=g.evaluate("""([i,s])=>{let a=i*7919+13;const H=()=>(a=(a*16807)%2147483647)/2147483647;let t=0;const vus={};while(t<s&&NUIT.scene==='jeu'){const k=['r','l','r','l','ru','lu','u','d','a','','rd','ra'][H()*12|0],d=.1+H()*1.2;TIENS(k,d);t+=d;vus[NUIT.N.P.mode]=1}const o=O();const n=FINIR();return [o,Object.keys(vus).join(' '),'robot '+n+' → '+(NUIT.zone.ouverte?'FINI':'BLOQUÉE '+O()+' '+VU.slice(-12).join(' | '))]}""",[i,float(sys.argv[3])])
+            r=g.evaluate("""([i,s])=>{let a=i*7919+13;const H=()=>(a=(a*16807)%2147483647)/2147483647;let t=0;const vus={};while(t<s&&NUIT.scene==='jeu'){const k=['r','l','r','l','ru','lu','u','d','a','','rd','ra'][H()*12|0],d=.1+H()*1.2;TIENS(k,d);t+=d;vus[NUIT.N.P.mode]=1}const o=O();const n=FINIR();return [o,Object.keys(vus).join(' '),'robot '+n+' → '+(NUIT.zone.ouverte||NUIT.N.m.sc.nom==='Le banc de sable'?'FINI':'BLOQUÉE '+O()+' '+VU.slice(-12).join(' | '))]}""",[i,float(sys.argv[3])])
             print(i,*r,sep=' | ',flush=True)
             if g.evaluate("NUIT.zone.ouverte"):g.evaluate("NUIT.essayer(false)")
     print('ERR',er);b.close()

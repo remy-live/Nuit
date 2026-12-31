@@ -2,6 +2,7 @@
    L'eau va à la lumière. D'ordinaire elle se bombe, et son poids la retient. Mais il y a des eaux si vieilles, dans le noir, qu'elles quittent leur lit : la lumière les lève, et les porte.
    Une seule règle : une lumière porte autant d'eau qu'elle est grande. La lanterne, une goutte ; une lampe, une flaque ; une très grande lampe, un lac.
    porte : ce qu'elle peut tenir, en pixels carrés d'eau (porte d'une torche ou d'une lampe ; sc.porte pour la lanterne). De là viennent aussi sa portée, et la bulle d'air qu'elle garde autour d'elle.
+   Deux lumières qui voient la même eau se la partagent : la plus pleine en cède à l'autre, jusqu'à ce qu'elles soient égales. Qu'une des deux s'éteigne, et tout va à celle qui reste.
    L'eau levée est faite de billes qui se serrent et se retiennent, comme un vrai liquide : elle fait le tour de la lampe, la suit si on la déplace, s'écrase contre la roche. Rien ne se perd : ce qui quitte un bassin est dans l'air, ce que la lumière lâche redevient des gouttes. */
 function Levee(m, sc) {
   const { dist, eau } = m,
@@ -9,6 +10,7 @@ function Levee(m, sc) {
     PORTEUSES = new Map(),
     TIRE = 620, // comme elle attire
     PEND = 0.1, // ce qui reste du poids : beaucoup d'eau pend un peu ; une goutte tourne autour de la flamme
+    CEDE = 0.075, // la part de sa charge qu'une lumière cède à une autre, par seconde
     LIEN = 1.6; // jusqu'où deux billes se retiennent, en diamètres
   const large = a => 1.0746 * Math.sqrt(a); // le diamètre d'une bille : serrées, elles occupent juste leur eau
   /* la roche ne laisse pas passer la lumière */
@@ -17,26 +19,66 @@ function Levee(m, sc) {
     for (let i = 1; i < n; i++) if (dist(lp(l.x, x, i / n), lp(l.y, y, i / n)) < 0) return false;
     return true;
   };
+  m.clair = clair;
   function regarder(dt) {
     for (const l of PORTEUSES.values()) l.feu = 0;
     for (const s of [m.lampe, ...m.torches, ...m.fanaux]) {
       const porte = (s === m.lampe ? sc.porte : s.porte) || 0;
       if (!porte) continue;
       let l = PORTEUSES.get(s);
-      if (!l) PORTEUSES.set(s, (l = { s, x: s.x, y: s.y, vx: 0, vy: 0, du: 0, depuis: 0 }));
+      if (!l) PORTEUSES.set(s, (l = { s, x: s.x, y: s.y, vx: 0, vy: 0, du: 0, cede: 0, depuis: 0 }));
       l.vx = lp(l.vx, (s.x - l.x) / dt, 0.3);
       l.vy = lp(l.vy, (s.y - l.y) / dt, 0.3);
       l.x = s.x;
       l.y = s.y;
       l.porte = porte;
-      l.R = 60 + 2.2 * Math.sqrt(porte);
+      l.R = s.portee || 60 + 2.2 * Math.sqrt(porte);
       l.r0 = 8 + 0.1 * Math.sqrt(porte);
-      l.grain = cl(porte / 200, 12, 70);
+      l.grain = s.grain || cl(porte / 200, 12, 70);
       l.feu = s.feu;
       l.depuis = s.feu ? l.depuis + dt : 0;
       l.tient = 0;
     }
     for (const q of billes) q.l.tient += q.a;
+    /* jusqu'où va son eau : la bulle d'air, et tout ce qu'elle tient autour */
+    for (const l of PORTEUSES.values()) l.rayon = Math.sqrt(l.r0 * l.r0 + (l.tient * 1.12) / Math.PI);
+  }
+  /* b peut-elle prendre cette eau ? Elle la voit, et il lui reste de la place. */
+  const prendrait = (b, q) =>
+    b.feu && b.depuis > 0.3 && b.tient + q.a <= b.porte && Math.hypot(q.x - b.x, q.y - b.y) < b.R && clair(b, q.x, q.y);
+  const passer = (q, b) => {
+    q.l.tient -= q.a;
+    b.tient += q.a;
+    q.l = b;
+    q.cache = 0;
+  };
+  function partager(dt) {
+    const L = [...PORTEUSES.values()].filter(l => l.feu);
+    for (const b of L) {
+      const a = L.reduce((p, l) => (l !== b && l.tient / l.porte > (p ? p.tient / p.porte : 0) ? l : p), null);
+      if (
+        !a ||
+        b.depuis < 0.6 ||
+        a.tient / a.porte - b.tient / b.porte < 0.04 ||
+        Math.hypot(a.x - b.x, a.y - b.y) > b.R + a.rayon
+      ) {
+        b.cede = 0;
+        continue;
+      }
+      b.cede = Math.min(b.cede + b.porte * CEDE * dt, 2 * b.grain);
+      while (b.cede >= b.grain) {
+        /* la plus proche d'elle s'en va la première */
+        let p = null,
+          d = Infinity;
+        for (const q of billes) {
+          const e = q.l === a ? Math.hypot(q.x - b.x, q.y - b.y) : Infinity;
+          if (e < d) [p, d] = [q, e];
+        }
+        b.cede -= b.grain;
+        if (!p || !prendrait(b, p)) break;
+        passer(p, b);
+      }
+    }
   }
   /* un filet monte de la surface, d'abord maigre, puis plus fort */
   function lever(l, dt) {
@@ -159,6 +201,8 @@ function Levee(m, sc) {
     }
   }
   let tour = 0;
+  /* les cercles d'eau : { x, y, s (la lumière), feu, porte, tient, rayon } */
+  m.cercles = () => [...PORTEUSES.values()];
   m.levee = dt => {
     if (!billes.length && !sc.porte && ![...m.torches, ...m.fanaux].some(t => t.porte)) return;
     tour++;
@@ -166,6 +210,7 @@ function Levee(m, sc) {
     cueillir();
     for (const l of PORTEUSES.values()) if (l.feu) lever(l, dt);
     if (!billes.length) return;
+    partager(dt);
     for (let t = 0; t < 2; t++) {
       porter(dt / 2);
       serrer();
@@ -175,12 +220,15 @@ function Levee(m, sc) {
         q.vy = ((q.y - q.ay) / dt) * 2;
       }
     }
-    /* éteinte, trop loin, ou derrière la roche : elle ne tient plus rien */
+    /* éteinte, trop loin, ou derrière la roche : elle ne tient plus rien. Une autre lumière prend ce qu'elle voit ; le reste tombe. */
     for (let i = billes.length - 1; i >= 0; i--) {
       const q = billes[i],
         { l } = q;
       if ((i + tour) % 12 === 0) q.cache = clair(l, q.x, q.y) ? 0 : q.cache + 0.2;
-      if (!l.feu || q.cache > 0.5 || Math.hypot(q.x - l.x, q.y - l.y) > l.R * 1.3) lacher(i);
+      if (l.feu && q.cache <= 0.5 && Math.hypot(q.x - l.x, q.y - l.y) <= l.R * 1.3) continue;
+      const b = [...PORTEUSES.values()].find(o => o !== l && prendrait(o, q));
+      if (b) passer(q, b);
+      else lacher(i);
     }
   };
   /* est-on dans l'eau que porte une autre lumière ? Une goutte n'y suffit pas : ce n'est de l'eau que s'il y en a. */

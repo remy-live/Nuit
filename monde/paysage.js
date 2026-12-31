@@ -75,7 +75,7 @@ const bateau = (qui, oe, x, y, z, taille, couche, feu) => {
     return;
   peindre();
 };
-/* tout ce qui est derrière le plan : le ciel, puis la plaine jusqu'à nous, et ce qui est posé dessus à son rang. depuis : là où une ville la cache, elle s'arrête à cette distance ; sol : ce que le sable doit savoir (monde/sable.js) */
+/* tout ce qui est derrière le plan : le ciel, puis la plaine jusqu'à nous, et ce qui est posé dessus à son rang. depuis : là où une ville la cache, elle s'arrête à cette distance ; sol : ce que le sable doit savoir (monde/sable.js) ; sol.apres(oe, z, suivant) : ce que le lieu pose sur chaque rang, une fois peint */
 export function horizon(r, t, choses = [], depuis = 0, sol) {
   nouvelleImage();
   dansLImage(r, () => {
@@ -92,6 +92,7 @@ export function horizon(r, t, choses = [], depuis = 0, sol) {
     RANGS.loin.forEach((z, j, R) => {
       while (i < L.length && L[i].z > z) L[i++].dessin(oe);
       if (j < R.length - 1 && z > depuis) bande(oe, z, R[j + 1], t, 230, { ...sol, suite: j < R.length - 2 });
+      sol?.apres?.(oe, z, R[j + 1]);
     });
   });
 }

@@ -58,6 +58,7 @@ MOUVEMENTS.corde = D => {
         const [, , vx, vy] = D.point(P.etat.c, P.etat.k);
         const e = I.r - I.l;
         const elan = e && e * vx > -20 ? 1 : 0;
+        D.oublierCorde(P.etat.c, 0.7);
         D.detacher(vx * 1.15 + e * 30, Math.min(vy, 0) * 1.1 - (elan ? 58 : 0), -vx / 60);
       },
     }),

@@ -1,4 +1,5 @@
 /* ═════════════ SOUS LA VILLE ═════════════ de l'eau qui coule on ne sait d'où, la dalle qui cède, et la grotte */
+import { Greve } from '../greve/niveau.js';
 import { Grotte } from '../grotte/niveau.js';
 import { Rempart } from '../rempart/niveau.js';
 import { Quartier } from '../quartier/niveau.js';
@@ -13,4 +14,6 @@ export const SOUS_LA_VILLE = [
   { nom: 'Le grand puits', mot: 'Jusque sous la ville.', monter: () => Grotte({ depart: 'grand' }) },
   { nom: 'Le bout de la ville', mot: 'Quelqu’un s’enfuit.', monter: () => Rempart() },
   { nom: 'Le bord du vide', mot: 'Une corde.', monter: () => Rempart({ depart: 'corde' }) },
+  { nom: 'Le banc de sable', mot: 'La mer est partie sans eux.', monter: () => Greve() },
+  { nom: 'Les mâts', mot: 'Deux lanternes.', monter: () => Greve({ depart: 'sable' }) },
 ];

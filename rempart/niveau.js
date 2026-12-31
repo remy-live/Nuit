@@ -2,6 +2,7 @@
    Quelqu'un vient d'ouvrir la trappe du grand puits. Le temps qu'elle se hisse dehors, il court déjà vers le bout de la rue. Au bord du vide, il se retourne ; quand sa lumière approche, il saute à la corde de la potence, et la nuit le prend.
    Il n'y a pas d'autre chemin : elle descend par où il est parti. */
 import { borne, entre } from '../film/dessin.js';
+import { Greve } from '../greve/niveau.js';
 import { K, enX, enY } from '../monde/plan.js';
 import { lieu } from '../monde/niveau.js';
 import { X, Y } from '../quartier/plan.js';
@@ -141,7 +142,7 @@ export function Rempart({ depart = null } = {}) {
     if (e.fin || (P.mode === 'corde' && P.y > py(BOUT))) {
       e.fin += dt;
       e.carte = e.fin > 0.8 ? 1 : 0;
-      if (e.fin > 11) N.fini = 1;
+      if (e.fin > 9.5) N.passe = () => Greve();
     }
   };
   /* elle se hisse hors du puits d'elle-même ; à la fin, elle se laisse descendre */
