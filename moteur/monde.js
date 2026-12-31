@@ -1159,6 +1159,22 @@ function Monde(sc) {
     for (const e of m.eclats) e.t += dt;
     m.eclats = m.eclats.filter(e => e.t < (e.duree || (e.vapeur ? 1.6 : 0.6)));
   };
+  /* un escalier (sc.escaliers : [x0, y0, x1, y1, combien de marches]) : pour ce qui roule ou glisse, une pente ; pour un pied, des marches, à plat, chacune au milieu de sa part de pente.
+     La marche qui est là : le milieu de son giron, son dessus, sa largeur et sa hauteur */
+  m.marche = (x, y) => {
+    for (const [x0, y0, x1, y1, n] of sc.escaliers || []) {
+      const u = (x - x0) / (x1 - x0);
+      if (u < 0 || u >= 1 || Math.abs(y0 + (y1 - y0) * u - y) > 18) continue;
+      const i = Math.floor(u * n) + 0.5;
+      return {
+        x: x0 + ((x1 - x0) * i) / n,
+        y: y0 + ((y1 - y0) * i) / n,
+        giron: Math.abs(x1 - x0) / n,
+        haut: Math.abs(y1 - y0) / n,
+      };
+    }
+    return null;
+  };
   /* une planche pourrie. fente : où elle est fendue, depuis son milieu ; clou : le bout qui est cloué, -1 ou 1 ; tient : combien de temps on peut peser au-delà de la fente.
      Elle se rompt là : le bout cloué reste, l'autre tombe, avec ce qu'il porte. */
   function rompre(b) {

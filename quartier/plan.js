@@ -12,6 +12,7 @@ const bloc = (x0, y0, x1, y1) => [x0, y0, x1, y0, x1, y1, x0, y1],
   HAUT = 17, // le ciel
   MUR = 4.4, // un mur qu'on ne passe pas, même debout sur une caisse
   BAS = -2.2;
+export const GUEULE = 0.7; // la gouttière percée : la moitié de sa gueule, là où elle verse
 export const PLANCHE = 0.26; // l'épaisseur d'un plancher d'échafaudage
 /* la rue du quai : le trou où le pavé s'est effondré, l'échafaudage, la cour, le bout du quai */
 /* la citerne : une margelle, un bassin, et le haut du quai derrière, hors d'atteinte. La bonde, au fond, laisse filer plus d'eau que la pluie n'en apporte ; mais la pluie va à la lumière. Pleine, elle déborde par un trop-plein percé dans la margelle : l'eau n'en atteint jamais le bord, et ce qui flotte n'en sort pas. */
@@ -21,17 +22,17 @@ export const CITERNE = {
   x1: 45.2,
   y: 1.9,
   trop: [1.36, 1.6],
-  bonde: [42.4, 42.7],
+  bonde: [43, 43.383],
   fond: -0.3,
-  fuite: 62,
-  recolte: 14,
+  fuite: 32,
+  recolte: 8,
 };
 export const QUAI = 3.75, // le haut du quai
   FALAISE = 124.5; // là où la ville s'arrête, au bord du vide
 /* tout au bout, de l'eau sort du mur, on ne sait d'où, court sur les pavés et se perd dans une fente. Dessous, c'est creux (grotte/). */
 export const FENTE = { x: 47.15, l: 0.16, y: QUAI - 0.5, debit: 26 },
   SOURCE = { x: 51, y: QUAI + 0.55, debit: 0.16 };
-/* sol : ses morceaux [de, à, hauteur, un trou ?, hauteur au bout s'il penche], bout à bout ; murs : ce qui barre la rue, qu'on voit en coupe ; planchers : [de, à, hauteur] ; toits : des auvents, au sec dessous ;
+/* sol : ses morceaux [de, à, hauteur, un trou ? (2 : sous une grille, on ne le voit pas), hauteur au bout s'il penche], bout à bout ; murs : ce qui barre la rue, qu'on voit en coupe ; planchers : [de, à, hauteur] ; toits : des auvents, au sec dessous ;
    feux : [x, hauteur du sol, allumé, ce qu'il a de particulier] ; caisses : [x, sol, large, haut, densité] ; rideau : là où une gouttière percée verse, [x, sol, d'où elle tombe] ; bout : jusqu'où va la rue */
 export const RUES = [
   {
@@ -42,7 +43,7 @@ export const RUES = [
       [-14, 8.6, 0],
       [8.6, 10.72, -0.76, 1],
       [10.72, CITERNE.bonde[0], 0],
-      [...CITERNE.bonde, CITERNE.fond, 1],
+      [...CITERNE.bonde, CITERNE.fond, 2],
       [CITERNE.bonde[1], CITERNE.x1, 0],
       [CITERNE.x1, FENTE.x + 0.2, QUAI],
       [FENTE.x + 0.2, SOURCE.x, QUAI, 0, QUAI + 0.1], // le pavé penche : l'eau du mur va à la fente
@@ -63,7 +64,7 @@ export const RUES = [
     caisses: [
       [7.2, 0, 1.84, 0.74],
       [3.6, 0, 1.28, 1.2],
-      [44.2, 0, 1.6, 0.6, 0.45],
+      [44.4, 0, 1.6, 0.6, 0.45],
     ],
     rideau: [18.3, ETAGE, 9.2],
   },
@@ -76,15 +77,14 @@ export const RUES = [
       bloc(11.6, ETAGE, 12.3, ETAGE + MUR),
       bloc(23.3, ETAGE, 23.9, ETAGE + MUR),
       bloc(30, ETAGE, 30.7, 2 * ETAGE + MUR),
-      bloc(35.3, ETAGE + 2.3, 35.9, ETAGE + 5.4),
       bloc(40.6, ETAGE, 41.3, ETAGE + MUR),
     ],
     planchers: [[27.5, 30, 2 * ETAGE]],
     toits: [],
     feux: [],
     caisses: [[25.6, ETAGE, 1.28, 1.2]],
-    /* la herse : le levier est dans la rue haute */
-    herse: { x: 35.6, y0: ETAGE, y1: ETAGE + 2.3 },
+    /* une herse ferme l'escalier, de tel pied à tel autre ; haute de tant, elle monte d'autant dans son cadre. Son levier est dans la rue haute. */
+    herse: { de: 37.4, a: 40, haut: 2.1 },
   },
   {
     z: PLAN + 2 * RUE_A_RUE,
@@ -107,7 +107,7 @@ export const PASSAGES = [
   { rue: 0, de: 26.4, a: 29, sols: [0, ETAGE], marches }, // les deux escaliers de la cour
   { rue: 0, de: 31.4, a: 34, sols: [0, ETAGE], marches },
   { rue: 1, de: 27.5, a: 29.9, sols: [2 * ETAGE, 2 * ETAGE] }, // du plancher de la rue du milieu à la rue haute
-  { rue: 0, de: 37.4, a: 40, sols: [0, ETAGE], marches }, // derrière la herse, le bout du quai
+  { rue: 0, de: 37.4, a: 40, sols: [0, ETAGE], marches, herse: 1 }, // le bout du quai
 ];
 /* où l'on peut commencer : [x, sol, rue] */
 export const DEPARTS = {

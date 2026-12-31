@@ -13,11 +13,12 @@ const COURIR = 2.3, // ses pas, en mètres par seconde : à plat
 const fixe = v => (typeof v === 'function' ? v : () => v);
 /* rues : [{ z, dx }…], de la plus proche à la plus lointaine ;
    passages : { rue (celle de devant), de, a : d'où à où, en mètres ; sols : la hauteur du sol devant, puis derrière (un nombre, ou selon x) ;
-     marches : [pied, n, giron] : à combien de mètres est la première, combien il y en a, leur profondeur ; rien : c'est de plain-pied } */
+     marches : [pied, n, giron] : à combien de mètres est la première, combien il y en a, leur profondeur ; rien : c'est de plain-pied ; ferme : une fonction, qui dit s'il est fermé } */
 export function Plans(N, { rues, passages }) {
   const { P, m } = N;
   passages = passages.map(q => ({ ...q, sols: q.sols.map(fixe) }));
   let ici = 0, // la rue où elle est
+    regard = null, // la vue la quitte un moment pour autre chose : { x, y, rue, reste (en secondes) }
     trajet = null; // elle va de l'une à l'autre : { q : le passage, sens : 1 vers le fond, s : à combien de mètres de la rue de devant, d : ce qu'elle a déjà fait, x0, x1 }
   const longueur = q => rues[q.rue + 1].z - rues[q.rue].z;
   const enMetres = () => [(P.x - rues[ici].dx - X0) / K + AXE, (Y0 - P.y) / K];
@@ -62,6 +63,7 @@ export function Plans(N, { rues, passages }) {
     const [x, y] = enMetres(),
       vers = ici + sens;
     for (const q of passages) {
+      if (q.ferme?.()) continue;
       if (q.rue !== (sens > 0 ? ici : ici - 1) || x <= q.de || x >= q.a || Math.abs(q.sols[sens > 0 ? 0 : 1](x) - y) > 0.5)
         continue;
       /* droit devant elle ; s'il y a quelque chose, le plus près possible */
@@ -116,15 +118,16 @@ export function Plans(N, { rues, passages }) {
     if (trajet.s >= longueur(q) || trajet.s <= 0) trajet = null;
   }
   const { pas, occupe } = N;
-  N.occupe = () => !!P.large || occupe();
+  N.occupe = () => !!P.large || !!regard || occupe();
   N.pas = I => {
+    if (regard && (regard.reste -= 1 / 60) <= 0) regard = null;
     if (trajet) {
       /* elle change d'avis en route : elle fait demi-tour */
       if (trajet.sens > 0 ? I.d && !I.u : I.u && !I.d) {
         trajet.sens = -trajet.sens;
         arriver();
       }
-    } else if (!P.large && !I.l && !I.r) {
+    } else if (!P.large && !regard && !I.l && !I.r) {
       const sens = I.up ? 1 : I.d && !I.u ? -1 : 0,
         q = sens && passage(sens);
       if (q) partir(q, sens);
@@ -137,7 +140,7 @@ export function Plans(N, { rues, passages }) {
   const chezElle = f => placer(-P.x, -P.y, 1, 0, f);
   /* dans un passage : un signe au-dessus d'elle, vers le haut ou vers le bas */
   const signe = () => {
-    if (P.large) return;
+    if (P.large || regard) return;
     for (const s of [1, -1]) {
       if (!passage(s)) continue;
       const x = P.x,
@@ -210,8 +213,16 @@ export function Plans(N, { rues, passages }) {
           S: z => (z >= p ? oe.S(z) : oe.S(p) * fois(z)),
         };
       },
+    /* montrer un moment ce qui se passe là, dans cette rue-là ; elle attend. y : la hauteur du sol */
+    regarder(x, y, rue, reste) {
+      regard = { x, y, rue, reste };
+    },
+    get regard() {
+      return regard;
+    },
     /* là où la vue doit se tourner */
     vu() {
+      if (regard) return { x: enX(regard.x), y: enY(-regard.y), z: rues[regard.rue].z, avance: 0 };
       const o = ou();
       return { x: enX(o.x), y: enY(-o.y), z: o.z, k: (o.z - rues[0].z) / (rues[1].z - rues[0].z), avance: P.large ? 0 : P.f };
     },

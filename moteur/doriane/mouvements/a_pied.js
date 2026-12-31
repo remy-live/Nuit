@@ -372,6 +372,10 @@ MOUVEMENTS.libre = D => {
     else if (P.prise) vm = 34;
     if (P.porte) vm = Math.min(vm, { lourd: 34, moyen: 66 }[P.classe] || 88);
     if (s.b && (s.b.sub || s.b.bascule)) vm = Math.min(vm, 62);
+    /* dans un escalier, elle regarde où elle met les pieds */
+    c.marche = !s.b && libre && !P.prise && !P.porte && !(P.pousse > 0) ? m.marche(P.x, P.y) : null;
+    if (c.marche && !bas)
+      vm = Math.min(vm, ((lp(3, 4.4, ease(P.elan)) * D.enjambee(c.marche).pas) / Math.max(0.3, c.tx)) * (montee > 0 ? 0.8 : 1));
     if (P.mal > 0) vm = Math.min(vm, 44);
     if (!libre || c.etroit || P.hale?.t > 0.24) vm = 0;
     else if (P.loin < 19) vm = Math.min(vm, cl((P.loin - 8.2) * 8, -14, 99));
@@ -488,17 +492,32 @@ MOUVEMENTS.libre = D => {
     P.an = null;
   }
 
-  /* où elle en est dans son pas : la foulée s'allonge avec l'allure, et se raccourcit quand ça monte */
-  function avancerLePas({ d, dt, M, montee, nvt, rampe, glisse }) {
-    const raide = cl(Math.max(montee, P.marche > 0 ? 0.32 : 0) * 2.3, 0, 0.9);
-    const v = cl((Math.abs(nvt) - 52) / 38, 0, 1) * (1 - raide);
-    const foulee = (lp(11.6, 15, v) + raide * 2.6) * (M.mou ? 0.7 : 1) * (P.pousse > 0 ? 0.72 : 1);
+  /* où elle en est dans son pas : la foulée s'allonge avec l'allure, et se raccourcit quand ça monte. Elle avance de ce que son pied recule : dans une pente aussi, il reste où il s'est posé */
+  function avancerLePas({ d, dt, M, montee, nvt, tx, rampe, glisse, marche }) {
+    const raide = cl(Math.max(montee, P.marche > 0 ? 0.32 : 0) * 2.3, 0, 0.9),
+      vx = nvt * tx;
+    let v = cl((Math.abs(nvt) - 52) / 38, 0, 1) * (1 - raide),
+      foulee = (lp(11.6, 15, v) + raide * 2.6) * (M.mou ? 0.7 : 1) * (P.pousse > 0 ? 0.72 : 1);
+    /* dans un escalier, un pied par marche : D.enjambee dit de combien elle avance pendant qu'un pied reste posé, et où il se pose devant elle */
+    P.monte = marche ? (montee > 0 ? 1 : -1) : 0;
+    if (marche) {
+      v = 0;
+      foulee = D.enjambee(marche).pose / 2 / EO;
+    }
     P.v = v;
     P.foul = foulee;
-    if (!glisse && !rampe) P.ph += (nvt * dt * P.f) / (((2 * foulee) / lp(0.6, 0.4, v)) * EO);
+    if (!glisse && !rampe) P.ph += (vx * dt * P.f) / (((2 * foulee) / lp(0.6, 0.4, v)) * EO);
+    if (marche && vx * P.f > 5) P.ph += seCaler(marche) * 0.16;
     P.amp = lp(P.amp, Math.abs(nvt) > 5 && !glisse ? 1 : P.pousse > 0 && d ? 0.8 : 0, 0.16);
     if (P.derape) P.ph += dt * 1.1 * P.derape * (P.prise && d !== P.f ? -1 : 1);
     P.vit = nvt;
+  }
+  /* de combien décaler son pas pour que le prochain pied se pose au milieu d'une marche */
+  function seCaler(marche) {
+    const { pas, devant } = D.enjambee(marche),
+      reste = 0.5 - (((P.ph % 0.5) + 0.5) % 0.5),
+      u = (P.x + P.f * (2 * reste * pas + devant) - marche.x) / marche.giron;
+    return (P.f * (u - Math.round(u)) * marche.giron) / (2 * pas);
   }
 
   /* arrêtée sur la roche, elle ne glisse pas d'un cheveu, même sur une arête ou au creux d'une pente */

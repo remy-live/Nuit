@@ -35,6 +35,16 @@ export const PAS = [
   [1066, 1096, -352, -352, 'fer'],
   [1101, 1330, GALERIE, GALERIE, 'galerie'],
 ];
+/* là où ça monte, c'est un escalier : ses marches, de tant de degrés chacune. [où elle commence, sa hauteur au départ, où elle finit, à l'arrivée] ; chacune est à plat, au milieu de sa part de pente */
+export const marches = ([a, b, y0, y1]) => {
+  const n = y0 === y1 ? 0 : Math.round((b - a) / 3.4);
+  return Array.from({ length: n }, (_, i) => [
+    a + ((b - a) * i) / n,
+    y0 + ((y1 - y0) * i) / n,
+    a + ((b - a) * (i + 1)) / n,
+    y0 + ((y1 - y0) * (i + 1)) / n,
+  ]);
+};
 /* des planches usées : elles tiennent le temps qu'on passe */
 export const PLANCHES = [
   [428, 440, -52],

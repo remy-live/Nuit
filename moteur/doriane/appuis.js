@@ -17,6 +17,12 @@ function Appuis(D) {
     return h?.b?.mou && !D.porteBien(h.b) ? dessusDe(x, y - haut, y + bas, h.b) : h;
   };
 
+  /* ce qu'un pied trouve sous lui : dans un escalier, une marche, à plat */
+  D.sousLeTalon = (x, y) => {
+    const q = !P.sol?.b && m.marche(x, y);
+    return q ? { x, y: q.y, nx: 0, ny: -1 } : sousPied(x, y, 13, 12);
+  };
+
   /* une chose qui bouge et qui la porterait : un radeau, une caisse. La roche n'en est pas une. */
   D.porteurSous = (x, y, haut, bas) => {
     const h = sousPied(x, y, haut, bas);

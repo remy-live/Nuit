@@ -179,7 +179,8 @@ function Eau(m, sc, lire) {
   for (let e = 0; e < NE; e++) PAR[col[A[e]]].push(e);
   const seuil = e => Math.min(SEUIL[e], DESSUS[e]);
   /* l'eau prise sous ce qui glisse est chassée de part et d'autre */
-  function chasser(b, l, haut, bas) {
+  const SUINTE = 40;
+  function chasser(b, l, haut, bas, dt) {
     const [c0, c1] = [colonne(b.x - l) + 1, colonne(b.x + l) - 1];
     let v = 0;
     for (let c = c0; c <= c1; c++)
@@ -188,11 +189,18 @@ function Eau(m, sc, lire) {
           v += V[k];
           V[k] = 0;
         }
-    if (!v) return;
-    const bords = [caseEn(xc(c0 - 1), bas - 1), caseEn(xc(c1 + 1), bas - 1)].filter(k => k >= 0);
-    for (const k of bords) V[k] += v / bords.length;
+    const [g, d] = [caseEn(xc(c0 - 1), bas - 1), caseEn(xc(c1 + 1), bas - 1)],
+      bords = [g, d].filter(k => k >= 0);
+    if (v) for (const k of bords) V[k] += v / bords.length;
+    /* et d'un bord à l'autre, elle suinte dessous : d'autant plus vite que l'un est plus haut (Torricelli), jamais plus que ce qui les met à niveau */
+    if (b.fixe || bords.length < 2) return;
+    const monte = k => Math.max(0, bas - surface(k)),
+      e = monte(g) - monte(d),
+      q = Math.min((Math.abs(e) * DX) / 2, SUINTE * Math.sqrt(Math.abs(e)) * dt);
+    V[g] -= Math.sign(e) * q;
+    V[d] += Math.sign(e) * q;
   }
-  function barrages() {
+  function barrages(dt) {
     for (const e of barres) DESSUS[e] = 1e9;
     barres.length = 0;
     BARRES.clear();
@@ -216,7 +224,7 @@ function Eau(m, sc, lire) {
           if (Math.min(Y[A[e]], Y[B[e]]) > haut) BARRES.add(cle2(A[e], B[e]));
         }
       }
-      chasser(b, l, haut, bas);
+      chasser(b, l, haut, bas, dt);
     }
   }
   /* deux cases voisines de part et d'autre d'un vantail fermé, ou d'une chose posée là */
@@ -731,8 +739,10 @@ function Eau(m, sc, lire) {
     if (gouttes.length > 800) {
       rendre(gouttes.shift());
     }
-    gouttes.push({ x, y, vx, vy, a });
+    gouttes.push({ x, y, vx, vy, a, n: ++nee });
   }
+  let nee = 0,
+    pas = 0; // pour savoir ce qu'une goutte touche en ce moment
   const rendre = q => {
     let k = caseEn(q.x, q.y);
     if (k < 0) {
@@ -746,7 +756,13 @@ function Eau(m, sc, lire) {
   };
   /* ce qui tombe fort rejaillit : deux gouttelettes prises sur la goutte, une de chaque côté */
   function jaillir(q) {
-    if (q.a < 4 || q.vy < 95 || Math.random() > (q.a > 10 ? 0.75 : 0.3)) return;
+    if (q.vy < 95) return;
+    /* un filet n'a pas de quoi rejaillir : il s'écrase, comme la pluie */
+    if (q.a < 4) {
+      if (Math.random() < 0.6) (m.gouttesPluie ??= []).push({ x: q.x, y: q.y + 2, vx: 0, vy: 0, l: 0, t: 0.001 });
+      return;
+    }
+    if (Math.random() > (q.a > 10 ? 0.75 : 0.3)) return;
     const u = Math.min(1, q.vy / 230),
       p = Math.min(3.2, q.a * 0.13);
     for (const s of [-1, 1]) {
@@ -763,6 +779,7 @@ function Eau(m, sc, lire) {
       if (d >= b.r) return;
       q.x = b.x + (dx / d) * (b.r + 0.3);
       q.y = b.y + (dy / d) * (b.r + 0.3);
+      q.sur = { b, nx: dx / d, ny: dy / d, pas };
       q.vx += ((dx < 0 ? -1 : 1) * 30 - q.vx) * 0.2;
       q.vy = Math.max(0, q.vy * 0.2);
       return;
@@ -782,6 +799,7 @@ function Eau(m, sc, lire) {
     const [nx, ny, e] = faces.sort((p, r) => cout(p) - cout(r))[0];
     q.x += nx * (e + 0.3);
     q.y += ny * (e + 0.3);
+    q.sur = { b, nx, ny, pas };
     if (ny < -0.6) {
       /* lancée, elle continue dans son sens ; arrêtée, elle va au bord le plus proche. Contre une paroi, ce bord-là est fermé : elle s'en va par l'autre. */
       const ferme = s => dist(b.x + s * (b.w / 2 + 2), q.y) < 1;
@@ -806,6 +824,7 @@ function Eau(m, sc, lire) {
     }
   }
   function voler(dt) {
+    pas++;
     const solides = m.corps.filter(b => !b.fantome && !b.lampe && !b.bete && !b.creux && !b.oriane && b.mat !== 'corde');
     for (let i = gouttes.length - 1; i >= 0; i--) {
       const q = gouttes[i];
@@ -896,7 +915,8 @@ function Eau(m, sc, lire) {
           continue;
         }
         if (!dedans) continue;
-        let pose = 0;
+        let pose = 0,
+          sur = null;
         const n = niv(q.x, q.y);
         if (n != null && q.y > n) {
           q.y = n;
@@ -907,6 +927,7 @@ function Eau(m, sc, lire) {
           for (const b of m.corps)
             if (!b.fantome && !b.lampe && Math.abs(q.x - b.x) < b.R && Math.abs(q.y - b.y) < b.R && m.contient(b, q.x, q.y, 0)) {
               pose = 2;
+              sur = b;
               if (b.creux && b.c > 0.6 && (b.V || 0) < b.cap - 1) {
                 b.V += EAU_PLUIE;
                 pose = 3;
@@ -917,7 +938,10 @@ function Eau(m, sc, lire) {
           q.t = 0.001;
           const part = EAU_PLUIE * (m.sc.recoltes?.find(([g, d]) => q.x > g && q.x < d)?.[2] ?? 1);
           if (pose === 2) {
-            if (Math.random() < 0.34) goutte(q.x, q.y - 1, q.vx * 0.1 + (Math.random() - 0.5) * 20, -18, EAU_PLUIE * 3);
+            if (Math.random() < 0.34) {
+              goutte(q.x, q.y, q.vx * 0.1 + (Math.random() - 0.5) * 20, 0, EAU_PLUIE * 3);
+              ruisseler(gouttes.at(-1), sur, 0);
+            }
             if (part > EAU_PLUIE) rendre({ x: q.x, y: q.y, a: part - EAU_PLUIE });
           }
           if (pose === 1 && q.y > (m.averse ? haut + 40 : 0) && dist(q.x, q.y) > -6)
@@ -1024,7 +1048,7 @@ function Eau(m, sc, lire) {
   }
   /* une fente : tout au fond, l'eau s'en va dans les fissures de la roche, d'autant plus vite qu'elle est haute (Torricelli). Ce qui tombe dedans, ou en travers, la bouche :
      de chaque pierre, il ne passe que ce qu'elle laisse de libre, et un filet autour. Trop peu, et l'eau remonte.
-     sc.fuites : { x0, x1 (ses bords), y0 (sa bouche), y1 (son fond), debit } */
+     sc.fuites : { x0, x1 (ses bords), y0 (sa bouche), y1 (son fond), debit, grille (posée dessus, au ras de la bouche : l'eau s'y perd de vue) } */
   const FUITES = (sc.fuites || []).map(f => ({
       ...f,
       cases: sol.flatMap((s, k) => (xc(col[k]) > f.x0 && xc(col[k]) < f.x1 && Math.abs(s - f.y1) < 6 ? [k] : [])),
@@ -1251,7 +1275,7 @@ function Eau(m, sc, lire) {
       tour = (tour + 1) % 4;
       if (!mouille) return;
       placer();
-      barrages();
+      barrages(dt);
       filtrer();
       couler(dt);
       for (const k of VIDE) V[k] = 0;
@@ -1448,8 +1472,9 @@ function Eau(m, sc, lire) {
   /* ── ce qu'on dessine : le dessus de chaque nappe, puis son fond, un peu dans la roche ── */
   const vus = new Uint8Array(N);
   /* jusqu'où la nappe peut passer derrière une paroi sans ressortir de l'autre côté. sc.nu : la roche n'est pas repeinte devant l'eau, qui s'arrête donc au ras de la pierre. */
+  const DEDANS = m.sc.nu ? 0.4 : 3;
   const epais = (x, s, y0, y1) => {
-    if (m.sc.nu) return 0.4;
+    if (m.sc.nu) return DEDANS;
     let e = 9;
     for (const y of [y0 + 1, (y0 + y1) / 2, y1 - 2])
       for (let i = 2; i < e; i++)
@@ -1481,6 +1506,11 @@ function Eau(m, sc, lire) {
   };
   /* le bout de la langue glisse avec l'eau qui entre dans la colonne suivante : il ne saute pas d'une colonne à l'autre */
   const nez = j => 0.5 + DX * cl(profond(j) * 2, 0, 1);
+  /* sous une grille, l'eau se perd de vue : pour l'œil, le fond est à la grille */
+  const GRILLES = new Map(FUITES.flatMap(f => (f.grille ? f.cases.map(k => [k, f.y0]) : []))),
+    fond = k => GRILLES.get(k) ?? sol[k],
+    visible = k => (GRILLES.has(k) ? Math.max(0, fond(k) - Y[k]) : profond(k)),
+    SOUS_LE_PLAFOND = m.sc.nu ? 0.4 : -2;
   m.contours = (xa, xb) => {
     const L = [],
       c0 = Math.max(0, colonne(xa) - 3),
@@ -1488,10 +1518,10 @@ function Eau(m, sc, lire) {
     vus.fill(0);
     const MIN = 0.5;
     for (let k0 = PREM[c0]; k0 < PREM[c1 + 1]; k0++) {
-      if (vus[k0] || profond(k0) < MIN) continue;
+      if (vus[k0] || visible(k0) < MIN) continue;
       const R = [];
       let k = k0;
-      while (k >= 0 && !vus[k] && profond(k) >= MIN && col[k] <= c1) {
+      while (k >= 0 && !vus[k] && visible(k) >= MIN && col[k] <= c1) {
         vus[k] = 1;
         R.push(k);
         /* la suite de la nappe : la colonne voisine, sauf si l'eau y tombe d'un rebord */ let w = -1;
@@ -1500,9 +1530,9 @@ function Eau(m, sc, lire) {
             col[j] === col[k] + 1 &&
             !separe(k, j) &&
             !vus[j] &&
-            profond(j) >= MIN &&
-            !(sol[k] < Y[j] - 5 || sol[j] < Y[k] - 5) &&
-            (w < 0 || profond(j) > profond(w))
+            visible(j) >= MIN &&
+            !(fond(k) < Y[j] - 5 || fond(j) < Y[k] - 5) &&
+            (w < 0 || visible(j) > visible(w))
           )
             w = j;
         k = w;
@@ -1523,7 +1553,7 @@ function Eau(m, sc, lire) {
         if (i - p < 9) for (let q = p + 1; q < i; q++) if (bulle(R[q])) cv[q] = true;
         p = cv[i] ? i : i - 1;
       }
-      const y = R.map((k, i) => (cv[i] ? plaf[k] - 2 : Y[k])),
+      const y = R.map((k, i) => (cv[i] ? plaf[k] + SOUS_LE_PLAFOND : Math.min(Y[k], fond(k)))),
         seul = i => cv[i] || cv[i - 1] || cv[i + 1] || linteau(i) || linteau(i + 1);
       for (let i = 1, p = y[0]; i < n - 1; i++) {
         if (seul(i)) {
@@ -1549,7 +1579,7 @@ function Eau(m, sc, lire) {
       }
       /* une langue d'eau qui avance sur du sec a le nez rond, pas un escalier */ const front = (i, s) => {
         const k = R[i];
-        return VO[k].some(j => col[j] === col[k] + s && Math.abs(sol[j] - sol[k]) < 4 && profond(j) < MIN);
+        return VO[k].some(j => col[j] === col[k] + s && Math.abs(fond(j) - fond(k)) < 4 && visible(j) < MIN);
       };
       for (const [s, i0] of [
         [1, n - 1],
@@ -1567,7 +1597,7 @@ function Eau(m, sc, lire) {
         for (let i = s > 0 ? 0 : n - 1; i + s >= 0 && i + s < n; i += s) {
           const k = R[i],
             q = R[i + s];
-          if (cv[i] || cv[i + s] || sol[q] < sol[k] + 5 || y[i + s] < y[i] + 1.5) continue;
+          if (cv[i] || cv[i + s] || fond(q) < fond(k) + 5 || y[i + s] < y[i] + 1.5) continue;
           const e = s > 0 ? DR[k] : GA[k],
             u = Math.max(70, Math.abs(e < 0 ? 0 : U[e]) * 1.2),
             o = i - s,
@@ -1595,19 +1625,19 @@ function Eau(m, sc, lire) {
         xd = X0 + (col[z] + 1) * DX,
         /* où finit la nappe : au mur, elle y entre à la hauteur h où elle arrive ; sur la rive, elle meurt sur le sol */
         bord = (k, e, j, h) => {
-          if (e < 0 || (plaf[k] > -1e3 && Y[k] < plaf[k]) || sol[j] < Y[k] - 0.4) return h;
-          return Math.max(h, Math.min(sol[k], sol[j]) - 0.2);
+          if (e < 0 || (plaf[k] > -1e3 && Y[k] < plaf[k]) || fond(j) < Y[k] - 0.4) return h;
+          return Math.max(h, Math.min(fond(k), fond(j)) - 0.2);
         },
         /* la hauteur dessinée de la surface : la houle s'y ajoute là où l'eau est calme et profonde */
         dessus = i => y[i] - (cv[i] ? 0 : calme(R[i]) * m.houle(xc(col[R[i]])));
       const verse = (k, s) =>
-          VO[k].some(j => col[j] === col[k] + s && sol[j] > sol[k] + 5 && !(V[j] > 0 && Y[j] < sol[k] + 5) && !separe(k, j)),
+          VO[k].some(j => col[j] === col[k] + s && fond(j) > fond(k) + 5 && !(V[j] > 0 && Y[j] < fond(k) + 5) && !separe(k, j)),
         va = verse(a, -1),
         vz = verse(z, 1),
-        ha = sol[a] - y[0],
-        hz = sol[z] - y[n - 1];
+        ha = fond(a) - y[0],
+        hz = fond(z) - y[n - 1];
       /* ce qu'il y a d'eau sous chaque point, lissé : le trait de la surface en dépend. Un film de pluie ne porte pas le même qu'un bassin. */
-      const fd = R.map(profond);
+      const fd = R.map(visible);
       for (let t = 0; t < 4; t++) {
         let p = fd[0];
         for (let i = 1; i < n - 1; i++) {
@@ -1621,7 +1651,7 @@ function Eau(m, sc, lire) {
         /* contre une paroi, elle passe derrière la roche ; contre ce qui la retient, derrière lui */ const j =
             GA[a] < 0 ? -1 : A[GA[a]],
           tenue = j >= 0 && DESSUS[GA[a]] < Y[a],
-          e = tenue ? 3 : j < 0 || sol[j] < Y[a] - 5 ? epais(xg, -1, Y[a], sol[a]) : nez(j);
+          e = tenue ? 3 : j < 0 || fond(j) < Y[a] - 5 ? epais(xg, -1, Y[a], fond(a)) : nez(j);
         l.push([xg - e, tenue ? dessus(0) : bord(a, GA[a], j < 0 ? 0 : j, dessus(0))]);
       }
       for (let i = 0; i < n; i++) {
@@ -1648,15 +1678,15 @@ function Eau(m, sc, lire) {
       } else {
         const j = DR[z] < 0 ? -1 : B[DR[z]],
           tenue = j >= 0 && DESSUS[DR[z]] < Y[z],
-          e = tenue ? 3 : j < 0 || sol[j] < Y[z] - 5 ? epais(xd, 1, Y[z], sol[z]) : nez(j);
+          e = tenue ? 3 : j < 0 || fond(j) < Y[z] - 5 ? epais(xd, 1, Y[z], fond(z)) : nez(j);
         l.push([xd + e, tenue ? dessus(n - 1) : bord(z, DR[z], j < 0 ? 0 : j, dessus(n - 1))]);
         /* là s'arrête la surface ; le reste touche la roche */ l.haut = l.length;
-        l.push([xd + e, sol[z] + 3]);
+        l.push([xd + e, fond(z) + DEDANS]);
       }
       for (let i = n - 1; i >= 0; i--) {
         const x = xc(col[R[i]]),
-          b = sol[R[i]] + 3,
-          p = i < n - 1 ? sol[R[i + 1]] + 3 : b;
+          b = fond(R[i]) + DEDANS,
+          p = i < n - 1 ? fond(R[i + 1]) + DEDANS : b;
         /* une marche du fond se dessine dans la roche, pas dans l'eau ; ou juste à sa place, si l'on voit la pierre */
         const m0 = m.sc.nu ? -DX / 2 : 3;
         if (p > b + 4) l.push([x - m0, p], [x - m0, b]);
@@ -1666,7 +1696,7 @@ function Eau(m, sc, lire) {
         }
         l.push([x, b]);
       }
-      l.push([l[0][0], sol[a] + 3]);
+      l.push([l[0][0], fond(a) + DEDANS]);
       /* les points ajoutés au bord prennent la profondeur de leur voisin */ for (let i = l.haut - 2; i >= 0; i--)
         l[i][3] ??= l[i + 1][3];
       for (let i = 1; i < l.haut; i++) l[i][3] ??= l[i - 1][3];
@@ -1676,9 +1706,54 @@ function Eau(m, sc, lire) {
     paquets(L, xa, xb);
     return L;
   };
+  /* ce qui n'est pas de l'eau épaisse. Un peu d'eau qui file s'étire en filets, comme la pluie ; un peu d'eau sur une chose n'y fait qu'un film. Une grosse goutte, elle, reste une goutte.
+     de 0 à 1 : à quel point elle file */
+  const file = q => cl((4.8 - q.a) / 1.4, 0, 1) * cl((Math.hypot(q.vx, q.vy) - 40 - 12 * q.a) / 50, 0, 1);
+  /* les gouttes posées sur la même face d'une chose ne font qu'un film : [son milieu, sa direction, sa moitié, son épaisseur, la face] */
+  function films(D) {
+    const F = new Map();
+    for (const q of D) {
+      const { b, nx, ny } = q.sur,
+        cle = b.rond ? q : `${m.corps.indexOf(b)} ${Math.round(nx * 9)} ${Math.round(ny * 9)}`;
+      if (!F.has(cle)) F.set(cle, { b, nx, ny, L: [] });
+      const u = (q.x - b.x) * -ny + (q.y - b.y) * nx,
+        e = 1.4 + 1.7 * Math.sqrt(q.a);
+      F.get(cle).L.push([u - e, u + e, q.a]);
+    }
+    const S = [];
+    for (const { b, nx, ny, L } of F.values()) {
+      const l = b.rond ? b.r * 0.5 : Math.abs(nx * b.c + ny * b.s) > 0.7 ? b.h / 2 : b.w / 2,
+        h = b.rond ? b.r : Math.abs(nx * b.c + ny * b.s) > 0.7 ? b.w / 2 : b.h / 2;
+      L.sort((p, r) => p[0] - r[0]);
+      const U = [];
+      for (const [u, v, a] of L) {
+        const p = U.at(-1);
+        if (p && u < p[1] + 1) {
+          p[1] = Math.max(p[1], v);
+          p[2] += a;
+        } else U.push([u, v, a]);
+      }
+      for (const [u0, v0, a] of U) {
+        const u = Math.max(-l, u0),
+          v = Math.min(l, v0);
+        if (v - u < 0.8) continue;
+        /* au ras de la chose, à ses deux bouts ; un peu plus épais au milieu */
+        const P = (t, e) => [b.x - ny * t + nx * (h + e), b.y + nx * t + ny * (h + e)],
+          e = cl((a / (v - u)) * 1.3, 0.5, 1.5),
+          r = Math.min(2.6, (v - u) / 3);
+        S.push([P(u, 0), P(u + r, e), P(v - r, e), P(v, 0)]);
+      }
+    }
+    return S;
+  }
   /* les gouttes, et les corps faits d'eau, se fondent entre eux : un champ, dont on suit le bord */
   function paquets(L, xa, xb) {
-    const D = [...gouttes, ...m.billes].filter(q => q.x > xa - 10 && q.x < xb + 10),
+    const vues = gouttes.filter(q => q.x > xa - 10 && q.x < xb + 10),
+      posees = vues.filter(q => q.a < 7 && q.sur && pas - q.sur.pas < 6),
+      volent = vues.filter(q => !posees.includes(q));
+    L.films = films(posees);
+    L.filets = volent.map(q => [q, file(q)]).filter(([, f]) => f > 0);
+    const D = [...volent.filter(q => file(q) < 1), ...m.billes.filter(q => q.x > xa - 10 && q.x < xb + 10)],
       E = (m.corpsDEau || []).filter(q => !q.fini && q.x > xa - 90 && q.x < xb + 90).map(q => q.troncons());
     if (!D.length && !E.length) return;
     let x0 = 1e9,
@@ -1715,6 +1790,7 @@ function Eau(m, sc, lire) {
       const r = 1.1 + Math.sqrt(q.a / 3.1416) * 1.38,
         v = Math.hypot(q.vx, q.vy),
         al = 1 + Math.min(1, v / 220) * (q.seul ?? 1),
+        k = q.n ? 1 - file(q) : 1,
         /* immobile, elle n'a pas de sens : celui de sa chute */
         [c, s] = v > 0.01 ? [q.vx / v, q.vy / v] : [0, 1],
         i0 = Math.max(1, ((q.x - r * 2 - x0) / C) | 0),
@@ -1728,7 +1804,7 @@ function Eau(m, sc, lire) {
             a = (dx * c + dy * s) / al,
             b = (-dx * s + dy * c) * Math.sqrt(al),
             e = (a * a + b * b) / (r * r * 2);
-          if (e < 1) F[j * W + i] += (1 - e) ** 2;
+          if (e < 1) F[j * W + i] += (1 - e) ** 2 * k;
         }
     }
     /* un corps ne s'ajoute pas à lui-même : là où deux de ses tronçons se touchent, il n'enfle pas */

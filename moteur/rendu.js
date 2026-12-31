@@ -777,7 +777,47 @@ function Rendu(cv) {
   /* toute l'eau a un seul contour : on trace le liseré autour de chaque nappe et de chaque goutte, puis on remplit par-dessus. Là où deux eaux se touchent, il disparaît ; partout où l'eau touche l'air, il reste. */
   const LISERE = 1.5;
   function eau(L0) {
-    if (!L0.length) return;
+    filets(L0.filets || []);
+    if (L0.length) nappesEtGouttes(L0);
+    /* ce qui mouille une chose : un reflet au ras d'elle */
+    for (const p of L0.films || []) {
+      const [x, y] = p[1];
+      poly(clair(x, y) > 0.3 ? T0.crete2 : T0.vive2, p.flat(), 0.8);
+    }
+  }
+  /* un peu d'eau qui tombe : le même trait que la pluie, plus long et plus large. Serrés, ils font un voile, où quelques-uns brillent. */
+  function filets(L) {
+    const voiles = new Map();
+    for (const [q, f] of L) {
+      if (!VU(q.x, 10)) continue;
+      const v = Math.hypot(q.vx, q.vy),
+        [a, b] = [q.vx / v, q.vy / v],
+        z = clair(q.x, q.y) > 0.15 ? 1 : 0,
+        trait = (c, al, w, l) => {
+          const cle = c + Math.round(al * f * 5) / 5;
+          if (!voiles.has(cle)) voiles.set(cle, { c, al: Math.round(al * f * 5) / 5, L: [] });
+          voiles.get(cle).L.push([
+            [q.x - b * w, q.y + a * w],
+            [q.x + a * w * 3, q.y + b * w * 3],
+            [q.x + b * w, q.y - a * w],
+            [q.x - a * l, q.y - b * l],
+          ]);
+        },
+        w = 0.35 + 0.4 * Math.sqrt(q.a),
+        l = v * 0.11;
+      trait(z ? '#b9d3e0' : '#7f9dbd', 0.4, w, l);
+      if ((q.n * 7) % 11 < 4) trait(z ? '#e6f3f2' : '#a9c4dc', 0.8, w * 0.36, l * 1.3);
+    }
+    for (const { c, al, L } of voiles.values()) {
+      if (!al) continue;
+      g.globalAlpha = al;
+      g.fillStyle = c;
+      chemin(L);
+      g.fill();
+    }
+    g.globalAlpha = 1;
+  }
+  function nappesEtGouttes(L0) {
     /* une gouttelette est claire et sans contour ; en grossissant, elle prend peu à peu le liseré du reste de l'eau */
     const corps = c => (c.goutte ? cl((c.length - 14) / 12, 0, 1) : 1),
       L = L0.filter(c => corps(c) > 0),
@@ -840,8 +880,17 @@ function Rendu(cv) {
       g.fill(ruban);
     };
     for (const f of feux) eclat(f.x, f.y, f.bord[0], f.bord[1] * f.k);
-    chemin(L);
+    /* une flaque laisse voir la pierre ; plus il y a d'eau, moins on voit au travers */
+    const mince = l => (l.haut ? cl((Math.max(...l.slice(0, l.haut).map(p => p[3])) - 0.8) / 3, 0.25, 1) : 1),
+      flaques = L.filter(l => mince(l) < 1);
     g.fillStyle = T0.eau;
+    for (const l of flaques) {
+      g.globalAlpha = mince(l);
+      chemin([l]);
+      g.fill();
+    }
+    g.globalAlpha = 1;
+    chemin(L.filter(l => !flaques.includes(l)));
     g.fill();
     g.save();
     g.clip();

@@ -4,7 +4,7 @@
 import { lieu } from '../monde/niveau.js';
 import { doux } from '../film/dessin.js';
 import { cadrer, derriere, devant, pas as peindrePas, corde, planche, teinte } from './decor.js';
-import { AU_VENT, CORDE, ECHELLES, GALERIE, LONGUEUR, PAS, PLANCHES, cap, ou } from './plan.js';
+import { AU_VENT, CORDE, ECHELLES, GALERIE, LONGUEUR, PAS, PLANCHES, cap, marches, ou } from './plan.js';
 import { MER, PARVIS, enY } from '../monde/plan.js';
 
 const EPAIS = { roche: 60, granit: 14, pierre: 9, bois: 5, fer: 5, galerie: 12 };
@@ -15,6 +15,7 @@ export const PERIODE = 5.4;
 export const rafale = t => doux(t % PERIODE, 0.3, 1.1) * (1 - doux(t % PERIODE, 3.6, 4.4));
 
 /* un pas, et le même un tour plus haut : si elle tombe, c'est sur lui qu'elle tombe */
+const encore = q => [0, 360, 720].filter(t => !t || q[1] + t < 1330);
 const solide = ([a, b, y0, y1, quoi], tour) => {
   const p = [],
     n = Math.max(1, Math.ceil((b - a) / 8));
@@ -32,7 +33,8 @@ export function Tour({ feu = 1 } = {}) {
     lampe: [ou(10), PARVIS.y - 6],
     allure: 1,
     gardeLampe: 1,
-    rocs: PAS.flatMap(q => [0, 360, 720].filter(t => !t || q[1] + t < 1330).map(t => solide(q, t))),
+    rocs: PAS.flatMap(q => encore(q).map(t => solide(q, t))),
+    escaliers: PAS.flatMap(q => encore(q).flatMap(t => marches(q).map(([a, y0, b, y1]) => [ou(a + t), y0, ou(b + t), y1, 1]))),
     echelles: ECHELLES.map(([d, y0, y1]) => ({ x: ou(d) - 9, y0, y1, s: 1, face: 1 })),
     objets: PLANCHES.map(([a, b, y]) => ({
       k: 'planche',

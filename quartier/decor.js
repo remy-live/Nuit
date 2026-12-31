@@ -186,6 +186,63 @@ function source(d) {
   d.p('#2a1f38', [x - 0.01, y - 0.12, x + 0.42, y - 0.1, x + 0.46, y + 0.16, x - 0.01, y + 0.2]);
   d.p('#34504e', [x - 0.02, y - 0.1, x + 0.14, y - 0.1, x + 0.1, QUAI, x - 0.02, QUAI], 0.7);
 }
+/* une chaîne tendue d'un point à l'autre : ses maillons avancent avec ce qu'elle tire. tire : de combien de mètres */
+const MAILLON = 0.2;
+function chaine(d, [x0, y0, x1, y1], tire) {
+  const l = Math.hypot(x1 - x0, y1 - y0),
+    [u, v] = [(x1 - x0) / l, (y1 - y0) / l];
+  if (!d.voit(Math.min(x0, x1) - 1, Math.max(x0, x1) + 1)) return;
+  d.p('#2f2440', barre(x0, y0, x1, y1, 0.05));
+  for (let s = (((tire % MAILLON) + MAILLON) % MAILLON) - MAILLON; s < l; s += MAILLON) {
+    const [a, b] = [Math.max(0, s), Math.min(l, s + MAILLON * 0.6)];
+    if (b > a) d.p('#9a8fb0', barre(x0 + u * a, y0 + v * a, x0 + u * b, y0 + v * b, 0.09));
+  }
+}
+/* une poulie, qui tourne avec la chaîne */
+function poulie(d, x, y, tire) {
+  const r = 0.17,
+    rond = (R, n, a = 0) =>
+      Array.from({ length: n }, (_, i) => [
+        x + R * Math.cos(a + (i * 2 * Math.PI) / n),
+        y + R * Math.sin(a + (i * 2 * Math.PI) / n),
+      ]).flat();
+  d.p('#2f2440', rond(r + 0.05, 10));
+  d.p('#7d6a80', rond(r, 10));
+  d.p('#2f2440', rond(r * 0.62, 4, tire / r));
+}
+/* la herse, en haut de l'escalier : deux montants et une traverse, une grille entre eux, pendue à sa chaîne. leve : de combien de mètres ; loin : où sont les façades */
+function herse(d, { de, a, haut }, sol, loin, leve) {
+  if (!d.voit(de - 2, a + 2)) return;
+  const milieu = (de + a) / 2,
+    y = sol + leve,
+    sommet = sol + 2 * haut + 0.5,
+    n = 9,
+    bois = sombre(BOIS, 0.34);
+  /* de la traverse, la chaîne file au fond, et entre dans la maison par une lucarne : la rue haute est derrière */
+  const [u, v] = d.a(loin, milieu - 0.5, sommet + 1.45);
+  d.p('#2a1f38', boite(u - 0.24, v - 0.26, u + 0.24, v + 0.2));
+  d.p('#7d6a80', boite(u - 0.3, v - 0.34, u + 0.3, v - 0.26));
+  chaine(d, [milieu, sommet + 0.2, u, v], leve);
+  chaine(d, [milieu, y + haut, milieu, sommet - 0.05], leve);
+  for (let i = 1; i < n; i++) {
+    const x = entre(de, a, i / n);
+    d.p('#3a2f4c', [x - 0.05, y + 0.2, x, y + 0.02, x + 0.05, y + 0.2, x + 0.05, y + haut, x - 0.05, y + haut]);
+    d.p('#8f84a8', [x - 0.05, y + 0.2, x - 0.02, y + 0.09, x - 0.02, y + haut, x - 0.05, y + haut], 0.8);
+  }
+  for (const v of [0.42, 1.0, 1.56, haut - 0.06]) {
+    d.p('#3a2f4c', boite(de, y + v - 0.06, a, y + v + 0.05));
+    d.p('#8f84a8', boite(de, y + v + 0.02, a, y + v + 0.05), 0.8);
+  }
+  for (const x of [de, a]) {
+    d.p(bois, boite(x - 0.13, sol, x + 0.13, sommet + 0.1));
+    d.p(sombre(BOIS, 0.1), boite(x - 0.13, sol, x - 0.07, sommet + 0.1));
+    d.p(sombre(MUR, 0.3), boite(x - 0.24, sol, x + 0.24, sol + 0.34));
+    d.p('#9a86a0', boite(x - 0.24, sol + 0.27, x + 0.24, sol + 0.34));
+  }
+  d.p(bois, boite(de - 0.3, sommet, a + 0.3, sommet + 0.24));
+  d.p(sombre(BOIS, 0.1), boite(de - 0.3, sommet + 0.17, a + 0.3, sommet + 0.24));
+  poulie(d, milieu, sommet + 0.12, leve);
+}
 /* la citerne : son mur du fond, plus sombre vers le bas, et la pierre qui en fait le tour */
 function citerne(d) {
   const { bord, x0, x1, y, trop } = CITERNE;
@@ -201,6 +258,14 @@ function citerne(d) {
   coupe(d, [bord, 0, x0, 0, x0, y]);
   d.p('#3a2c44', boite(bord, trop[0], x0, trop[1]));
   d.p('#34504e', [bord - 0.03, trop[0], bord + 0.1, trop[0], bord + 0.05, 0, bord - 0.03, 0], 0.7);
+}
+/* la grille de la bonde, au ras du pavé, devant l'eau qui s'y perd */
+function grille(d) {
+  const [a, b] = CITERNE.bonde,
+    n = 4;
+  if (!d.voit(a - 1, b + 1)) return;
+  d.p('#2a1f38', boite(a - 0.05, -0.05, b + 0.05, 0));
+  for (let i = 0; i < n; i++) d.p('#8b7790', boite(entre(a, b, (i + 0.22) / n), -0.05, entre(a, b, (i + 0.78) / n), 0));
 }
 /* un fanal au bout d'un long bras, au-dessus de l'eau. x, y : son pied, sur la margelle */
 export const fanalSurLEau = (t, x, y) => g => {
@@ -256,8 +321,8 @@ export const LOINTAINS = [
   averse(RUES[1].z + 3, 60, 21, 0.2),
   averse(PLAN + 4, 60, 31, 0.22),
 ];
-/* une rue : ses maisons, ses passages, son sol, ce qui la barre. coulisse : comme elle s'écarte ; ecart(a, b) : à combien de mètres elle est de ce qui va de a à b ; fissure() : où en est la fente du quai, de 0 à 1 */
-export function rue(i, { coulisse = null, fissure = () => 0, ecart } = {}) {
+/* une rue : ses maisons, ses passages, son sol, ce qui la barre. coulisse : comme elle s'écarte ; ecart(a, b) : à combien de mètres elle est de ce qui va de a à b ; fissure() : où en est la fente du quai, levee() : de combien de mètres la herse est levée */
+export function rue(i, { coulisse = null, fissure = () => 0, levee = () => 0, ecart } = {}) {
   const q = RUES[i],
     mur = q.z + LARGE[1],
     bord = q.z - LARGE[0],
@@ -287,22 +352,24 @@ export function rue(i, { coulisse = null, fissure = () => 0, ecart } = {}) {
       },
       { coulisse },
     ),
-    /* le câble du levier : il court au bord de la rue haute, descend le long de la suivante, et tient la herse */
+    /* la chaîne du levier : elle court au bord de la rue haute, passe sur une poulie, et descend dans la rue d'en dessous ; là, elle tient la herse */
     ...(q.levier
       ? [
           la(
             bord,
             d => {
-              d.p('#3a2c44', barre(q.levier, q.y + 0.08, RUES[1].herse.x, q.y + 0.08, 0.06));
-              d.p('#3a2c44', barre(RUES[1].herse.x, q.y + 0.08, RUES[1].herse.x, q.y - 4, 0.06));
+              const { de, a } = RUES[1].herse,
+                x = (de + a) / 2;
+              chaine(d, [q.levier, q.y + 0.1, x - 0.16, q.y + 0.1], levee());
+              chaine(d, [x, q.y - 0.06, x, q.y - 4.4], levee());
+              poulie(d, x - 0.16, q.y - 0.06, -levee());
             },
             { rang: q.z + 0.11 },
           ),
         ]
       : []),
-    ...(q.herse
-      ? [la(q.z, d => d.p('#3a2c44', barre(q.herse.x, q.y + 5.3, q.herse.x, q.y + 12, 0.06)), { coulisse, rang: q.z + 0.11 })]
-      : []),
+    /* devant ce qui vit dans cette rue, derrière les murs des passages qui y mènent */
+    ...(q.herse ? [la(bord, d => herse(d, q.herse, q.y, mur, levee()), { coulisse, rang: q.z + 0.045 })] : []),
     /* le sol, puis ce qui le barre */
     la(
       bord,
@@ -314,7 +381,7 @@ export function rue(i, { coulisse = null, fissure = () => 0, ecart } = {}) {
           const loin = d.a(mur, a, h);
           if (loin[0] < a) d.p('#5f4d66', [a, bas, a, h, ...loin, ...d.a(mur, a, bas)]);
         });
-        for (const [a, b, h, trou, h1 = h] of q.sol) {
+        for (const [a, b, h, trou, h1 = h] of q.sol.map(p => (p[3] === 2 ? [p[0], p[1], q.y] : p))) {
           if (!trou)
             terrasse(
               d,
@@ -345,6 +412,7 @@ export function rue(i, { coulisse = null, fissure = () => 0, ecart } = {}) {
       },
       { coulisse, rang: q.z + 0.1 },
     ),
+    ...(i ? [] : [la(q.z, grille, { coulisse, rang: q.z + 0.04 })]),
     ...(q.rideau ? [la(q.z, d => gargouille(d, q.rideau), { coulisse, rang: q.z + 0.04 })] : []),
   ];
 }
@@ -381,11 +449,12 @@ export function Decor(N, plans, { dx, cadre }) {
       );
     },
   });
+  const levee = () => doux(N.e.herse, 0, 1) * RUES[1].herse.haut;
   const choses = [
       ...LOINTAINS,
       ...RUES.flatMap((_, i) => {
         const coulisse = i < RUES.length - 1 ? plans.coulisse(i) : null;
-        return [...rue(i, { coulisse, fissure: () => N.e.fissure, ecart: plans.ecart }), vie(i, coulisse)];
+        return [...rue(i, { coulisse, fissure: () => N.e.fissure, levee, ecart: plans.ecart }), vie(i, coulisse)];
       }),
     ],
     pres = averse(PLAN - 4, 26, 41, 0.3),

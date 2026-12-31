@@ -7,7 +7,7 @@ import { K, PHARE, PARVIS, Y0 } from '../monde/plan.js';
 import { rayonner, sousLaLune } from '../monde/clarte.js';
 import { NUIT, dansLImage } from '../monde/paysage.js';
 import { viser } from '../monde/vue.js';
-import { AU_VENT, BORD_GALERIE, BARREAUX, GALERIE, LUNE, MANCHES, PAS, SOCLE, cap, mur, ou, rayon } from './plan.js';
+import { AU_VENT, BORD_GALERIE, BARREAUX, GALERIE, LUNE, MANCHES, PAS, SOCLE, cap, marches, mur, ou, rayon } from './plan.js';
 
 const RAD = Math.PI / 180,
   PRES = { vh: 196, recul: 620 }, // la vue d'ordinaire : sa hauteur, et à quelle distance d'elle on se tient
@@ -232,7 +232,7 @@ function dalle([a, b, y0, y1, quoi], sens, L, vu) {
   if (!M || !vu(Math.min(y0, y1) - 10, Math.max(y0, y1) + 30)) return;
   const [clair, sombre, e] = M,
     pente = y0 !== y1,
-    n = Math.max(1, Math.round((b - a) / (pente ? 3.4 : quoi === 'bois' ? 4.6 : 9))),
+    n = pente ? marches([a, b, y0, y1]).length : Math.max(1, Math.round((b - a) / (quoi === 'bois' ? 4.6 : 9))),
     Y = i => entre(y0, y1, i / n);
   for (let i = 0; i < n; i++) {
     const u = entre(a, b, i / n),

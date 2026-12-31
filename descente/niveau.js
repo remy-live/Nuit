@@ -5,6 +5,7 @@
      la lagune éteint, le fanal du premier rocher rallume · les vagues viennent à la lumière ; dans la mare, elles redeviennent de l'eau
      le récif est trop haut : l'algue géante se dresse vers la lanterne, et porte Doriane tant qu'elle brûle
      le chenal est trop bas pour qu'on en sorte en face. Là-bas, quatre vagues tournent sous un fanal qu'elles n'atteignent pas : la corde dénouée, il descend, elles l'éteignent ; il ne reste que sa lanterne, elles y vont, tombent dans le chenal, et il monte. */
+import { MARCHES } from '../film/phare.js';
 import { lieu } from '../monde/niveau.js';
 import { dansLeCadre } from '../monde/paysage.js';
 import { ECHELLE, FEUX } from '../remontee/choses.js';
@@ -12,7 +13,7 @@ import { Remontee } from '../remontee/niveau.js';
 import { Algue } from './algue.js';
 import { canot, peindre as peindreCanot, rouler } from './canot.js';
 import { cadrer, derriere, devant, fanal, fanalPendu, roches, teinte } from './decor.js';
-import { BAS, ECUEIL, HAUT, LARGEUR, MASSIF, PARVIS, PORTE, solDuFond, surLEpave } from '../monde/plan.js';
+import { BAS, BORD, ECUEIL, HAUT, LARGEUR, MASSIF, PARVIS, PORTE, solDuFond, surLEpave } from '../monde/plan.js';
 import { BOUT, COQUE, DRISSE, EAU, ECHELLES, FANAUX, GEANTE, MAT, REPERES, ROUF, VAGUES, VOILE } from './choses.js';
 
 /* phare : le lieu d'où elle vient, où elle peut rentrer ; ici : où elle est, quand on commence plus bas */
@@ -35,6 +36,7 @@ export function Descente({ phare = null, feu = 1, ici: depart = null } = {}) {
       [1140, 1345, 'algue', 1590, 1740],
     ],
     eaux: EAU,
+    escaliers: [[PARVIS.x1, PARVIS.y, BORD[0], BORD[1], MARCHES]],
     echelles: [...ECHELLES, ECHELLE],
     torches: [...FANAUX, ...FEUX],
     gardeLampe: 1, // sans elle, il n'y a pas de jeu : elle ne la pose pas

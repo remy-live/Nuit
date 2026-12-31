@@ -4,7 +4,7 @@ import sys,io,base64
 from PIL import Image
 from playwright.sync_api import sync_playwright
 JS="""
-window.O=()=>{const o=N.ou();return `${o.x.toFixed(1)},${o.y.toFixed(1)} rue ${o.rue}${o.enRoute?' en route':''} ${N.P.mode} flamme ${N.m.lampe.feu} feux ${N.m.torches.map(t=>+t.feu).join('')} herse ${N.m.vantaux[0].k.toFixed(1)} but ${N.but?.nom}`};
+window.O=()=>{const o=N.ou();return `${o.x.toFixed(1)},${o.y.toFixed(1)} rue ${o.rue}${o.enRoute?' en route':''} ${N.P.mode} flamme ${N.m.lampe.feu} feux ${N.m.torches.map(t=>+t.feu).join('')} herse ${N.e.herse.toFixed(1)} but ${N.but?.nom}`};
 window.VA=(x,max=14)=>{let n=0,f=0,x0=0;while(Math.abs(N.ou().x-x)>.12&&n++<max*60){J(N.ou().x<x?'r':'l',1/60);if(Math.abs(N.P.x-x0)<.3)f++;else f=0;x0=N.P.x;if(f>25){J((N.ou().x<x?'r':'l')+'u',.3);f=0}}J('',.25);return O()};
 window.POUSSE=(x,max=16)=>{const s=N.ou().x<x?'r':'l';let n=0;while((s==='r'?N.ou().x<x:N.ou().x>x)&&n++<max*60)J(s,1/60);J('',.3);return O()};
 window.PASSE=k=>{J(k,.1);let n=0;while((N.ou().enRoute||N.P.large)&&n++<900)J('',1/60);J('',.2);return O()};
@@ -25,7 +25,7 @@ with sync_playwright() as p:
         L=[]
         if d=='q0': L+=['POUSSE(10)','VA(5)',"HISSE(1,'l')",'VA(2)','*','POUSSE(11.5,30)','*',"HISSE(1,'r')","HISSE(1.5,'r')",'*','VA(14.9)',"PASSE('u')",'*','VA(21.6)',"PASSE('d')",'*']
         if d in('q0','q1'): L+=['VA(25.9)','*','VA(27.6)',"PASSE('u')",'*','VA(26.6)','TIRE(27.9)','VA(27.6)','*',"HISSE(1,'l')","J('',.3),O()","HISSE(1.5,'r')",'*','VA(28.7)',"PASSE('u')",'*']
-        if d!='q3': L+=['VA(37.2)','*','AGIT()','VA(28.6)',"PASSE('d')",'VA(26)','VA(27.6)',"PASSE('d')",'VA(24.8)',"J('r',.12),J('',.2),O()",'AGIT()','*','VA(32.6)',"PASSE('u')",'*','VA(38.6)',"PASSE('d')"]
+        if d!='q3': L+=['VA(37.2)','*','AGIT()',"J('',2.4),O()",'VA(28.6)',"PASSE('d')",'VA(26)','VA(27.6)',"PASSE('d')",'VA(24.8)',"J('r',.12),J('',.2),O()",'AGIT()','*','VA(32.6)',"PASSE('u')",'*','VA(38.6)',"PASSE('d')"]
         L+=['VA(40.6)','*',"HISSE(1.5,'r')",'VA(41.9)','AGIT()',"J('',9),O()",'*',"J('',9),O()",'*',"J('ru',.5),J('r',.2),J('',.6),O()",'*',"HISSE(1.5,'r')",'VA(48.4)','AGIT()','*','J("",4),O()','!']
         for q in L:
             if q=='*': vue()

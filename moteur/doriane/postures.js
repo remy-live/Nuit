@@ -83,8 +83,8 @@ function Postures(D) {
     const ap1 = appuye(z.p);
     const ap2 = appuye(z.p + 0.5);
     const sous = (F, appui) => {
-      const h = D.sousPied(P.x + P.f * F[0] * EO, P.y, 13, 12);
-      const h2 = appui ? null : D.sousPied(P.x + P.f * (F[0] * EO + 3.5), P.y, 13, 12);
+      const h = D.sousLeTalon(P.x + P.f * F[0] * EO, P.y);
+      const h2 = appui ? null : D.sousLeTalon(P.x + P.f * (F[0] * EO + 3.5), P.y);
       if (!h && !h2) return 0;
       const g = h && h2 ? (h2.y < h.y ? h2 : h) : h || h2;
       if (F[1] > -7 && h) F[2] += Math.atan2(h.nx, -h.ny) * P.f * 0.95;
@@ -109,6 +109,61 @@ function Postures(D) {
     M.hs = lp(M.hs ?? z.hy, lp(hj, hb + 0.3, den), 0.34);
     z.hy = den > 0.02 || Math.abs(M.hs - hj) > 0.4 ? M.hs : hj;
     z.ln += cl(-P.pente * P.f, -0.4, 0.6) * 0.62 * (0.4 + 0.6 * z.a);
+  }
+
+  /* ── dans un escalier ── un pied se pose à plat au milieu d'une marche, y reste pendant qu'elle passe au-dessus, puis enjambe celle où est l'autre.
+     pas : d'un pied à l'autre. Des marches basses et étroites, elle en prend plusieurs d'un coup. pose : ce qu'elle avance pendant qu'un pied est posé ;
+     devant : à combien d'elle il se pose. En descendant, presque sous elle ; en montant, bien devant. En pixels. */
+  const APPUI = 0.6;
+  D.enjambee = ({ giron, haut }) => {
+    const pas = giron * Math.max(1, Math.floor(Math.min(15 / giron, 8.5 / haut))),
+      pose = 2 * pas * APPUI;
+    return { pas, pose, devant: pose * (P.monte > 0 ? 0.62 : 0.32) };
+  };
+  function prendreLesMarches(z, marche) {
+    const { pas, devant } = D.enjambee(marche),
+      monte = P.monte > 0,
+      dessus = x => D.sousLeTalon(x, P.y)?.y ?? P.y,
+      ici = L(P.x, P.y)[1];
+    const pied = ph => {
+      const q = cycle(ph),
+        /* là où il s'est posé, ou là où il va se poser ; et d'où il vient */
+        u = q < APPUI ? q : q - 1,
+        la = P.x + P.f * (devant - 2 * pas * u),
+        y = dessus(la);
+      if (q < APPUI) {
+        /* à la fin, le talon se lève, la pointe reste */
+        const b = ease((q / APPUI - 0.62) / 0.38) * (monte ? 0.5 : 0.55),
+          [X, Y] = L(la, y);
+        return { F: [X + 6 - 6 * Math.cos(b) + 4 * Math.sin(b), Y - 6 * Math.sin(b) - 4 * Math.cos(b), b], porte: 1 };
+      }
+      const w = (q - APPUI) / (1 - APPUI),
+        d_ou = la - P.f * 2 * pas,
+        /* en montant, il s'élève d'abord ; en descendant, il passe le nez de la marche, puis il descend */
+        [e, h] = monte ? [ease((w - 0.12) / 0.88), ease(w / 0.7)] : [ease(w / 0.86), ease((w - 0.08) / 0.92)],
+        [X, Y] = L(lp(d_ou, la, e), lp(dessus(d_ou), y, h));
+      return {
+        F: [
+          X,
+          Y - 4 - Math.sin(Math.PI * w) * (monte ? 4.2 : 2.6) - 3 * (1 - w) ** 3,
+          lp(monte ? 0.5 : 0.75, 0, ease(w / 0.6)) + (monte ? 0 : 0.3) * Math.sin(Math.PI * w),
+        ],
+        porte: ease((w - 0.45) / 0.55),
+        but: L(la, y),
+      };
+    };
+    const k = ease(z.a),
+      jambes = [pied(z.p), pied(z.p + 0.5)],
+      /* le bassin est aussi haut que ses jambes le permettent : elle plie celle qui la retient jusqu'à ce que l'autre touche */
+      permis = ([x, y]) => y - 4 - Math.sqrt(Math.max(60, 25 * 25 - (x - z.hx) ** 2));
+    let hy = ici - (CUISSE + TIBIA + 4) + 2.2;
+    for (const { F, porte, but } of jambes) hy = lp(hy, Math.max(hy, permis(but || [F[0], F[1] + 4])), porte);
+    z.A = mele(z.A, jambes[0].F, k);
+    z.Q = mele(z.Q, jambes[1].F, k);
+    z.hy = lp(z.hy, hy, k);
+    z.tendue = 1;
+    /* elle n'est pas dans une côte : le buste reste presque droit */
+    z.ln += (monte ? -0.12 : 0.2) * k;
   }
 
   /* recevoir, ou prendre son élan : les genoux plient */
@@ -422,6 +477,8 @@ function Postures(D) {
   /* debout sur un vrai terrain : raide, instable, une marche, une blessure */
   function suivreLeTerrain(z) {
     if (!auSol() || P.bas || P.pousse > 0 || P.prise || P.arme || P.lance) return;
+    const marche = P.monte && !P.sol.b && m.marche(P.x, P.y);
+    if (marche) return prendreLesMarches(z, marche);
     const { p, a, t } = z;
     const e = -P.pente * P.f;
     /* ça monte fort : une main au sol */
@@ -733,7 +790,7 @@ function Postures(D) {
       if (Math.abs(T - M.hY) > 16) M.hY = T;
       M.hY += v / 60;
       M.hY += (T - M.hY) * 0.3;
-      const e = cl((M.hY - T) / EO, -2.2, 9);
+      const e = cl((M.hY - T) / EO, z.tendue ? 0 : -2.2, 9);
       M.hY = T + e * EO;
       z.hy += e;
     } else M.hY = null;

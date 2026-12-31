@@ -66,8 +66,8 @@ export const rocheDuPhare = (P, B = 3) => {
 /* le palier devant la porte, puis l'escalier : là où elle marchera */
 const PALIER = versLePhare([PARVIS.x0, PARVIS.y, PARVIS.x1, PARVIS.y, PARVIS.x1, PARVIS.y + 12, PARVIS.x0 + 8, PARVIS.y + 12]),
   ESCALIER = versLePhare([PARVIS.x1, PARVIS.y, BORD[0], BORD[1], 438, 233, 334, 196, 262, 178, 250, 178, 250, PARVIS.y + 12]);
-const MARCHES = 16,
-  marche = i => [entre(ESCALIER[0], ESCALIER[2], i / MARCHES), entre(ESCALIER[1], ESCALIER[3], i / MARCHES)];
+export const MARCHES = 16;
+const marche = i => [entre(ESCALIER[0], ESCALIER[2], i / MARCHES), entre(ESCALIER[1], ESCALIER[3], i / MARCHES)];
 /* tant que la mer est là, son pied est dessous : l'eau vient au milieu du hublot */
 export const DANS_LA_MER = -MER;
 /* o : { pied : à quelle hauteur est le zéro du phare, t, allume 0..1, h (l'heure), nuit 0..1, hublot 0..1, bas : jusqu'où la roche descend sous l'eau } */

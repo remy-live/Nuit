@@ -2,7 +2,7 @@
    Il pleut sur la ville. L'eau va à la lumière : la pluie penche vers la lanterne, et ne l'éteint pas, elle est sous son verre. Ce qui l'éteint, c'est une gouttière percée qui verse tout son toit.
      les deux caisses : l'une comble le trou, on glisse l'autre dessus, elle fait la marche pour l'échafaudage
      le rideau d'eau : il barre l'échafaudage ; on le contourne par la rue de derrière
-     la cour : on s'y laisse tomber, on n'en remonte pas ; deux escaliers, et la herse au bout du second
+     la cour : on s'y laisse tomber, on n'en remonte pas ; trois escaliers, dont un fermé d'une herse, celui qui descend au bout du quai
      la rue haute : le levier qui la lève est de l'autre côté d'un second rideau
      la citerne : elle fuit, la pluie n'y reste pas. Un fanal au-dessus appelle la pluie de toute la rue : l'eau monte, la caisse aussi, et Doriane dessus
      le filet d'eau : le dernier fanal allumé, de l'eau sort du mur et se perd entre deux pavés. Elle se penche avec sa lanterne ; dessous il y a de l'eau, qui vient à la flamme, et la dalle cède */
@@ -14,7 +14,7 @@ import { fanal } from '../descente/decor.js';
 import { Grotte } from '../grotte/niveau.js';
 import { PAR_DESSOUS } from '../grotte/tableaux.js';
 import { Decor, fanalSurLEau } from './decor.js';
-import { BAS, CITERNE, DEPARTS, FENTE, HAUT, PASSAGES, PLANCHE, QUAI, RUES, SOURCE, X, Y } from './plan.js';
+import { BAS, CITERNE, DEPARTS, ETAGE, FENTE, GUEULE, HAUT, PASSAGES, PLANCHE, QUAI, RUES, SOURCE, X, Y } from './plan.js';
 
 const LARGE = [-3, 54], // ce qu'il y a de monde de part et d'autre de chaque rue
   ECART = (LARGE[1] - LARGE[0] + 8) * K, // elles sont posées l'une à côté de l'autre
@@ -54,7 +54,14 @@ export function Quartier(depart = 'quai') {
         [px(0, CITERNE.x1), px(0, LARGE[1]), 0],
       ],
       fuites: [
-        { x0: px(0, CITERNE.bonde[0]), x1: px(0, CITERNE.bonde[1]), y0: py(0), y1: py(CITERNE.fond), debit: CITERNE.fuite },
+        {
+          x0: px(0, CITERNE.bonde[0]),
+          x1: px(0, CITERNE.bonde[1]),
+          y0: py(0),
+          y1: py(CITERNE.fond),
+          debit: CITERNE.fuite,
+          grille: 1,
+        },
         {
           x0: px(0, FENTE.x - FENTE.l / 2),
           x1: px(0, FENTE.x + FENTE.l / 2),
@@ -79,12 +86,11 @@ export function Quartier(depart = 'quai') {
         })),
       ),
       torches: feux.map(({ x, y }) => [x, y]),
-      vantaux: [{ x: px(1, herse.x), y0: py(herse.y1), y1: py(herse.y0) }],
-      leviers: [{ x: px(2, RUES[2].levier), y: py(RUES[2].y), agit: [['vantaux', 0]] }],
+      leviers: [{ x: px(2, RUES[2].levier), y: py(RUES[2].y) }],
     },
     N = lieu(sc, px(rue0, u0), py(v0) - 0.3),
     { m, P } = N,
-    e = (N.e = { fin: 0, carte: 0, penchee: 0, fissure: 0 });
+    e = (N.e = { fin: 0, carte: 0, penchee: 0, fissure: 0, levier: 0, tire: 0, herse: 0, maillon: 0, filet: 0 });
   P.cire = 1;
   m.vent0 = 0;
   m.torches.forEach((t, i) => {
@@ -101,19 +107,26 @@ export function Quartier(depart = 'quai') {
   P.prendreLampe();
   const plans = Plans(N, {
     rues: RUES.map(({ z }, i) => ({ z, dx: dx(i) })),
-    passages: PASSAGES.map(q => ({ ...q, de: X + q.de, a: X + q.a, sols: q.sols.map(v => Y + v) })),
+    passages: PASSAGES.map(q => ({
+      ...q,
+      de: X + q.de,
+      a: X + q.a,
+      sols: q.sols.map(v => Y + v),
+      ferme: q.herse && (() => e.herse < 0.9),
+    })),
   });
   plans.poser(X + u0, rue0, Y + v0);
   /* ce qu'on peint d'une rue : où elle est sur la carte du moteur */
   const cadre = RUES.map((_, i) => [px(i, LARGE[0]), py(HAUT), px(i, LARGE[1]), py(BAS) + 60]);
   sc.decor = Decor(N, plans, { dx, cadre, px, py });
-  /* une gouttière percée verse là : trois filets serrés, qu'on ne traverse pas sans y tremper la lanterne */
+  /* une gouttière percée verse là, sur toute la largeur de sa gueule : on ne la traverse pas sans y tremper la lanterne */
   const verser = i => {
     const { rideau } = RUES[i];
     if (!rideau) return;
     const [x, , haut] = rideau;
-    for (const k of [-15, 0, 15]) m.verse(px(i, x) + k + Math.random() * 3, py(haut), 0, 40, 2.2);
-    m.vider(px(i, x) - 60, px(i, x) + 60, 0.2);
+    /* les filets se succèdent sans laisser de trou : chacun tombe là où il en est tombé le moins (le nombre d'or) */
+    for (let k = 0; k < 3; k++) m.verse(px(i, x + (((e.filet += 0.618034) % 1) * 2 - 1) * GUEULE), py(haut), 0, 130, 2.9);
+    m.vider(px(i, x) - 60, px(i, x) + 60, 0.4);
   };
   /* ── le bout du quai ── une fois le dernier fanal allumé, l'eau sort du mur. Elle se penche sur la fente : on s'approche, l'eau de dessous monte vers sa flamme, la dalle se fend. */
   const PENCHEE = 3.4;
@@ -150,11 +163,35 @@ export function Quartier(depart = 'quai') {
       }
     if (a(PENCHEE)) N.montrer(PAR_DESSOUS, () => (N.passe = () => Grotte({ x: plans.ou().x - X, sens: P.f })));
   };
+  /* ── le levier de la rue haute ── il tire une chaîne, qui lève la herse dans la rue d'en dessous. On va voir : la vue y descend, la herse monte, la vue revient. */
+  const [levier] = m.leviers,
+    milieu = (herse.de + herse.a) / 2,
+    ALLER = 1.1, // le temps que la vue y soit
+    MONTER = 1.5,
+    VOIR = 3.5;
+  const lever = dt => {
+    if (levier.but !== e.levier) {
+      e.levier = levier.but;
+      e.tire = ALLER;
+      plans.regarder(X + milieu - 1.2, Y + ETAGE, 1, VOIR);
+      m.sons.push(['choc', 0.3, 'fer']);
+    }
+    if (e.tire > 0) e.tire -= dt;
+    if (e.tire > 0 || e.herse === e.levier) return;
+    e.herse = e.levier ? Math.min(1, e.herse + dt / MONTER) : Math.max(0, e.herse - dt / MONTER);
+    /* maillon après maillon ; puis elle bute */
+    const avant = Math.floor(e.maillon);
+    e.maillon += dt / 0.14;
+    if (Math.floor(e.maillon) !== avant) m.sons.push(['choc', 0.14, 'fer']);
+    if (e.herse === e.levier) m.sons.push(['choc', 0.5, 'fer']);
+  };
   N.vivre = dt => {
     const i = plans.rue;
+    lever(dt);
     /* il pleut là où l'on regarde ; les caniveaux emportent l'eau */
     m.pluie = AVERSE;
-    m.averse = e.carte ? [cadre[i][0], cadre[i][2], py(HAUT)] : [P.x - 420, P.x + 420, P.y - 330];
+    const [ax, ay] = plans.regard ? [px(1, milieu), py(ETAGE)] : [P.x, P.y];
+    m.averse = e.carte ? [cadre[i][0], cadre[i][2], py(HAUT)] : [ax - 420, ax + 420, ay - 330];
     RUES.forEach((_, k) => m.vider(cadre[k][0], k ? cadre[k][2] : px(0, CITERNE.x0) - 2, 0.06));
     m.vider(px(0, 8.4), px(0, 10.8), 0.2);
     plans.vives.forEach(verser);
