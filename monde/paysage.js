@@ -2,7 +2,7 @@
    Une seule caméra pour tout. Le cadre du jeu (r) dit où elle est : plus il est grand, plus elle a reculé. Le ciel, l'horizon, la plaine nue et les bateaux couchés sont vus par elle, dans la perspective du film ;
    la montagne et le phare sont dans le plan où marche Doriane, et tombent donc toujours exactement à leur place. */
 import { FOYER, HEURES, Oeil, ciel, etoiles, nuages } from '../film/ciel.js';
-import { POINT, T, borne, entre, halo, lumiere, placer, rond } from '../film/dessin.js';
+import { POINT, T, borne, dans, entre, halo, lumiere, placer, poly, rond } from '../film/dessin.js';
 import { voilier } from '../film/phare.js';
 import { AXE, EPAVE, K, PLAN, X0 as MILIEU, Y0, relief } from './plan.js';
 import { deLoin, estLoin, nouvelleImage } from './loin.js';
@@ -42,11 +42,12 @@ export function dansLImage(r, f) {
 const LUNE = [0.2, 78];
 /* où elle est dans l'image */
 export const laLune = oe => [T.W * LUNE[0] - oe.x * 0.05, oe.hz - LUNE[1]];
-export function voute(oe, t) {
-  const [lx, ly] = laLune(oe);
+/* ciel.lune : une autre place pour elle · ciel.nuage : de 0 à 1, combien un grand nuage la cache */
+export function voute(oe, t, { lune = laLune(oe), nuage = 0 } = {}) {
+  const [lx, ly] = lune;
   ciel(NUIT, oe.hz, t);
   etoiles(oe.hz, t, 1);
-  lumiere(() => halo('#9fc6dc', lx, ly, 44, 0.42, 7));
+  lumiere(() => halo('#9fc6dc', lx, ly, 44, 0.42 - 0.24 * nuage, 7));
   rond('#e6eef0', lx, ly, 9.5);
   for (const [u, v, q] of [
     [-3, -2, 2],
@@ -56,6 +57,40 @@ export function voute(oe, t) {
   ])
     rond('#c3d2da', lx + u, ly + v, q, q * 0.9, 0.8);
   nuages(NUIT, oe.hz, t, 0.7);
+  if (nuage > 0) cacher(lx - 124 * (1 - nuage), ly, lx, ly, t);
+}
+/* un grand nuage : de longues lames, bombées dessus, presque plates dessous. x, y : sa place ; l : sa demi-longueur ; h : ses bosses ; c : sa couleur ; a : ce que la lune lui donne */
+const DERRIERE = [
+    { x: 20, y: -8, l: 44, h: 5.2, c: '#22395a', a: 0.3, cle: 3 },
+    { x: -24, y: -5, l: 50, h: 6, c: '#263f61', a: 0.36, cle: 8 },
+  ],
+  DEVANT = [
+    { x: 4, y: 3.4, l: 64, h: 14, c: '#1d3352', a: 0.34, cle: 1 },
+    { x: -30, y: 9, l: 48, h: 6.4, c: '#192c4a', a: 0.2, cle: 5 },
+    { x: 34, y: 10.4, l: 52, h: 6.2, c: '#172945', a: 0.17, cle: 11 },
+  ];
+/* son bord, d'un bout à l'autre ; k : 1 dessus, sous zéro dessous ; d : plus bas de tant */
+const bord = (X, Y, { l, h, cle }, k, d = 0) =>
+  Array.from({ length: 27 }, (_, i) => {
+    const u = i / 13 - 1,
+      bosses = 0.62 + 0.24 * Math.sin(u * 3.1 + cle) + 0.14 * Math.sin(u * 7.3 + cle * 2.1);
+    return [X + u * l, Y + d - k * h * (1 - u * u) ** 0.8 * bosses];
+  });
+const lame = (x, y, t, o) => {
+  const [X, Y] = [x + o.x + 1.4 * Math.sin(t * 0.11 + o.cle), y + o.y],
+    dessus = bord(X, Y, o, 1),
+    forme = [...dessus, ...bord(X, Y, o, -0.3).reverse()].flat();
+  poly(o.c, forme);
+  /* le bord que la lune touche */
+  dans(forme, () => {
+    for (const d of [0.7, 0.42, 0.22]) poly('#7d9db8', [...dessus, ...bord(X, Y, o, 1, o.h * d).reverse()].flat(), o.a);
+  });
+};
+/* x, y : le nuage ; lx, ly : la lune, qui passe entre ses lames */
+function cacher(x, y, lx, ly, t) {
+  for (const o of DERRIERE) lame(x, y, t, o);
+  lumiere(() => halo('#9fc6dc', lx, ly, 26, 0.24, 5));
+  for (const o of DEVANT) lame(x, y, t, o);
 }
 
 export const BATEAUX = [
@@ -111,7 +146,7 @@ function peindreLHorizon(r, t, choses, depuis, sol) {
         }),
       ].sort((a, b) => b.z - a.z);
     let i = 0;
-    voute(oe, t);
+    voute(oe, t, r.ciel);
     RANGS.loin.forEach((z, j, R) => {
       while (i < L.length && L[i].z > z) L[i++].dessin(oe);
       if (j < R.length - 1 && z > depuis)

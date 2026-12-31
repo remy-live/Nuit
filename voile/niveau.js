@@ -2,6 +2,7 @@
    Elle monte à bord du second navire par son échelle de corde. Où sont les choses, et ce qu'on y fait : plan.js. */
 import { suite } from '../epaves/plan.js';
 import { Miroir } from '../miroir/niveau.js';
+import { doux } from '../film/dessin.js';
 import { lieu } from '../monde/niveau.js';
 import { K } from '../monde/plan.js';
 import { Decor } from './decor.js';
@@ -67,7 +68,7 @@ export function Voile({ depart = null } = {}) {
           ]),
         ],
         eaux: [[px(BASSIN.de), py(EAU), px(PUITS.a), py(0.8), 1]],
-        clair: { vers: LUNE.vers, force: LUNE.force, montre: LUNE.montre.map(py) },
+        clair: { lune: points([LUNE.ou]), force: LUNE.force, montre: LUNE.montre.map(py) },
         voiles: [
           {
             ...{ x: px(VOILE.u), haut: py(VOILE.haut), bas: py(VOILE.bas), course: VOILE.course * K },
@@ -98,7 +99,7 @@ export function Voile({ depart = null } = {}) {
     ),
     { m, P } = N;
   /* scene : 'loin', on voit tout · 'jeu' · 'adieu', elle descend la dune, et devant elle il y a de l'eau */
-  const e = (N.e = { t: 0, scene: depart ? 'jeu' : 'loin', depuis: 0, fin: 0, carte: 0 });
+  const e = (N.e = { t: 0, scene: depart ? 'jeu' : 'loin', depuis: 0, fin: 0, carte: 0, nuage: 1 });
   N.radeaux = m.corps.filter(b => b.rails);
   N.ou = () => ({ x: P.x / K + LARGE[0], y: -P.y / K });
   P.cire = 1;
@@ -108,10 +109,21 @@ export function Voile({ depart = null } = {}) {
   N.lanterne(1);
   P.prendreLampe();
 
+  /* un nuage cache la lune jusqu'à ce qu'elle soit sur le pont. Il s'en va : la clarté tombe, et l'eau s'en va avec elle là où la voile la laisse passer */
+  let vent = 0;
+  const degager = dt => {
+    const { x, y } = N.ou();
+    if (vent || (x > RUPTURE + 0.4 && y < 6.6 && P.sol)) vent += dt;
+    e.nuage = 1 - doux(vent, 0.6, 9);
+    m.clair.k = doux(1 - e.nuage, 0.05, 0.75);
+  };
+  degager(0);
+
   const scene = quoi => Object.assign(e, { scene: quoi, depuis: 0 });
   N.vivre = dt => {
     e.t += dt;
     e.depuis += dt;
+    degager(dt);
     if (!P.lampe && P.mode === 'releve') P.prendreLampe();
     if (e.scene === 'loin' && e.depuis > 5) scene('jeu');
     if (e.scene === 'jeu' && P.sol && P.x > px(RIVE - 6)) scene('adieu');
@@ -127,5 +139,8 @@ export function Voile({ depart = null } = {}) {
   };
   N.essai = 1;
   N.poser(depart ? 240 : 40);
+  /* pendant que les choses se posaient, le nuage n'a pas bougé */
+  vent = 0;
+  degager(0);
   return N;
 }

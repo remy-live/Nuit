@@ -64,10 +64,12 @@ export const RUPTURE = 13, // où finit le gaillard
   /* une lampe que quelqu'un a laissée sur le pont arrière : l'eau peut souffler la sienne */
   LAISSEE = [36.3, 7.12];
 /* la voile : où elle pend, d'où à où va sa toile quand elle est en bas, de combien elle monte ; et le mât */
-export const VOILE = { u: 22.2, haut: 11.8, bas: 5.1, course: 6.7, treuil: 17.7 },
+export const VOILE = { u: 22.2, haut: 9.95, bas: 5.1, course: 4.8, treuil: 17.7 },
   MAT = { u: 21.9, haut: 19.4 };
-/* où va la lumière de la lune, et de combien de pixels elle appelle l'eau ; les rayons qu'on voit, à l'endroit de la voile */
-export const LUNE = { vers: [1, 0.8], force: 70, montre: [16.4, 5.25] };
+/* ce qu'on voit quand on est aux bassins ; et la lune, à sa place dans cette image-là : c'est d'elle que partent les rayons.
+   De combien de pixels elle appelle l'eau ; et les rayons qu'on voit, à l'endroit de la voile */
+export const CADRE = { de: 13.4, a: 37, v: 8.1, haut: 380 },
+  LUNE = { ou: [16.5, 14.6], force: 70, montre: [12.3, 5.25] };
 /* la plaine d'où elle vient ; la dune que le vent a poussée contre la poupe ; et, tout au bout, un doigt d'eau */
 export const PLAINE = [
     [LARGE[0], 0.95],

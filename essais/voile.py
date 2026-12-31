@@ -14,7 +14,7 @@ window.DIT=()=>{const {N}=NUIT,{P,m}=N,o=ou();return o.x.toFixed(1)+','+o.y.toFi
 /* d'où qu'elle soit : elle monte à bord, hisse la voile, passe sur le radeau, puis la cloison, et attend que l'eau revienne */
 window.PAS=()=>{const {N}=NUIT,{P,m}=N,{x,y}=ou(),[a,b]=RAD(),k=m.voiles[0].k/23.5;
   if(N.occupe()){FAIRE('',.5);return}
-  if(P.mode==='mani'){if(k<6.65)FAIRE('r',.4);else{FAIRE('r',.6);FAIRE('u',.05);FAIRE('',.08)}return}
+  if(P.mode==='mani'){if(k<m.voiles[0].course/23.5-.05)FAIRE('r',.4);else{FAIRE('r',.6);FAIRE('u',.05);FAIRE('',.08)}return}
   if(P.mode==='echelle'){FAIRE('u',.6);return}
   if(P.mode==='hisse'||P.mode==='releve'||P.mode==='pend'){FAIRE('u',.4);return}
   if(x<5.7&&y<7.5){VA(5.34,5);FAIRE('u',5);return}
@@ -22,12 +22,12 @@ window.PAS=()=>{const {N}=NUIT,{P,m}=N,{x,y}=ou(),[a,b]=RAD(),k=m.voiles[0].k/23
   if(x<13.2){VA(13.6,4);FAIRE('r',.4);FAIRE('',.4);return}
   if(x>40){FAIRE('r',1);return}
   if(x>34.7&&y>6){VA(41,6);return}
-  if(x<22.6&&y>4.5){if(k>4.2&&a>4.2){VA(22.1,2);FAIRE('r',.1);FAIRE('ru',.4);FAIRE('r',.15);FAIRE('',.1);return}VA(17.3,4);AGIR('prendre la manivelle',.3);return}
+  if(x<22.6&&y>4.5){if(k>2.6&&a>4.2){VA(22.1,2);FAIRE('r',.1);FAIRE('ru',.4);FAIRE('r',.15);FAIRE('',.1);return}VA(17.3,4);AGIR('prendre la manivelle',.3);return}
   if(x<28.5){/* dans le premier bassin, ou sur son radeau */
     if(y>a-.35&&x>24.4&&x<26.8&&P.mode==='libre'){if(a>4){VA(26.1,1);FAIRE('ru',.45);FAIRE('r',.3);return}FAIRE('',.5);if(k<.2){FAIRE('l',.6)}return}
     if(a>4.4&&y>3){if(x>26.6)FAIRE('l',.3);FAIRE(x<24.6?'ru':'u',.4);return}
     VA(22.7,5);FAIRE('u',2.4);return}
-  if(x<29.2&&y>5.5){VA(28.85,1);if(b<3.3||k<1.5){FAIRE('ru',.2);FAIRE('r',.35);FAIRE('',.6)}else FAIRE('',.3);return}
+  if(x<29.2&&y>5.5){VA(28.85,1);if(b<3.3||k<1.2){FAIRE('ru',.2);FAIRE('r',.35);FAIRE('',.6)}else FAIRE('',.3);return}
   /* le second */
   if(y>b-.35&&P.mode==='libre'&&x>32.2&&x<34.6){if(b>4.1){VA(33.9,1);FAIRE('ru',.45);FAIRE('r',.35)}else FAIRE('',.5);return}
   if(b>4.3&&k<.3&&x<31){FAIRE('r',.3);FAIRE('u',.3);return}

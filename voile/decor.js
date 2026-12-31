@@ -7,7 +7,7 @@ import { aisselier, barrique, carene, echelle, mat, montant, piece, plancher } f
 import { chantier } from '../epaves/chantier.js';
 import { flanc } from '../epaves/coque.js';
 import { suite } from '../epaves/plan.js';
-import { T, borne, dans, dansTous, doux, entre, halo, hasard, lumiere, placer, poly } from '../film/dessin.js';
+import { T, borne, dans, dansTous, doux, entre, halo, hasard, lumiere, placer, poly, rect } from '../film/dessin.js';
 import { flammes } from '../grotte/coupe.js';
 import { carteDeLaLanterne, dansLeCadre, horizon } from '../monde/paysage.js';
 import { K, PLAN, enX, enY } from '../monde/plan.js';
@@ -15,10 +15,12 @@ import { peau, strates } from '../monde/strates.js';
 import { viser } from '../monde/vue.js';
 import {
   BASSIN,
+  CADRE,
   CLOISON,
   DUNE,
   FOND,
   LARGE,
+  LUNE,
   MAT,
   NEF,
   PLAINE,
@@ -143,12 +145,39 @@ export function Decor(N, { px, py }) {
       if (x > g && x < d) poly('#d9ecf0', [x - 5, y + 0.6, x, y + 0.2, x + 5, y + 0.6, x, y + 1], 0.5);
     }
   };
+  /* la lune est au ciel : elle ne bouge pas dans l'image. Quand on est aux bassins, elle est juste là d'où vient sa lumière */
+  const cadre = (r, { de, a, v, haut }) => ({
+    ...{ x: px((de + a) / 2), y: py(v) },
+    vh: Math.max(haut, ((a - de) * K * r.vh0) / r.vw0),
+  });
+  const enImage = r => {
+    const c = cadre(r, CADRE),
+      q = c.vh / 200;
+    return [r.vw / (r.vh / 100) + (px(LUNE.ou[0]) - c.x) / q, 100 + (py(LUNE.ou[1]) - c.y) / q];
+  };
+  /* sous le nuage, il fait plus sombre */
+  const assombrir = r => {
+    if (e.nuage < 0.01) return;
+    const { g } = T;
+    g.save();
+    g.globalCompositeOperation = 'multiply';
+    rect('#8f99c4', r.cx - 5, r.cy - 5, r.vw + 10, r.vh + 10, 0.6 * e.nuage);
+    g.restore();
+  };
   const ici = f => (g, r) => dansLeCadre(g, r, () => f(r));
   return {
     derriere: ici(r => {
       T.nuit = 0;
       regarder(r);
-      placer(DX, DY, 1, 0, () => horizon({ ...r, cx: r.cx - DX, cy: r.cy - DY }, m.t, choses, PLAN + 0.5, { lampe: null }));
+      const q = r.vh / 200,
+        lune = enImage(r);
+      m.clair.ou = [r.cx + lune[0] * q, r.cy + lune[1] * q];
+      placer(DX, DY, 1, 0, () =>
+        horizon(
+          { ...r, cx: r.cx - DX, cy: r.cy - DY, ciel: { lune, nuage: e.nuage } },
+          ...[m.t, choses, PLAN + 0.5, { lampe: null }],
+        ),
+      );
       peindre(mature);
       greement();
       peindre(fondDuNavire.L);
@@ -164,6 +193,7 @@ export function Decor(N, { px, py }) {
       dansTous([sable, navire], () => eclairer(0.7));
     }),
     devant: ici(r => {
+      assombrir(r);
       if (m.lampe.lum > 0.02) lumiere(() => halo('#ffb454', m.lampe.x, m.lampe.y, 44, 0.26 * m.lampe.lum, 5));
       if (r.vh > 500) carteDeLaLanterne(r, m.lampe);
     }),
@@ -171,11 +201,10 @@ export function Decor(N, { px, py }) {
     cadrer(r, P, m, k) {
       const u = N.ou().x,
         aspect = r.vw0 / r.vh0,
-        cadre = (a, b, v, vh) => ({ x: px((a + b) / 2), y: py(v), vh: Math.max(vh, ((b - a) * K) / aspect) }),
         aller = (a, b, k) => ({ x: entre(a.x, b.x, k), y: entre(a.y, b.y, k), vh: entre(a.vh, b.vh, k) }),
         marche = { x: P.x + 0.1 * 270 * aspect * P.f, y: P.y - 60, vh: 270 };
       /* les deux bassins, la voile et le treuil d'un seul coup d'œil */
-      let c = aller(marche, cadre(13.4, 37, 7.1, 356), doux(u, 7, 13.6));
+      let c = aller(marche, cadre(r, CADRE), doux(u, 7, 13.6));
       c = aller(c, marche, doux(u, 38, 45));
       if (e.scene === 'loin') c = { x: px(19), y: py(7.6), vh: borne((66 * K) / aspect, 640, 1300), vif: 0.03 };
       if (e.scene === 'adieu') c = { x: P.x + 120, y: py(4.6), vh: 300, vif: 0.02 };

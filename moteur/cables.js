@@ -13,7 +13,7 @@ function Cables(m, sc) {
     CHARIOT = { rapport: 1.9, elan: 0.014 },
     CHUTE = 11, // la lanterne descend : tant de pixels par seconde, pas plus
     REMONTE = 34,
-    VOILE = { rapport: 1.5, chute: 11 };
+    VOILE = { rapport: 1.2, chute: 8 };
   const treuil = (o, ...plus) => {
     const t = Object.assign({ sens: 1, r: 7, a: 0, om: 0, T: TIRAGE, cote: 1, ...o }, ...plus);
     m.treuils.push(t);

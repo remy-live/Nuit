@@ -629,8 +629,8 @@ function Rendu(cv) {
         s = 0.45 + HZ(i, 3) * 0.5;
       poly('#8fb0cf', [x - s, y, x, y - s, x + s, y, x, y + s], 0.35 + 0.3 * Math.sin(m.t * 1.3 + i));
     }
-    const lx = w * 0.8 - X * 0.02,
-      ly = h * 0.12;
+    /* là où sa lumière compte, elle est là d'où partent ses rayons */
+    const [lx, ly] = m.clair ? [m.clair.lune[0] - X, m.clair.lune[1] - Y] : [w * 0.8 - X * 0.02, h * 0.12];
     const lu = Array.from({ length: 22 }, (_, i) => {
       const a = (i / 22) * TAU + 0.2,
         q = 11 * (0.99 + HZ(i, 40) * 0.02);
@@ -2112,43 +2112,43 @@ function Rendu(cv) {
     limb('#4b3b50', a[0], a[1] - 1, 0.7, b[0], b[1] - 1.2, 0.8);
     for (let i = 0; i <= n; i += 2) limb('#8a7768', R[0][i][0], R[0][i][1] + 1, 0.4, R[0][i][0] + 0.4, R[0][i][1] - 4.4, 0.4);
   };
-  /* le clair de lune (clair.js), dans l'air : des rayons côte à côte. Ils viennent tous du ciel ; ceux que la voile n'arrête pas vont se poser. */
+  /* le clair de lune (clair.js), dans l'air : ses rayons partent d'elle et s'ouvrent. Ceux que la voile n'arrête pas vont se poser.
+     c.ou : où un niveau l'a peinte ; tant que ce n'est pas là d'où vient sa lumière, on n'en montre pas les rayons */
   let derniers = { cle: '', L: [] };
   function clairDeLune() {
     const c = m.clair,
       [e] = m.ecrans;
     if (!c?.montre || !e) return;
-    const [ux, uy] = c.vers,
+    const [X, Y] = c.lune,
+      [x, y] = c.ou || c.lune,
+      vus = c.k * cl(1.3 - Math.hypot(x - X, y - Y) / 90, 0, 1),
       [h0, h1] = c.montre,
-      PAS = 7,
+      PAS = 5,
       cle = `${Math.round(e.y0)}`;
-    /* jusqu'où va chacun : on ne le cherche que si la voile a bougé */
-    if (derniers.cle !== cle) {
+    if (vus < 0.02) return;
+    /* jusqu'où va chacun : on ne le cherche que si la voile a bougé. 1 : jusqu'à elle ; plus : au-delà */
+    if (derniers.cle !== cle || derniers.m !== m) {
       const L = [];
       for (let h = h0; h <= h1; h += PAS) {
-        const passe = h < e.y0 || h > e.y1;
-        let d = 0;
-        if (passe) while (d < 700 && m.dist(e.x + ux * d, h + uy * d) > 0) d += 5;
-        L.push([h, d]);
+        const [dx, dy] = [e.x - X, h - Y],
+          pas = 5 / Math.hypot(dx, dy);
+        let t = 1;
+        if (h < e.y0 || h > e.y1) while (t < 6 && m.dist(X + dx * t, Y + dy * t) > 0) t += pas;
+        L.push([h, t]);
       }
-      derniers = { cle, L };
+      derniers = { cle, m, L };
     }
-    const LONG = 900,
-      clair = '#a9d6ee',
-      lueur = (L, a) => {
-        if (L.length < 2) return;
-        const p = [];
-        for (const [h] of L) p.push(e.x - ux * LONG, h - uy * LONG);
-        for (const [h, d] of [...L].reverse()) p.push(e.x + ux * d, h + uy * d);
-        poly(clair, p, a);
-      };
+    const lueur = (L, a) => {
+      if (L.length < 2) return;
+      poly('#a9d6ee', [x, y, ...L.flatMap(([h, t]) => [X + (e.x - X) * t, Y + (h - Y) * t])], a * vus);
+    };
     g.save();
     g.globalCompositeOperation = 'lighter';
     /* ceux qui passent, ceux qu'elle arrête : des groupes de rayons voisins, plus pâles au bord */
     const { L } = derniers;
     for (let i = 0; i < L.length;) {
       let j = i;
-      while (j < L.length && L[j][1] > 0 === L[i][1] > 0) j++;
+      while (j < L.length && L[j][1] > 1 === L[i][1] > 1) j++;
       for (const [b, a] of [
         [0, 0.055],
         [1, 0.04],
