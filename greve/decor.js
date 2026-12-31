@@ -6,7 +6,8 @@ import { flammes } from '../grotte/coupe.js';
 import { carteDeLaLanterne, dansLeCadre, horizon } from '../monde/paysage.js';
 import { K, PLAN, enX, enY, relief } from '../monde/plan.js';
 import { viser } from '../monde/vue.js';
-import { BASSIN, CIME, EN_FACE, FOND, LARGE, PAROI, SABLE, TROU, X, Y } from './plan.js';
+import { pasDuRang } from '../monde/sable.js';
+import { BASSIN, CIME, EN_FACE, FOND, LARGE, PAROI, QUAI, SABLE, TROU, X, Y } from './plan.js';
 
 const COUPE = ['#5d5070', '#4d4263', '#3d3556', '#2e2948', '#211f3a', '#17172d'];
 const COTE = 523; // là où finit la ville, sur la carte (monde/plan.js)
@@ -37,14 +38,32 @@ const COUPES = [
   [20, -0.2],
   [29, 0.2],
   [40, -0.6],
+  [90, -1.4],
 ];
+/* son bord, à cette distance. Le sable d'un rang est une ligne brisée : il ne faut pas que sa pente, là où il monte à la ville, dépasse d'elle. */
+const bords = new Map();
+const bord = e => {
+  if (bords.has(e)) return bords.get(e);
+  const z = PLAN + e,
+    x = COTE - 0.3 * e + 3 + 1.4 * Math.sin(e * 0.21),
+    pas = pasDuRang(z);
+  let i = Math.floor(x / pas) + 2;
+  while (i * pas > x - 30 && relief(i * pas, z) < Y + 6) i--;
+  const b = Math.max(x, (i + 1) * pas + 0.3);
+  bords.set(e, b);
+  return b;
+};
 function falaiseAuLoin(oe, z, suivant = z) {
-  const d = z - PLAN,
-    bord = e => COTE - 0.3 * e + 3 + 1.4 * Math.sin(e * 0.21);
+  const d = z - PLAN;
   if (d < 0 || d > 84) return;
   const pied = e => [oe.X(bord(e) + 2.6, PLAN + e), oe.Y(relief(bord(e) + 2.6, PLAN + e), PLAN + e)],
     L = [...pied(Math.max(0, suivant - PLAN)), ...pied(d)];
-  COUPES.forEach(([v, u], i) => L.push(oe.X(bord(d) + u + 0.45 * Math.sin(i * 2.1 + d * 0.31), z), oe.Y(Y + v, z)));
+  /* elle monte jusqu'au plateau de la ville ; au bout du cap, il descend */
+  const haut = Math.max(...[8, 12, 20, 40].map(k => relief(bord(d) - k, z))) + 0.6;
+  COUPES.forEach(([v, u], i) => {
+    if (i && Y + COUPES[i - 1][0] > haut) return;
+    L.push(oe.X(bord(d) + u + 0.45 * Math.sin(i * 2.1 + d * 0.31), z), oe.Y(Math.min(Y + v, haut), z));
+  });
   if (L[0] < -20 && L[2] < -20 && L.at(-2) < -20) return;
   poly(melange('#1e1c37', '#3f4a6c', borne(d / 84, 0, 1) ** 0.7), [...L, -40, L.at(-1), -40, L[1]]);
 }
@@ -52,7 +71,7 @@ export function Decor(N, { px, py, mats, baleines }) {
   const { m, P, e } = N,
     [DX, DY] = [px(0) - enX(X), py(0) - enY(-Y)],
     points = p => p.map((v, k) => (k % 2 ? py(v) : px(v))),
-    masse = points([...SABLE, 84, FOND + 2, LARGE[1] + 60, FOND, LARGE[1] + 60, FOND - 30, -9, FOND - 30, -3.4, -5]),
+    masse = points([...SABLE, CIME.x + 7.7, FOND + 2, LARGE[1] + 60, FOND, LARGE[1] + 60, FOND - 30, -9, FOND - 30, -3.4, -5]),
     enFace = points([...EN_FACE, LARGE[1] + 80, CIME.y, LARGE[1] + 80, FOND - 30, 80, FOND - 30]),
     paroi = points([...PAROI, 0.4, 0.5, 0, -12, -80, -40, -80, 80, -0.4, 80]),
     choses = [...AU_LOIN.map(q => ({ z: q[1], dessin: oe => matAuLoin(oe, q) }))],
@@ -135,18 +154,24 @@ export function Decor(N, { px, py, mats, baleines }) {
     if (r.cx + r.vw > px(BASSIN.de - 2)) nappe(BASSIN.de - 1.4, BASSIN.a + 3, 0.1, BASSIN.fond - 0.6);
   };
   /* le sable en coupe : ses couches, de moins en moins claires */
+  const lit = u => 2.6 * Math.exp(-(((u - QUAI.a + 1) / 4) ** 2)) - 1.4 * doux(u, QUAI.a - 2, QUAI.a + 6);
   const coupe = r => {
     const [u0, u1] = [LARGE[0] + r.cx / K - 2, LARGE[0] + (r.cx + r.vw) / K + 2];
-    COUPE.forEach((c, i) => {
-      if (!i) return poly(c, [r.cx, r.cy, r.cx + r.vw, r.cy, r.cx + r.vw, r.cy + r.vh, r.cx, r.cy + r.vh]);
+    /* le haut de chaque couche ; elle s'arrête sous le haut de la suivante */
+    const haut = i => {
+      if (!i) return [r.cx - 60, r.cy, r.cx + r.vw + 60, r.cy];
+      if (i === COUPE.length) return [r.cx - 60, r.cy + r.vh + 9, r.cx + r.vw + 60, r.cy + r.vh + 9];
       const p = [],
         v0 = 0.5 - i * 1.15 - i * i * 0.16;
       for (let u = Math.floor(u0 / 2) * 2; u <= u1 + 2; u += 2)
-        p.push(
-          px(u),
-          py(v0 - 1.4 * borne((u - 28) / 9, 0, 1) + 0.24 * Math.sin(u * 0.37 + i * 1.9) + 0.3 * (hasard(u, i) - 0.5)),
-        );
-      poly(c, [...p, r.cx + r.vw + 60, r.cy + r.vh + 9, r.cx - 60, r.cy + r.vh + 9]);
+        p.push(px(u), py(v0 + lit(u) + 0.24 * Math.sin(u * 0.37 + i * 1.9) + 0.3 * (hasard(u, i) - 0.5)));
+      return p;
+    };
+    COUPE.forEach((c, i) => {
+      const dessous = haut(i + 1),
+        p = haut(i);
+      for (let k = dessous.length - 2; k >= 0; k -= 2) p.push(dessous[k], dessous[k + 1] + 2);
+      poly(c, p);
     });
   };
   const bord = () => {
@@ -157,6 +182,38 @@ export function Decor(N, { px, py, mats, baleines }) {
       bas.unshift(SABLE[i], SABLE[i + 1] - 0.1 - 0.06 * hasard(i, 2));
     }
     poly('#8b7c9c', points([...L, ...bas]));
+  };
+  /* le quai : un tablier, deux pieux, et les planches qui retiennent le sable */
+  const quai = () => {
+    const { de, a, haut, pied } = QUAI;
+    poly('#2a2138', points([a - 0.34, haut - 0.1, a, haut - 0.1, a, pied - 1, a - 0.34, pied - 1]));
+    for (let v = haut - 0.5, i = 0; v > pied - 0.8; v -= 0.42, i++)
+      poly(i % 2 ? '#5b4660' : '#4d3b54', points([a - 0.16, v + 0.36, a, v + 0.36, a, v, a - 0.16, v]));
+    poly('#3a2f4c', points([de - 0.5, haut - 0.24, a + 0.12, haut - 0.24, a + 0.12, haut - 0.06, de - 0.5, haut - 0.06]));
+    for (let u = de - 0.5; u < a; u += 0.44)
+      poly('#5b4660', points([u, haut - 0.12, u + 0.4, haut - 0.12, u + 0.4, haut + 0.01, u, haut + 0.01]));
+    /* une bitte, où l'on amarrait */
+    poly(
+      '#241c34',
+      points([
+        a - 0.52,
+        haut,
+        a - 0.5,
+        haut + 0.3,
+        a - 0.58,
+        haut + 0.36,
+        a - 0.58,
+        haut + 0.44,
+        a - 0.2,
+        haut + 0.44,
+        a - 0.2,
+        haut + 0.36,
+        a - 0.28,
+        haut + 0.3,
+        a - 0.26,
+        haut,
+      ]),
+    );
   };
   const ici = f => (g, r) => dansLeCadre(g, r, () => f(r));
   return {
@@ -177,6 +234,7 @@ export function Decor(N, { px, py, mats, baleines }) {
         eclairer(0.8);
       });
       bord();
+      quai();
       baleines.dessine(r);
     }),
     devant: ici(r => {
@@ -189,39 +247,50 @@ export function Decor(N, { px, py, mats, baleines }) {
     cadrer(r, P, m, k) {
       const { petit } = baleines,
         u = N.ou().x,
+        v = -P.y / K,
         aspect = r.vw0 / r.vh0,
-        /* près des mâts, on voit les lampes hissées ; sur l'eau, on est avec eux ; au pied de la falaise, on voit la lampe tout en haut */
-        mats = 1 - doux(u, 33, 40),
-        haut = doux(u, 62, 69),
-        vh = entre(entre(300, 390, mats), 520, haut),
-        w = vh * aspect,
-        /* ce qui est en l'air, on le suit du regard ; et le petit, tant qu'il n'est pas chez sa mère */
-        retrouve = petit.etat === 'libre' ? 1 : 0,
-        vers =
-          (petit.etat === 'coince' && petit.ou !== 'eau') || retrouve
-            ? petit.x
-            : m.billes.length > 12
-              ? m.billes.reduce((x, q) => x + q.x, 0) / m.billes.length
-              : null,
-        cote =
-          vers === null || u > 34 || petit.etat === 'passeur'
-            ? w * 0.12 * P.f * (1 - haut)
-            : borne((vers - P.x) * entre(0.55, 0.8, retrouve), -0.3 * w, entre(0.3, 0.4, retrouve) * w);
-      viser(
-        r,
-        k,
-        e.scene === 'loin'
-          ? { x: px(27), y: py(4), vh: borne((66 * K) / aspect, 700, 1400), vif: 0.03 }
-          : e.scene === 'pres'
-            ? { x: entre(P.x, petit.x, 0.55), y: py(-0.3), vh: 128, vif: 0.08 }
-            : {
-                x: Math.max(P.x + cote, px(-1.6) + w / 2),
-                y: entre(P.y - vh * entre(entre(0.2, 0.27, mats), 0.02, retrouve), Math.min(P.y + 30, py(6.8)), haut),
-                vh,
-                vif: P.y < py(2) && u > 62 ? 0.08 : 0.045,
-                tout: { x: px(42), y: py(11), vh: borne((100 * K) / aspect, 800, 1900) },
-              },
+        aller = (a, b, k) => ({ x: entre(a.x, b.x, k), y: entre(a.y, b.y, k), vh: entre(a.vh, b.vh, k) }),
+        /* vers x, mais elle reste dans l'image */
+        vers = (x, w, k) => P.x + borne((x - P.x) * k, -0.3 * w, 0.35 * w),
+        devant = w => P.x + 0.12 * w * P.f,
+        enLAir = petit.etat === 'coince' && petit.ou !== 'eau';
+      /* près des mâts, on voit les lampes hissées, et on suit ce qui est en l'air */
+      const mats = () => {
+          const vh = 300,
+            w = vh * aspect,
+            n = m.billes.length;
+          const x = enLAir ? petit.x : n > 12 && u < BASSIN.de + 2 ? m.billes.reduce((x, q) => x + q.x, 0) / n : null;
+          return { x: x === null ? devant(w) : vers(x, w, 0.55), y: P.y - 0.27 * vh, vh };
+        },
+        /* du quai, on voit une lampe boire en bas, et partager en haut */
+        quai = () => {
+          /* le petit est à son pied : on le voit qui attend */
+          if (petit.etat === 'passeur') return { x: px(36.4), y: py(2.8), vh: 340 };
+          const vh = borne(660 / aspect, 366, 560);
+          return { x: Math.max(px(26), px(40.2) - (vh * aspect) / 2), y: py(4.6), vh };
+        },
+        /* quand il retrouve sa mère, on les regarde */
+        retrouvailles = () => ({ x: vers(petit.x, 350 * aspect, 0.8), y: entre(P.y, petit.y, 0.55), vh: 350 }),
+        surLEau = () => ({ x: devant(390 * aspect), y: P.y - 78, vh: 390 }),
+        /* au pied de l'autre falaise, on voit la lampe tout en haut */
+        enFace = () => ({ x: P.x, y: Math.min(P.y + 30, py(6.8)), vh: 520 });
+      let c = mats();
+      c = aller(c, surLEau(), doux(u, BASSIN.de + 1.5, BASSIN.de + 8));
+      c = aller(c, enFace(), doux(u, CIME.x - 14.3, CIME.x - 7.3));
+      c = aller(
+        c,
+        quai(),
+        doux(u, QUAI.de - 2.5, QUAI.de) * (1 - doux(u, QUAI.a, QUAI.a + 1)) * doux(v, QUAI.haut - 1.4, QUAI.haut),
       );
+      if (petit.etat === 'libre') c = retrouvailles();
+      if (e.scene === 'pres') c = { x: entre(P.x, petit.x, 0.55), y: py(-0.3), vh: 128, vif: 0.08 };
+      if (e.scene === 'loin') c = { x: px(28), y: py(4), vh: borne((66 * K) / aspect, 700, 1400), vif: 0.03 };
+      else c.x = Math.max(c.x, px(-1.6) + (c.vh * aspect) / 2);
+      viser(r, k, {
+        vif: v < 2 && u > CIME.x - 14 ? 0.08 : 0.045,
+        ...c,
+        tout: { x: px(43), y: py(11), vh: borne((103 * K) / aspect, 800, 1900) },
+      });
     },
   };
 }

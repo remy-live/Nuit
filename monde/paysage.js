@@ -75,9 +75,31 @@ const bateau = (qui, oe, x, y, z, taille, couche, feu) => {
     return;
   peindre();
 };
+/* ce qui est loin peut être moins fin que Doriane : on le peint à part, sur moins de pixels, puis on le pose. T.fond : la part qu'on en garde. */
+const FOND = document.createElement('canvas');
+function aLHorizon(f) {
+  const { g, fond = 1 } = T;
+  if (fond >= 1) return f();
+  const { width, height } = g.canvas,
+    [l, h] = [Math.ceil(width * fond), Math.ceil(height * fond)],
+    { a, b, c, d, e, f: y } = g.getTransform(),
+    o = FOND.getContext('2d', { alpha: false });
+  if (FOND.width !== l || FOND.height !== h) [FOND.width, FOND.height] = [l, h];
+  o.setTransform((a * l) / width, (b * h) / height, (c * l) / width, (d * h) / height, (e * l) / width, (y * h) / height);
+  T.g = o;
+  f();
+  T.g = g;
+  g.save();
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.drawImage(FOND, 0, 0, width, height);
+  g.restore();
+}
 /* tout ce qui est derrière le plan : le ciel, puis la plaine jusqu'à nous, et ce qui est posé dessus à son rang. depuis : là où une ville la cache, elle s'arrête à cette distance ; sol : ce que le sable doit savoir (monde/sable.js) ; sol.apres(oe, z, suivant) : ce que le lieu pose sur chaque rang, une fois peint */
 export function horizon(r, t, choses = [], depuis = 0, sol) {
   nouvelleImage();
+  aLHorizon(() => peindreLHorizon(r, t, choses, depuis, sol));
+}
+function peindreLHorizon(r, t, choses, depuis, sol) {
   dansLImage(r, () => {
     const oe = camera(r),
       L = [
@@ -91,7 +113,8 @@ export function horizon(r, t, choses = [], depuis = 0, sol) {
     voute(oe, t);
     RANGS.loin.forEach((z, j, R) => {
       while (i < L.length && L[i].z > z) L[i++].dessin(oe);
-      if (j < R.length - 1 && z > depuis) bande(oe, z, R[j + 1], t, 230, { ...sol, suite: j < R.length - 2 });
+      if (j < R.length - 1 && z > depuis)
+        bande(oe, z, R[j + 1], t, 230, { ...sol, suite: j < R.length - 2 && R[j + 1] > depuis });
       sol?.apres?.(oe, z, R[j + 1]);
     });
   });

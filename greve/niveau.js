@@ -1,21 +1,21 @@
 /* ═════════════ LE BANC DE SABLE ═════════════
-   Au pied de la falaise. La mer est partie, et elle a laissé un baleineau dans un trou d'eau ; sa mère est dans l'autre bassin, derrière les dunes.
+   Au pied de la falaise. La mer est partie, et elle a laissé un baleineau dans un trou d'eau ; sa mère est dans l'autre bassin, derrière un vieux quai.
      l'eau va à la lumière : une lanterne basse boit ce qui est sous elle, et la porte ; il y bondit
-     haute, elle voit les autres par-dessus les dunes, et elles se partagent l'eau. Celle du trou ne suffit pas à deux : il faut aller en chercher chez sa mère
+     deux lanternes qui se voient se partagent l'eau. Celle du trou ne suffit pas à deux : il faut aller en chercher chez sa mère, et la lampe du quai la remonte
      libre, il porte Doriane à travers le bassin. On allume au pied de l'autre falaise, on hisse ; la mère souffle, et le jet passe par-dessus */
 import { K } from '../monde/plan.js';
 import { lieu } from '../monde/niveau.js';
 import { Baleines } from './baleines.js';
 import { Decor } from './decor.js';
 import { Mats } from './mats.js';
-import { BASSIN, CIME, CORDE, EN_FACE, FOND, HAUT, LAISSEE, LARGE, PAROI, SABLE, TROU } from './plan.js';
+import { BASSIN, CIME, CORDE, EN_FACE, FOND, GREVE, HAUT, LAISSEE, LARGE, PAROI, QUAI, SABLE, TROU } from './plan.js';
 
 const px = u => (u - LARGE[0]) * K,
   py = v => -v * K,
   points = p => p.map((v, k) => (k % 2 ? py(v) : px(v)));
 /* depart : 'sable', quand elle est déjà en bas ; 'libre', quand le petit a retrouvé sa mère */
 export function Greve({ depart = null } = {}) {
-  const debut = depart === 'libre' ? [30.2, 0.5] : depart ? [6.2, 0.02] : [CORDE.x - 0.1, 13],
+  const debut = depart === 'libre' ? [GREVE.de + 0.6, 0.05] : depart ? [6.2, 0.02] : [CORDE.x - 0.1, 13],
     N = lieu(
       {
         nom: 'Le banc de sable',
@@ -30,6 +30,7 @@ export function Greve({ depart = null } = {}) {
           [px(TROU.de), py(TROU.y), px(TROU.a), py(TROU.fond), 1],
           [px(BASSIN.de), py(BASSIN.y), px(BASSIN.a + 0.6), py(BASSIN.fond), 1],
         ],
+        echelles: [{ x: px(QUAI.a) + 6, y0: py(QUAI.haut), y1: py(QUAI.pied), s: -1 }],
         torches: [LAISSEE.map((v, k) => (k ? py(v) : px(v)))],
         cordes: [
           {

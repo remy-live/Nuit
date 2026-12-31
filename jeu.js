@@ -28,8 +28,17 @@ const $ = q => document.querySelector(q),
   piste = $('#piste'),
   rendu = Rendu(toile),
   LARGE = [280, 460],
+  NET = 2, // deux pixels par point : ce qui est loin n'en demande pas plus, même sur un écran plus fin
   AFFICHE = 8, // l'image qui attend, avant qu'on commence
   PASSAGE = 1.6, // le temps que met une scène à remplacer l'autre
+  /* quand l'image traîne, on peint moins de pixels : d'abord ce qui est loin, puis tout. [l'image, le fond], en part des pixels de l'écran */
+  PALIERS = [
+    [1, 1],
+    [1, 0.6],
+    [0.8, 0.6],
+    [0.65, 0.6],
+    [0.55, 0.6],
+  ],
   REGARD = 0.8; // et, dans le phare, un tableau à remplacer sa chambre
 let scene = 'affiche', // affiche, film, jeu, fin
   marche = false,
@@ -42,7 +51,7 @@ let scene = 'affiche', // affiche, film, jeu, fin
   avant = 0,
   reste = 0,
   W = 340,
-  finesse = 1, // la part des pixels de l'écran qu'on peint vraiment
+  palier = 0, // où l'on en est des PALIERS
   dort = 0;
 /* le panneau où l'on règle son visage */
 const atelier = Atelier($('#visage'), () => marche || peindre());
@@ -120,15 +129,24 @@ function cadrerPage() {
     haut = page.clientHeight;
   W = borne((200 * l) / haut, ...LARGE);
   const large = Math.min(l, (haut * W) / 200),
+    [finesse, fond] = PALIERS[palier],
     q = Math.min(window.devicePixelRatio || 1, 2400 / large) * finesse;
+  T.fond = fond * Math.min(1, NET / q);
   toile.width = Math.round(large * q);
   toile.height = Math.round(((large * 200) / W) * q);
   toile.style.width = large + 'px';
   toile.style.height = (large * 200) / W + 'px';
   peindre();
 }
-/* le débit : on le mesure, et pendant un essai on l'affiche. Si l'image traîne, on peint moins de pixels, jamais moins d'images. Et si ça ne change rien, le frein est ailleurs : on rend sa finesse à l'image. */
+/* le débit : on le mesure, et pendant un essai on l'affiche. Si l'image traîne, on descend d'un palier, jamais moins d'images. Et si ça ne change rien, le frein est ailleurs : on remonte. */
 const debit = { n: 0, s: 0, calcul: 0, dessin: 0, avant: 0, fini: false };
+/* un autre lieu, une autre mesure */
+function remesurer() {
+  Object.assign(debit, { n: 0, s: 0, calcul: 0, dessin: 0, avant: 0, fini: false });
+  if (!palier) return;
+  palier = 0;
+  cadrerPage();
+}
 function mesurer(dt, calcul, dessin) {
   if (dt >= 0.1) return;
   debit.n++;
@@ -140,11 +158,13 @@ function mesurer(dt, calcul, dessin) {
     ms = v => (v / debit.n).toFixed(1).replace('.', ',') + ' ms';
   $('#vitesse').textContent =
     `${Math.round(images)} images/s · calcul ${ms(debit.calcul)} · dessin ${ms(debit.dessin)}` +
-    (finesse < 1 ? ` · finesse ${Math.round(finesse * 100)} %` : '');
+    (palier ? ` · palier ${palier}` : '');
   if (images < 48 && !debit.fini) {
-    if (debit.avant && images < debit.avant * 1.1) [finesse, debit.fini] = [1, true];
-    else if (finesse > 0.55) [finesse, debit.avant] = [finesse * 0.8, images];
-    else debit.fini = true;
+    const inutile = debit.avant && images < debit.avant * 1.08;
+    debit.fini = inutile || palier === PALIERS.length - 1;
+    if (inutile) palier--;
+    else if (!debit.fini) palier++;
+    debit.avant = images;
     cadrerPage();
   }
   debit.n = debit.s = debit.calcul = debit.dessin = 0;
@@ -234,6 +254,7 @@ function jouerA(lieu, autour = lieu.autour || {}) {
   loupe = 1;
   rendu.saut = 1;
   reste = 0;
+  remesurer();
   lacherTout();
   scene = 'jeu';
   partir();
@@ -577,7 +598,11 @@ window.NUIT = {
   get t() {
     return t;
   },
-  get finesse() {
-    return finesse;
+  get palier() {
+    return palier;
+  },
+  set palier(k) {
+    palier = k;
+    cadrerPage();
   },
 };

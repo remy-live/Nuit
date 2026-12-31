@@ -17,7 +17,7 @@ export const RANGS = (() => {
   return { loin: loin.reverse(), pres };
 })();
 /* le relief le long d'un rang : assez de points pour que le dos d'un banc soit une courbe, d'aussi loin qu'on le voie */
-const pasDuRang = z => 1.1 + Math.abs(z - PLAN + 2.4) * 0.055;
+export const pasDuRang = z => 1.1 + Math.abs(z - PLAN + 2.4) * 0.055;
 /* devant nous, la côte est en coupe : le sol n'y est que le fond de la mer */
 const memoire = [new Map(), new Map()];
 const noeud = (z, i, coupe) => {
@@ -185,8 +185,13 @@ export function bande(
     noyee = tout.every(p => p[1] < niveau),
     seche = tout.every(p => p[1] >= niveau);
   /* pas plus bas que le rang suivant : le reste, c'est lui qui le peindra */
-  const pied = suite ? Math.min(bas, B.reduce((v, p) => Math.max(v, Y(p)), -1e4) + 3) : bas;
-  if (pied > -10) poly(noyee ? eau : sec, [...dos, W + 14, pied, -14, pied]);
+  const dessous = suite
+    ? B.map(p => [X(p), Math.min(bas, Y(p) + 3)]).reverse()
+    : [
+        [W + 14, bas],
+        [-14, bas],
+      ];
+  if (dessous.some(([, y]) => y > -10)) poly(noyee ? eau : sec, [...dos, ...dessous.flat()]);
   if (!noyee && !seche) rive(A, B, niveau, { X, Y, g, eau });
   if (!seche && !surEau) scintiller(oe, z1, t, h, niveau);
   surEau?.(z0);

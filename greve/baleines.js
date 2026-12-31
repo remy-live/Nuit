@@ -9,16 +9,18 @@ import { EVENT, echine, peindre } from './baleine.js';
 import { BASSIN, CIME, PLACE } from './plan.js';
 
 const POIDS = 330,
-  ELAN = 280, // le plus grand saut dont il est capable, au départ
+  ELAN = 300, // le plus grand saut dont il est capable, au départ
   PETIT = { s: 0.78, robe: '#4d7096' },
   MERE = { s: 2.5, robe: '#33496f' },
   SELLE = -15.4, // la hauteur du dos, là où il est plat
   RIVE = BASSIN.de + 3.6, // là où il l'attend : la queue au bord
-  AUPRES = 69.6, // là où il la dépose, contre le dos de sa mère
+  AUPRES = CIME.x - 5.75, // là où il la dépose : contre le dos de sa mère, elle n'a qu'un pas à faire
   POSTE = CIME.x - 3.6, // sa mère, le nez contre la falaise
   /* un souffle, en secondes : il monte, il tient, il retombe doucement */
   SOUFFLE = [0.8, 6, 10.4],
   REPOS = 2.2,
+  LONG = 52, // du milieu au bout du nez
+  ELLE = { w: 8, h: 40 }, // la place qu'elle prend, debout
   EAU = '#0f4560'; // la couleur de l'eau, dans l'ombre
 export function Baleines(N, { px, py, mats }) {
   const { m, P } = N,
@@ -30,7 +32,8 @@ export function Baleines(N, { px, py, mats }) {
       vx: 0,
       vy: 0,
       a: 0,
-      sens: 1,
+      tour: 0,
+      vire: 0,
       cap: 1,
       nage: 0,
       cambre: 0,
@@ -40,10 +43,10 @@ export function Baleines(N, { px, py, mats }) {
       ou: 'eau',
     }),
     petit = creature(PETIT, px(15.2), py(-1.2)),
-    mere = creature(MERE, px(44), py(-3)),
+    mere = creature(MERE, px(BASSIN.de + 12.4), py(-3)),
     surface = py(BASSIN.y);
-  Object.assign(petit, { etat: 'coince', bond: 0, gene: 0 });
-  Object.assign(mere, { etat: 'attend', jet: 0, repos: 0, sens: -1, cap: -1 });
+  Object.assign(petit, { etat: 'coince', bond: 0, gene: 0, chez: px(15.4) });
+  Object.assign(mere, { etat: 'attend', jet: 0, repos: 0, tour: Math.PI, cap: -1 });
   /* leur dos : une selle plate, de l'épaule aux reins. On s'y tient debout ; elle n'existe que quand il sort de l'eau. */
   const dos = (q, de, a) => {
     const b = m.ajoute({
@@ -56,13 +59,16 @@ export function Baleines(N, { px, py, mats }) {
   };
   dos(petit, -15, 41);
   dos(mere, -7, 37);
-  const surLui = q => P.sol?.b === q.dos;
+  const surLui = q => P.sol?.b === q.dos,
+    /* cap : de quel côté il veut aller ; tour : vers où il regarde vraiment. Il se tourne d'abord, il avance ensuite. */
+    regarde = (q, cap) => Math.cos(q.tour) * cap,
+    elan = (q, v) => v * entre(0.15, 1, borne(regarde(q, Math.sign(v)), 0, 1));
   const suivre = (q, dt) => {
     const { B } = q.dos,
-      dehors = q.ou === 'eau' && !!q.offre;
+      dehors = q.ou === 'eau' && !!q.offre && (surLui(q) || regarde(q, 1) > 0.95);
     if (B.isActive() !== dehors) B.setActive(dehors);
     if (!dehors) return (q.offert = 0);
-    const [x, y] = [q.x + q.selle[0] * Math.sign(q.sens), q.y + q.selle[1]];
+    const [x, y] = [q.x + q.selle[0] * Math.cos(q.tour), q.y + q.selle[1]];
     if (!q.offert) B.setTransform(planck.Vec2(x * S, y * S), 0);
     q.offert = 1;
     const p = B.getPosition();
@@ -73,22 +79,26 @@ export function Baleines(N, { px, py, mats }) {
     const n = eau.nappe(x, y);
     return n && n.fond - n.haut > 3 ? n : null;
   };
-  /* ── le saut ── le plus petit élan qui y mène ; s'il est à sa portée, et que rien n'est en travers */
-  const lancer = (q, x, y) => {
-    const dx = x - q.x,
-      h = q.y - y,
-      r = Math.hypot(h, dx),
-      v2 = POIDS * (h + r);
-    if (v2 > ELAN * ELAN) return null;
-    const v = Math.sqrt(v2),
-      ang = Math.atan2(h + r, Math.abs(dx) || 0.01),
-      [vx, vy] = [Math.sign(dx || 1) * v * Math.cos(ang), -v * Math.sin(ang)],
-      T1 = Math.abs(dx) > 4 ? dx / vx : v / POIDS;
-    for (let i = 1; i < 12; i++) {
-      const t = (T1 * i) / 12;
-      if (m.dist(q.x + vx * t, q.y + vy * t + 0.5 * POIDS * t * t) < 9) return null;
+  /* ── le saut ── parmi tous les élans qui y mènent, le plus petit qui ne rencontre rien. Il passe au-dessus d'elle, jamais au travers. */
+  const LIBRE = [ELLE.w + 22, ELLE.h + 14];
+  const voler = (q, x, y, T) => {
+    const [vx, vy] = [(x - q.x) / T, (y - q.y) / T - (POIDS * T) / 2];
+    if (vx * vx + vy * vy > ELAN * ELAN) return null;
+    for (let i = 1; i < 16; i++) {
+      const t = (T * i) / 16,
+        [X, Y] = [q.x + vx * t, q.y + vy * t + (POIDS * t * t) / 2];
+      if (m.dist(X, Y) < 9) return null;
+      if (Math.abs(X - P.x) < LIBRE[0] && Y > P.y - LIBRE[1] && Y < P.y + 14) return null;
     }
     return { vx, vy };
+  };
+  const lancer = (q, x, y) => {
+    const T = Math.sqrt((2 * Math.hypot(x - q.x, y - q.y)) / POIDS); // le temps du plus petit élan
+    for (let k = 1; k < 2.4; k += 0.06) {
+      const v = voler(q, x, y, T * k);
+      if (v) return v;
+    }
+    return null;
   };
   const viser = q => {
     const C = m
@@ -127,7 +137,7 @@ export function Baleines(N, { px, py, mats }) {
     q.cap = 1; // il regarde du côté de sa mère
     q.but = { a: -tour * 0.8, cambre: -0.62, bat: 0.35 * Math.sin(q.nage) };
     if (!l.feu || l.tient < 1500) Object.assign(q, { ou: 'air', l: null });
-    else if (large >= 1 && (q.attente += dt) > 1.1) {
+    else if (large >= 1 && (q.attente += dt) > 1.1 && regarde(q, 1) > 0.9) {
       const v = viser(q);
       if (v) sauter(q, v);
     } else if (large < 1) q.attente = 0;
@@ -144,18 +154,18 @@ export function Baleines(N, { px, py, mats }) {
     if (q.etat === 'coince') {
       /* une lampe tient de l'eau au-dessus de lui : il vient dessous. Sinon il va et vient, et regarde du côté de sa mère. */
       const l = m.cercles().find(l => l.feu && l.tient > 600 && Math.abs(l.x - q.x) < 130 && l.y > q.y - 130),
-        x = l ? l.x - 4 : px(15.4) + 22 * Math.sin(q.t * 0.35);
+        x = l ? l.x - 4 : q.chez + 22 * Math.sin(q.t * 0.35);
       vx = echoue ? 0 : borne((x - q.x) * 1.2, -34, 34);
       if (!l && !echoue) q.cap = Math.cos(q.t * 0.35) > -0.55 ? 1 : -1;
-      if (l && l.tient >= PLACE && (q.attente += dt) > 0.5) {
-        q.cap = 1;
+      if (l) q.cap = 1;
+      if (l && l.tient >= PLACE && (q.attente += dt) > 0.5 && regarde(q, 1) > 0.9) {
         const v = lancer(q, l.x, l.y + 0.3 * l.rayon);
         if (v) return sauter(q, v);
       }
       if (!l) q.attente = 0;
     } else vx = q.vers == null ? 0 : borne((q.vers - q.x) * 1.4, -q.allure, q.allure);
-    q.vx += (vx - q.vx) * Math.min(1, (q.etat === 'coince' ? 2 : 1.4) * dt);
-    if (Math.abs(q.vx) > 14 && q.etat !== 'coince') q.cap = Math.sign(q.vx);
+    if (Math.abs(vx) > 14 && q.etat !== 'coince' && !surLui(q)) q.cap = Math.sign(vx);
+    q.vx += ((q.etat === 'coince' ? vx : elan(q, vx)) - q.vx) * Math.min(1, (q.etat === 'coince' ? 2 : 1.4) * dt);
     q.but = {
       a: borne(q.vy / 160, -0.3, 0.3),
       cambre: 0.06 * Math.sin(q.nage * 0.5),
@@ -183,7 +193,7 @@ export function Baleines(N, { px, py, mats }) {
           m.sons.push('plouf');
           eclabousser(q, 22);
           if (q.x > px(BASSIN.de) && q.etat === 'coince') Object.assign(q, { etat: 'libre', depuis: 0 });
-          q.attente = 0;
+          Object.assign(q, { attente: 0, chez: q.x });
         }
         Object.assign(q, { l: null, ou: 'eau' });
         q.vx *= avant === 'air' ? 0.5 : 1;
@@ -203,9 +213,9 @@ export function Baleines(N, { px, py, mats }) {
     q.y += q.vy * dt;
     /* le sable l'arrête ; sur une pente, il glisse */
     for (const u of [-26, 0, 28]) {
-      const e = 9 - m.dist(q.x + u * q.s * q.cap, q.y + 3);
+      const e = 9 - m.dist(q.x + u * q.s * Math.cos(q.tour), q.y + 3);
       if (e <= 0) continue;
-      const [a, b] = m.pente(q.x + u * q.s * q.cap, q.y + 3);
+      const [a, b] = m.pente(q.x + u * q.s * Math.cos(q.tour), q.y + 3);
       q.x += a * e * 0.6;
       q.y += b * e * 0.6;
       const c = q.vx * a + q.vy * b;
@@ -220,9 +230,10 @@ export function Baleines(N, { px, py, mats }) {
     q.depuis += dt;
     q.allure = 95;
     if (q.etat === 'libre') {
-      /* ils tournent l'un autour de l'autre */
-      q.vers = mere.x + 60 * Math.sin(q.depuis * 1.1) * (q.depuis < 5 ? 1 : 0);
-      if (q.depuis > 5.4) Object.assign(q, { etat: 'passeur', depuis: 0 });
+      /* il fait le tour de sa mère : par-derrière, et il revient par-devant */
+      const passe = q.x > mere.x + LONG * (mere.s + q.s);
+      Object.assign(q, { derriere: passe ? 0 : 1, vers: mere.x + LONG * (mere.s + q.s) + 30 });
+      if (passe) Object.assign(q, { etat: 'passeur', depuis: 0 });
       return;
     }
     q.offre = 1;
@@ -232,7 +243,7 @@ export function Baleines(N, { px, py, mats }) {
       q.monte = (q.monte || 0) + dt;
       q.vers = q.monte > 0.5 ? px(AUPRES) : q.x;
       q.allure = 105;
-      q.cap = q.monte > 0.5 ? 1 : q.cap;
+      q.cap = 1;
       return;
     }
     q.monte = 0;
@@ -256,16 +267,17 @@ export function Baleines(N, { px, py, mats }) {
     const enLAir = petit.ou !== 'eau' || petit.gene > 0.6;
     if (petit.etat === 'coince')
       /* elle va et vient ; quand il est en l'air, elle vient au bord et elle attend */
-      q.vers = enLAir ? px(BASSIN.de + 9) : px(44) + 130 * Math.sin(q.t * 0.16);
-    else if (petit.etat === 'libre') q.vers = px(BASSIN.de + 11);
+      q.vers = enLAir ? px(BASSIN.de + 13) : px(BASSIN.de + 12.4) + 130 * Math.sin(q.t * 0.16);
+    else if (petit.etat === 'libre') q.vers = px(BASSIN.de + 13);
     else {
       q.vers = px(POSTE);
       q.offre = Math.abs(q.x - q.vers) < 30 ? 1 : 0;
     }
     if (petit.etat === 'coince' && enLAir && Math.abs(q.x - q.vers) < 40) q.cap = -1;
     else if (petit.etat === 'passeur' && Math.abs(q.x - q.vers) < 40) q.cap = 1;
-    else if (Math.abs(q.vx) > 9) q.cap = Math.sign(q.vx);
-    q.vx += (borne((q.vers - q.x) * 0.8, -q.allure, q.allure) - q.vx) * Math.min(1, 0.9 * dt);
+    const vx = borne((q.vers - q.x) * 0.8, -q.allure, q.allure);
+    if (Math.abs(q.x - q.vers) >= 40 && Math.abs(vx) > 9) q.cap = Math.sign(vx);
+    q.vx += (elan(q, vx) - q.vx) * Math.min(1, 0.9 * dt);
     const y = surface + (q.offre ? 17 * q.s - 14 : 17 * q.s - 5 + 9 * Math.sin(q.t * 0.5)) - (q.jet ? 2 : 0);
     q.vy += ((y - q.y) * 2.2 - q.vy) * Math.min(1, 2.4 * dt);
     q.x += q.vx * dt;
@@ -275,7 +287,7 @@ export function Baleines(N, { px, py, mats }) {
   /* ── le souffle ── une lampe brille en haut de la falaise : elle souffle, et ce qui est sur l'évent monte avec l'eau */
   const event = q => {
     const [u, v] = echine(EVENT, q);
-    return [q.x + u * q.s * Math.sign(q.sens), q.y + v * q.s];
+    return [q.x + u * q.s * Math.cos(q.tour), q.y + v * q.s];
   };
   const HAUTEUR = surface - py(CIME.y + 4);
   const jet = () => {
@@ -331,32 +343,43 @@ export function Baleines(N, { px, py, mats }) {
     q.a += (b.a - q.a) * k;
     q.cambre += (b.cambre - q.cambre) * Math.min(1, 3 * dt);
     q.bat = b.bat;
-    q.sens += borne(q.cap - q.sens, -dt * (q === mere ? 1.2 : 2.6), dt * (q === mere ? 1.2 : 2.6));
+    /* elle se tourne en passant le nez devant nous : lente à partir, lente à s'arrêter */
+    const vite = q === mere ? 1 : 2.4;
+    q.vire += (borne(((q.cap < 0 ? Math.PI : 0) - q.tour) * 2.6, -vite, vite) - q.vire) * Math.min(1, 4 * dt);
+    q.tour = borne(q.tour + q.vire * dt, 0, Math.PI);
+    q.virage = (0.6 * q.vire) / vite;
   };
   const montrer = q =>
     peindre(q.x, q.y, q.s, {
-      ...{ a: q.a, sens: q.sens, cambre: q.cambre, bat: q.bat, robe: q.robe },
+      ...{ a: q.a, tour: q.tour, virage: q.virage, cambre: q.cambre, bat: q.bat, robe: q.robe },
       ...{
         oeil: q.gene > 0.6 && Math.sin(q.t * 0.9) > 0.2 ? 0 : (q.t * 0.23) % 1 < 0.965 ? 1 : 0,
         nageoire: Math.sin(q.nage * 0.6),
       },
     });
-  /* l'eau est devant eux : ce qui trempe prend sa couleur */
-  const voiler = q => {
-    if (q.l) {
-      const { x, y, rayon } = q.l;
-      return poly(
+  /* l'eau est devant eux : ce qui trempe prend sa couleur. Un seul voile pour les deux, quand ils sont l'un devant l'autre. */
+  const voiler = () => {
+    if (petit.l) {
+      const { x, y, rayon } = petit.l;
+      poly(
         EAU,
         Array.from({ length: 22 }, (_, i) => [x + rayon * Math.cos(i * 0.2856), y + rayon * Math.sin(i * 0.2856)]).flat(),
         0.3,
       );
     }
-    const L = eau.nappes(q.x - 60 * q.s, q.x + 60 * q.s, q.y - 60).filter((n, i) => i % 3 === 0 && n.fond - n.haut > 1);
-    if (L.length < 2) return;
-    const bas = q.y + 34 * q.s,
-      dessous = [];
-    for (const n of L) dessous.unshift(n.x, Math.max(n.haut + 1, Math.min(bas, n.fond)));
-    poly(EAU, [...L.flatMap(n => [n.x, n.haut + 1]), ...dessous], q === mere ? 0.46 : 0.34);
+    let B = [petit, mere]
+      .filter(q => q.ou === 'eau')
+      .map(q => ({ de: q.x - 60 * q.s, a: q.x + 60 * q.s, haut: q.y - 60, bas: q.y + 34 * q.s }));
+    if (B.length > 1 && B[0].de < B[1].a && B[1].de < B[0].a) {
+      const [p, q] = B;
+      B = [{ de: Math.min(p.de, q.de), a: Math.max(p.a, q.a), haut: Math.min(p.haut, q.haut), bas: Math.max(p.bas, q.bas) }];
+    }
+    for (const { de, a, haut, bas } of B) {
+      const L = eau.nappes(de, a, haut).filter((n, i) => i % 3 === 0 && n.fond - n.haut > 1);
+      if (L.length < 2) continue;
+      const dessous = L.flatMap(n => [[n.x, Math.max(n.haut + 1, Math.min(bas, n.fond))]]).reverse();
+      poly(EAU, [...L.flatMap(n => [n.x, n.haut + 1]), ...dessous.flat()], 0.42);
+    }
   };
   return {
     petit,
@@ -377,11 +400,9 @@ export function Baleines(N, { px, py, mats }) {
       while (buees[0]?.t > 2) buees.shift();
     },
     dessine(r) {
-      for (const q of [mere, petit]) {
-        if (Math.abs(q.x - r.cx - r.vw / 2) > r.vw / 2 + 60 * q.s) continue;
-        montrer(q);
-        voiler(q);
-      }
+      for (const q of petit.derriere ? [petit, mere] : [mere, petit])
+        if (Math.abs(q.x - r.cx - r.vw / 2) < r.vw / 2 + 60 * q.s) montrer(q);
+      voiler();
     },
     /* leur souffle, et le grand jet, devant tout */
     souffles() {
