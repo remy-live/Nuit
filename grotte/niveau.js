@@ -12,7 +12,7 @@ import { lieu } from '../monde/niveau.js';
 import { QUAI, X, Y } from '../quartier/plan.js';
 import { Rempart } from '../rempart/niveau.js';
 import { Decor } from './decor.js';
-import { LA_TRAPPE } from './tableaux.js';
+import { Montee } from './montee.js';
 import {
   BALANCE,
   BLOC,
@@ -170,10 +170,10 @@ export function Grotte({ x = 46.9, sens = 1, depart = null } = {}) {
       penche: 0,
       vite: 0,
       pied,
-      debit: 0,
-      coups: 0,
       attend: 0,
       vient: 0,
+      noir: 0,
+      lueur: 1,
     });
   m.torches.push(lampe);
   /* commencer plus loin, c'est avoir allumé ce qu'il y a avant */
@@ -234,6 +234,15 @@ export function Grotte({ x = 46.9, sens = 1, depart = null } = {}) {
     if (depart === 'eau') N.lanterne(0);
   }
 
+  const { lac: reserve } = GRAND,
+    milieuDuLac = px((reserve.de + reserve.a) / 2),
+    niveauDuLac = () => m.eau.nappe(milieuDuLac, py(reserve.fond + 1))?.haut ?? py(GRAND.eau),
+    monter = Montee(m, {
+      ...{ g: px(GRAND.de), d: px(GRAND.a), haut: py(QUAI), fond: py(GRAND.fond + 0.3) },
+      prendre: q => m.eau.puiser(milieuDuLac, py(reserve.fond + 0.4), q),
+      rendre: q => m.eau.verserA(milieuDuLac, py(reserve.fond + 0.4), q, 0),
+    });
+
   /* la pousser : elle part comme part ce qui est pendu. Au bon moment, elle va plus loin ; à contretemps, on l'arrête. */
   m.usages.push({
     nom: 'pousser la lanterne',
@@ -253,26 +262,52 @@ export function Grotte({ x = 46.9, sens = 1, depart = null } = {}) {
       m.sons.push(['choc', 0.18, 'fer']);
     },
   });
-  /* la trappe est fermée. Elle y frappe ; si elle attend, sa lumière passe entre les planches, et suffit. Dehors, quelqu'un vient voir. */
-  const milieu = px((GRAND.trappe.de + GRAND.trappe.a) / 2),
-    dessousDeLaTrappe = () => P.y < py(1.2) && Math.abs(P.x - milieu) < 1.3 * K;
-  m.usages.push({
-    ...{ nom: 'frapper à la trappe', x: milieu, y: py(2.9), r: 34, duree: 0.5, a: 0.3 },
-    quand: () => !e.vient && dessousDeLaTrappe(),
-    fais() {
-      e.coups++;
-      m.sons.push(['choc', 0.5, 'bois']);
-      for (const u of [-0.5, 0.1, 0.6]) m.verse(milieu + u * K, py(GRAND.trappe.y - GRAND.trappe.e - 0.1), 0, 0, 1.6);
-    },
-  });
+  /* ── LA TRAPPE ── sur le plateau, elle ne peut pas l'atteindre. Quelqu'un marche là-haut, et chaque pas fait tomber l'eau qui dormait dans les pierres : le premier éteint la lampe de la niche, les autres la sienne.
+     Il fait noir : la suite se passe au bout de la ville (rempart/), où l'on arrive dans la même obscurité. */
+  const milieuDuTrou = (GRAND.trappe.de + GRAND.trappe.a) / 2,
+    milieu = px(milieuDuTrou),
+    derniere = lampesDesNiches.at(-1),
+    plateau = m.corps.filter(b => b.rails).at(-1),
+    /* [quand, où], et d'où l'eau tombe ; de l'un à l'autre, il approche */
+    PAS_LOURDS = [
+      [0.35, 104.4],
+      [0.95, 103.1],
+      [1.55, GRAND.a - 0.75, 2.8],
+      [2.15, GRAND.trappe.a - 0.2, GRAND.trappe.y - GRAND.trappe.e - 0.1],
+      [2.75, milieuDuTrou, GRAND.trappe.y - GRAND.trappe.e - 0.1],
+    ];
+  const surLePlateau = () =>
+    derniere.feu &&
+    P.mode === 'libre' &&
+    P.y < py(GRAND.niches.at(-1)[1] - 0.2) &&
+    Math.abs(P.y - (plateau.y - plateau.h / 2)) < 3 &&
+    Math.abs(P.x - plateau.x) < plateau.w / 2;
   const appeler = dt => {
-    if (e.vient) {
-      e.vient += dt;
-      if (e.vient > 1.3 && !N.cine) N.montrer(LA_TRAPPE, () => (N.passe = () => Rempart()));
+    if (!e.vient) {
+      e.attend = surLePlateau() ? e.attend + dt : 0;
+      if (e.attend > 0.5) e.vient = dt;
       return;
     }
-    if (dessousDeLaTrappe()) e.attend += dt;
-    if (e.coups > 1 || e.attend > 8) e.vient = dt;
+    const avant = e.vient;
+    e.vient += dt;
+    for (const [k, [quand, u, v]] of PAS_LOURDS.entries()) {
+      if (avant < quand && e.vient >= quand) {
+        m.sons.push(['choc', 0.16 + 0.07 * k, v > 3 ? 'bois' : 'pierre']);
+        m.secousse = Math.max(m.secousse, 0.2);
+      }
+      /* il en tombe un moment ; et tant qu'il marche sur les planches, il en tombe entre elles */
+      const flamme = k < PAS_LOURDS.length - 1 ? derniere : m.lampe,
+        dure = flamme.feu && k > 1 ? 4 : 0.45;
+      if (!v || e.vient < quand || e.vient > quand + dure) continue;
+      /* des planches, elle goutte sur toute la largeur du trou ; de la voûte, juste sous son pied */
+      const [large, gouttes] = v > 3 ? [0.74, 3] : [0.2, 2];
+      for (let i = 0; i < gouttes; i++)
+        m.verse(px((v > 3 ? milieuDuTrou : u) + (Math.random() * 2 - 1) * large), py(v), 0, 0, 0.9);
+    }
+    /* plus une flamme : le temps que l'œil s'y fasse, et on est de l'autre côté */
+    e.lueur += (derniere.feu - e.lueur) * 0.15;
+    e.noir = m.lampe.feu || derniere.feu ? 0 : e.noir + dt;
+    if (e.noir > 0.7) N.passe = () => Rempart({ suite: { t: m.t, x: N.ou().x } });
   };
   const toutesLes = (s, dt) => Math.floor(e.t / s) !== Math.floor((e.t - dt) / s);
   N.vivre = dt => {
@@ -298,22 +333,17 @@ export function Grotte({ x = 46.9, sens = 1, depart = null } = {}) {
       libre = !dessus || dessus.haut > py(GRAND.bord) - 1;
     if (libre && dx < 1.05 && !porte.but) m.sons.push(['choc', 0.3, 'bois']);
     porte.but = libre && dx < (porte.but ? 1.5 : 1.05) ? 1 : dx < 0.5 ? porte.but : 0;
-    /* la plus haute lampe allumée du grand puits appelle l'eau du lac, jusque sous elle. Elle vient par le fond, de partout à la fois, sans à-coup. */
-    const { de: g, a: d, sous, lac: reserve } = GRAND,
-      vers = lampesDesNiches.reduce((y, t) => (t.feu ? Math.min(y, t.y + sous * K) : y), 1e9),
-      monte = (m.eau.nappes(px(g), px(d), py(QUAI)).reduce((v, n) => v + n.haut - vers, 0) * m.eau.DX) / (px(d) - px(g));
-    e.debit += (borne(monte / K, 0, 1) * 0.6 - e.debit) * 0.025;
-    if (e.debit > 0.004) {
-      const pris = m.eau.puiser(px((reserve.de + reserve.a) / 2), py(reserve.fond + 0.4), (e.debit * K * (px(d) - px(g))) / 60);
-      for (let i = 0; i < 9; i++) m.eau.verserA(entre(px(g), px(d), (i + 0.5) / 9), py(GRAND.fond + 0.3), pris / 9, 0);
-    }
+    /* la plus haute lampe allumée du grand puits appelle l'eau du lac */
+    monter(lampesDesNiches.reduce((y, t) => (t.feu ? Math.min(y, t.y + GRAND.sous * K) : y), niveauDuLac()));
     const lac = m.eau.nappe(px(44), py(EAU - 2));
     if (lac && lac.haut < py(EAU) - 2) m.vider(px(36), px(53.6), 0.002);
     if (!P.lampe && P.mode === 'releve') P.prendreLampe();
     appeler(dt);
+    P.leve += ((e.vient > 0.4 ? 1 : 0) - P.leve) * 0.06;
   };
-  /* tant qu'elle tombe, elle ne peut rien */
-  N.occupe = () => (e.t < 0.12 ? { d: 1 } : e.tombee < 0.5 && e.t < 4);
+  /* tant qu'elle tombe, elle ne peut rien ; quand on marche là-haut, elle vient sous la trappe, et elle écoute */
+  const ecouter = () => (Math.abs(P.x - milieu) > 3 && P.mode === 'libre' ? { [P.x < milieu ? 'r' : 'l']: 1 } : 1);
+  N.occupe = () => (e.vient ? ecouter() : e.t < 0.12 ? { d: 1 } : e.tombee < 0.5 && e.t < 4);
   N.essai = 1;
   /* où elle est, dans les mesures du quartier (pour les essais) */
   N.ou = () => ({ x: (P.x - DX - enX(0)) / (enX(1) - enX(0)) - X, y: -(P.y - enY(0)) / (enY(1) - enY(0)) - Y });

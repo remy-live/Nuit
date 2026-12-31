@@ -388,7 +388,7 @@ function Postures(D) {
       z.m2 = [1, -18 - Math.sin(t * 8) * 1.5];
       z.ln = 0.3;
       z.na = 0.35;
-    } else z.na = Math.sin(t * 0.7) * 0.06 + (r > 3 && r < 4.5 ? -0.22 : 0);
+    } else z.na = lp(Math.sin(t * 0.7) * 0.06 + (r > 3 && r < 4.5 ? -0.22 : 0), -0.46, P.leve);
   }
 
   /* ═══ CE QU'ELLE FAIT EN PLUS ═══ chaque retouche ne connaît que la pose qu'on lui donne */
@@ -463,11 +463,11 @@ function Postures(D) {
     if (P.demi > 0) z.hy += Math.sin(P.demi * Math.PI) * 1.2;
   }
 
-  /* ce qui la porte bouge ou penche : les bras en balancier */
+  /* ce qui la porte bouge ou penche : les bras en balancier. Ce qui glisse entre des rails reste de niveau : elle s'y tient droite. */
   function garderLEquilibre(z, t) {
     const q = P.sol.b;
     const bouge = () => Math.abs(D.penche(q)) > 0.07 || Math.abs(q.B.getAngularVelocity()) > 0.3;
-    const k = (M.inst = lp(M.inst || 0, q && (q.sub || q.bascule || (!q.fixe && bouge())) ? 1 : 0, 0.08));
+    const k = (M.inst = lp(M.inst || 0, q && !q.rails && (q.sub || q.bascule || (!q.fixe && bouge())) ? 1 : 0, 0.08));
     if (k <= 0.03 || P.porte) return;
     const pousse = q ? q.B.getAngularVelocity() * P.f * 6 + D.penche(q) * P.f * 14 : 0;
     const w = cl(pousse, -9, 9) + Math.sin(t * 2.7) * 1.5;

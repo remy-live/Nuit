@@ -8,6 +8,7 @@ import { viser } from '../monde/vue.js';
 import { QUAI } from '../quartier/plan.js';
 import { LOINTAINS, rue } from '../quartier/decor.js';
 import { PANS, couches, flammes, murDuGrandPuits } from './coupe.js';
+import { FENTES, Trappe, cadrerLaTrappe } from './trappe.js';
 import {
   BALANCE,
   BLOC,
@@ -68,7 +69,9 @@ export function Decor(N, { px, py, DX }) {
     ferme = points(VIDE.slice(2, -2)),
     masses = MASSES.map(points);
 
-  /* ── la ville, au-dessus ── la même qu'en haut, vue par la même caméra */
+  /* ── la ville, au-dessus ── la même qu'en haut, vue par la même caméra ; à ce bout de la rue, le brouillard est tombé */
+  const trappe = Trappe(m, { px, py }),
+    pres = () => borne((P.x - px(GRAND.de - 2)) / (2 * K), 0, 1);
   const ville = [...LOINTAINS, ...rue(0, { fissure: () => 1 })];
   const enHaut = r => {
     if (r.cy > py(-1.2)) return;
@@ -81,6 +84,8 @@ export function Decor(N, { px, py, DX }) {
         { lampe: m.lampe },
       ),
     );
+    trappe.ville(r, pres());
+    if (r.cx + r.vw > px(GRAND.trappe.de)) trappe.couvercle();
     eclairer(0.8, true);
   };
   /* ce que les flammes ravivent : le fanal, et sa lanterne */
@@ -369,6 +374,7 @@ export function Decor(N, { px, py, DX }) {
   };
   lampe.dessin = fanalPendu(lampe);
   lampe.b.dessin = () => {};
+  m.corps.find(b => b.trappe).dessin = () => {};
   /* dans l'épaisseur du quai, tant qu'il tient, on ne voit que la rue */
   for (const b of m.corps) if (b.mur) b.dessin = (g, q) => q.mur || pave(g, q);
 
@@ -386,6 +392,13 @@ export function Decor(N, { px, py, DX }) {
       if (P.mode === 'corde') lampe.dessin(T.g);
       if (m.lampe.lum > 0.02) lumiere(() => halo('#ffb454', m.lampe.x, m.lampe.y, 44, 0.26 * m.lampe.lum, 5));
       for (const q of m.torches) if (q.feu) lumiere(() => halo('#ffb454', q.x, q.y, 70, 0.3, 6));
+      /* quand les flammes meurent, il ne reste que les fentes */
+      if (e.vient) {
+        const reste = Math.max(m.lampe.lum, e.lueur);
+        trappe.noir(r, FENTES, borne(1.1 - 1.1 * reste, 0, 1), { bas: GRAND.niches.at(-1)[1] });
+        if (!m.lampe.feu) trappe.fumee(m.lampe, e.noir);
+      }
+      trappe.brume(r, pres());
       if (r.vh > 500) carteDeLaLanterne(r, m.lampe);
     }),
     /* un morceau de pavé cassé en deux est encore un pavé */
@@ -394,6 +407,7 @@ export function Decor(N, { px, py, DX }) {
     },
     teinte: teinte(m, clarte),
     cadrer(r, P, m, k) {
+      if (e.vient) return cadrerLaTrappe(r, k, { px, py }, (py(0) - P.y) / K);
       const vite = borne((Math.abs(P.vy) - 120) / 260, 0, 1),
         dessous = borne((py(QUAI) + 60 - P.y) / -160, 0, 1), // sous le quai, on voit plus large
         eau = borne((P.y - py(-5)) / 60, 0, 1) * borne((px(56) - P.x) / 60, 0, 1),

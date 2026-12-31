@@ -48,7 +48,7 @@ export const NOYE = {
   CORDE = { x: 84.7, haut: -0.72, bas: -5.5 },
   PONTON = { de: 81.3, a: 84.3, y: -6.55, e: 0.16 },
   HERSE = { x: 86.72, bas: -6.56, haut: -4.5 }, // elle est sur le mur : l'eau passe, pas elle
-  /* 4. LE GRAND PUITS : il monte jusque sous la ville. Un plateau y flotte ; dans les parois, trois niches, et une lampe à côté de chacune, sur le mur du fond. Du plateau, elle se hisse dans une niche ; la lampe allumée, l'eau monte jusqu'à elle, et le plateau avec. Celle d'en dessous se noie.
+  /* 4. LE GRAND PUITS : il monte jusque sous la ville. Un plateau y flotte ; dans les parois, trois niches, et une lampe à côté de chacune, sur le mur du fond. Du plateau, elle se hisse dans une niche ; la lampe allumée, l'eau monte jusqu'à elle, et le plateau avec. Celle d'en dessous se noie. La dernière est basse : du plateau, la trappe reste hors de portée.
      niches : [de quel côté, son sol, à quelle hauteur est sa lampe]. L'eau vient d'un lac, à côté, par un conduit grillagé : il baisse d'autant. */
   GRAND = {
     de: 97.6,
@@ -59,7 +59,7 @@ export const NOYE = {
     niches: [
       [1, -5.35, 1.3],
       [-1, -2.45, 1.3],
-      [1, 0.45, 1.65],
+      [1, 0.45, 0.45],
     ],
     haute: 2.1,
     creuse: 1.7,
