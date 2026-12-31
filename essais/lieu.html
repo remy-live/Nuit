@@ -1,76 +1,154 @@
-<!doctype html><html lang="fr"><head><meta charset="utf-8"><base href="../"></head><body><canvas id=c width=1280 height=752></canvas>
-<script src="moteur/planck.min.js"></script>
-<script src="moteur/monde.js"></script>
-<script src="moteur/eau.js"></script>
-<script src="moteur/levee.js"></script>
-<script src="moteur/reserves.js"></script>
-<script src="moteur/etats.js"></script>
-<script src="moteur/maconnerie.js"></script>
-<script src="moteur/vent.js"></script><script src="moteur/feu.js"></script>
-<script src="moteur/rouages.js"></script>
-<script src="moteur/lumiere.js"></script>
-<script src="moteur/gestes.js"></script>
-<script src="moteur/doriane/outils.js"></script>
-<script src="moteur/doriane/corps_physique.js"></script>
-<script src="moteur/doriane/appuis.js"></script>
-<script src="moteur/doriane/contact_eau.js"></script>
-<script src="moteur/doriane/objets.js"></script>
-<script src="moteur/doriane/actions.js"></script>
-<script src="moteur/doriane/mouvements.js"></script>
-<script src="moteur/doriane/mouvements/a_pied.js"></script>
-<script src="moteur/doriane/mouvements/a_terre.js"></script>
-<script src="moteur/doriane/mouvements/rebord.js"></script>
-<script src="moteur/doriane/mouvements/corde.js"></script>
-<script src="moteur/doriane/mouvements/echelle.js"></script>
-<script src="moteur/doriane/mouvements/nage.js"></script>
-<script src="moteur/doriane/mouvements/tonneau.js"></script>
-<script src="moteur/doriane/mouvements/machines.js"></script>
-<script src="moteur/doriane/postures.js"></script>
-<script src="moteur/doriane/transition.js"></script>
-<script src="moteur/doriane/doriane.js"></script>
-<script src="moteur/corps.js"></script>
-<script src="moteur/betes.js"></script><script src="moteur/ennemis-eau.js"></script>
-<script src="moteur/rendu.js"></script>
-<script src="moteur/aplat.js"></script>
-<script src="moteur/coiffures.js"></script>
-<script src="moteur/tete.js"></script>
-<script src="moteur/mains.js"></script>
-<script src="moteur/portrait.js"></script>
-<script type="module">
-/* un lieu tout seul, sans la page du jeu : pour essayer ses mécanismes. lieu.py s'en sert. */
-import { Descente } from './descente/niveau.js';
-import { Tour } from './tour/niveau.js';
-import { PAS, cap, ou } from './tour/plan.js';
-import { ATTIRANCE, ENIGMES, ENNEMIS, FEU, ONDEES, TEMPS } from './zone/enigmes.js';
-import { AU_PHARE, AUTOUR, FALAISE, FOND_DE_LA_MER, VERS_LE_PORT } from './zone/etapes.js';
-const ETAPES = [...AU_PHARE, ...FALAISE, ...FOND_DE_LA_MER, ...VERS_LE_PORT, ...AUTOUR];
-import { ETATS } from './zone/etats.js';
-import { QUARTIER } from './zone/quartier.js';
-import { SOUS_LA_VILLE } from './zone/sous-la-ville.js';
-window.AUTOUR = { ou, cap, y: d => { const q = PAS.find(p => d >= p[0] && d <= p[1]); return q[2] + ((q[3] - q[2]) * (d - q[0])) / (q[1] - q[0]); } };
-window.COMMENCER = quoi => {
-  const t0 = performance.now(), N = (window.N = /^q\d/.test(quoi) ? QUARTIER[quoi.slice(1)].monter() : /^v\d/.test(quoi) ? SOUS_LA_VILLE[quoi.slice(1)].monter() : /^g\d/.test(quoi) ? ETATS[quoi.slice(1)].monter() : /^o\d/.test(quoi) ? ONDEES[quoi.slice(1)].monter() : /^s\d/.test(quoi) ? TEMPS[quoi.slice(1)].monter() : /^e\d/.test(quoi) ? ENIGMES[quoi.slice(1)].monter() : /^m\d/.test(quoi) ? ENNEMIS[quoi.slice(1)].monter() : /^f\d/.test(quoi) ? FEU[quoi.slice(1)].monter() : /^a\d/.test(quoi) ? ATTIRANCE[quoi.slice(1)].monter() : /^t\d/.test(quoi) ? ETAPES[quoi.slice(1)].monter() : /^d\d/.test(quoi) ? DECORS[quoi.slice(1)].monter() : { descente: Descente, tour: Tour }[quoi]());
-  window.I = { l: 0, r: 0, u: 0, d: 0, a: 0, up: 0, ap: 0 };
-  return performance.now() - t0;
-};
-window.J = (k, s, vu) => {
-  for (const q of 'lruda') { const v = k.includes(q) ? 1 : 0; if (v && !I[q]) { if (q === 'u') I.up = 1; if (q === 'a') I.ap = 1; } I[q] = v; }
-  for (let i = 0; i < Math.round(s * 60); i++) { N.pas(I); vu?.(); }
-};
-window.E = () => { const { P, m, but } = N; return { x: +P.x.toFixed(1), y: +P.y.toFixed(1), mode: P.mode, vy: +P.vy.toFixed(0), im: +P.im.toFixed(2), lampe: P.lampe, feu: m.lampe.feu, l: [m.lampe.x | 0, m.lampe.y | 0], but: but?.nom, sauf: P.sauf.map(Math.round) }; };
-PAL[0] = '#130a26';
-import { DECORS } from './decors/decors.js';
-import { T } from './film/dessin.js';
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <base href="../" />
+  </head>
+  <body>
+    <canvas id="c" width="1280" height="752"></canvas>
+    <script src="moteur/planck.min.js"></script>
+    <script src="moteur/monde.js"></script>
+    <script src="moteur/eau.js"></script>
+    <script src="moteur/levee.js"></script>
+    <script src="moteur/reserves.js"></script>
+    <script src="moteur/etats.js"></script>
+    <script src="moteur/maconnerie.js"></script>
+    <script src="moteur/vent.js"></script>
+    <script src="moteur/feu.js"></script>
+    <script src="moteur/rouages.js"></script>
+    <script src="moteur/lumiere.js"></script>
+    <script src="moteur/gestes.js"></script>
+    <script src="moteur/doriane/outils.js"></script>
+    <script src="moteur/doriane/corps_physique.js"></script>
+    <script src="moteur/doriane/appuis.js"></script>
+    <script src="moteur/doriane/contact_eau.js"></script>
+    <script src="moteur/doriane/objets.js"></script>
+    <script src="moteur/doriane/actions.js"></script>
+    <script src="moteur/doriane/mouvements.js"></script>
+    <script src="moteur/doriane/mouvements/a_pied.js"></script>
+    <script src="moteur/doriane/mouvements/a_terre.js"></script>
+    <script src="moteur/doriane/mouvements/rebord.js"></script>
+    <script src="moteur/doriane/mouvements/corde.js"></script>
+    <script src="moteur/doriane/mouvements/echelle.js"></script>
+    <script src="moteur/doriane/mouvements/nage.js"></script>
+    <script src="moteur/doriane/mouvements/tonneau.js"></script>
+    <script src="moteur/doriane/mouvements/machines.js"></script>
+    <script src="moteur/doriane/postures.js"></script>
+    <script src="moteur/doriane/transition.js"></script>
+    <script src="moteur/doriane/doriane.js"></script>
+    <script src="moteur/corps.js"></script>
+    <script src="moteur/betes.js"></script>
+    <script src="moteur/ennemis-eau.js"></script>
+    <script src="moteur/rendu.js"></script>
+    <script src="moteur/aplat.js"></script>
+    <script src="moteur/coiffures.js"></script>
+    <script src="moteur/tete.js"></script>
+    <script src="moteur/mains.js"></script>
+    <script src="moteur/portrait.js"></script>
+    <script type="module">
+      /* un lieu tout seul, sans la page du jeu : pour essayer ses mécanismes. lieu.py s'en sert. */
+      import { Descente } from './descente/niveau.js';
+      import { Tour } from './tour/niveau.js';
+      import { PAS, cap, ou } from './tour/plan.js';
+      import { ATTIRANCE, ENIGMES, ENNEMIS, FEU, ONDEES, TEMPS } from './zone/enigmes.js';
+      import { AU_PHARE, AUTOUR, FALAISE, FOND_DE_LA_MER, VERS_LE_PORT } from './zone/etapes.js';
+      const ETAPES = [...AU_PHARE, ...FALAISE, ...FOND_DE_LA_MER, ...VERS_LE_PORT, ...AUTOUR];
+      import { ETATS } from './zone/etats.js';
+      import { QUARTIER } from './zone/quartier.js';
+      import { SOUS_LA_VILLE } from './zone/sous-la-ville.js';
+      window.AUTOUR = {
+        ou,
+        cap,
+        y: d => {
+          const q = PAS.find(p => d >= p[0] && d <= p[1]);
+          return q[2] + ((q[3] - q[2]) * (d - q[0])) / (q[1] - q[0]);
+        },
+      };
+      window.COMMENCER = quoi => {
+        const t0 = performance.now(),
+          N = (window.N = /^q\d/.test(quoi)
+            ? QUARTIER[quoi.slice(1)].monter()
+            : /^v\d/.test(quoi)
+              ? SOUS_LA_VILLE[quoi.slice(1)].monter()
+              : /^g\d/.test(quoi)
+                ? ETATS[quoi.slice(1)].monter()
+                : /^o\d/.test(quoi)
+                  ? ONDEES[quoi.slice(1)].monter()
+                  : /^s\d/.test(quoi)
+                    ? TEMPS[quoi.slice(1)].monter()
+                    : /^e\d/.test(quoi)
+                      ? ENIGMES[quoi.slice(1)].monter()
+                      : /^m\d/.test(quoi)
+                        ? ENNEMIS[quoi.slice(1)].monter()
+                        : /^f\d/.test(quoi)
+                          ? FEU[quoi.slice(1)].monter()
+                          : /^a\d/.test(quoi)
+                            ? ATTIRANCE[quoi.slice(1)].monter()
+                            : /^t\d/.test(quoi)
+                              ? ETAPES[quoi.slice(1)].monter()
+                              : /^d\d/.test(quoi)
+                                ? DECORS[quoi.slice(1)].monter()
+                                : { descente: Descente, tour: Tour }[quoi]());
+        window.I = { l: 0, r: 0, u: 0, d: 0, a: 0, up: 0, ap: 0 };
+        return performance.now() - t0;
+      };
+      window.J = (k, s, vu) => {
+        for (const q of 'lruda') {
+          const v = k.includes(q) ? 1 : 0;
+          if (v && !I[q]) {
+            if (q === 'u') I.up = 1;
+            if (q === 'a') I.ap = 1;
+          }
+          I[q] = v;
+        }
+        for (let i = 0; i < Math.round(s * 60); i++) {
+          N.pas(I);
+          vu?.();
+        }
+      };
+      window.E = () => {
+        const { P, m, but } = N;
+        return {
+          x: +P.x.toFixed(1),
+          y: +P.y.toFixed(1),
+          mode: P.mode,
+          vy: +P.vy.toFixed(0),
+          im: +P.im.toFixed(2),
+          lampe: P.lampe,
+          feu: m.lampe.feu,
+          l: [m.lampe.x | 0, m.lampe.y | 0],
+          but: but?.nom,
+          sauf: P.sauf.map(Math.round),
+        };
+      };
+      PAL[0] = '#130a26';
+      import { DECORS } from './decors/decors.js';
+      import { T } from './film/dessin.js';
 
-window.VOIR = (carte = 0, n = 200) => {
-  const c = document.querySelector('#c');
-  window.RENDU ??= Rendu(c);
-  const R = window.RENDU;
-  R.vw0 = 200 * c.width / c.height; R.vh0 = 200; R.carte = carte === 1; R.pres = carte === 2 ? { x: N.P.x, y: N.P.y - 20, vh: 62 } : carte === 3 ? { x: N.P.x, y: N.P.y - 31, vh: 24 } : carte > 9 ? { x: N.P.x, y: N.P.y - 20, vh: carte } : null; R.saut = n ? 1 : 0; T.W = R.vw0;
-  const t = performance.now(); G = c.getContext('2d');
-  R.dessine(N.m, N.P, { but: N.but });
-  window.MS = performance.now() - t;
-  return c.toDataURL('image/jpeg', 0.92);
-};
-window.PRET = 1;
-</script></body></html>
+      window.VOIR = (carte = 0, n = 200) => {
+        const c = document.querySelector('#c');
+        window.RENDU ??= Rendu(c);
+        const R = window.RENDU;
+        R.vw0 = (200 * c.width) / c.height;
+        R.vh0 = 200;
+        R.carte = carte === 1;
+        R.pres =
+          carte === 2
+            ? { x: N.P.x, y: N.P.y - 20, vh: 62 }
+            : carte === 3
+              ? { x: N.P.x, y: N.P.y - 31, vh: 24 }
+              : carte > 9
+                ? { x: N.P.x, y: N.P.y - 20, vh: carte }
+                : null;
+        R.saut = n ? 1 : 0;
+        T.W = R.vw0;
+        const t = performance.now();
+        G = c.getContext('2d');
+        R.dessine(N.m, N.P, { but: N.but });
+        window.MS = performance.now() - t;
+        return c.toDataURL('image/jpeg', 0.92);
+      };
+      window.PRET = 1;
+    </script>
+  </body>
+</html>

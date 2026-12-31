@@ -51,7 +51,8 @@ MOUVEMENTS.mani = D => {
       const donne = d * t.sens > 0;
       const mou = donne && t.Ts < 14;
       const vite = mou || (dur > 1 && d * t.sens < 0) ? 0 : 1 - dur * 0.6;
-      t.om = lp(t.om, d * 2.2 * vite, 0.15);
+      t.om = lp(t.om, d * 2.2 * vite, d ? (t.elan ?? 0.15) : 0.15);
+      t.main = 1;
       P.effort = dur;
       if (d) P.las = lp(P.las, dur * 0.6, 0.03);
       D.poser(lp(P.x, t.x - P.f * 8.5, 0.16), P.y, 0, P.vy);

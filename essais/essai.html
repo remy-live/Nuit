@@ -1,53 +1,74 @@
-<!doctype html><html lang="fr"><head><meta charset="utf-8"><base href="../"></head><body>
-<script src="moteur/planck.min.js"></script>
-<script src="moteur/monde.js"></script>
-<script src="moteur/eau.js"></script>
-<script src="moteur/levee.js"></script>
-<script src="moteur/reserves.js"></script>
-<script src="moteur/maconnerie.js"></script>
-<script src="moteur/vent.js"></script><script src="moteur/feu.js"></script>
-<script src="moteur/rouages.js"></script>
-<script src="moteur/lumiere.js"></script>
-<script src="moteur/gestes.js"></script>
-<script src="moteur/doriane/outils.js"></script>
-<script src="moteur/doriane/corps_physique.js"></script>
-<script src="moteur/doriane/appuis.js"></script>
-<script src="moteur/doriane/contact_eau.js"></script>
-<script src="moteur/doriane/objets.js"></script>
-<script src="moteur/doriane/actions.js"></script>
-<script src="moteur/doriane/mouvements.js"></script>
-<script src="moteur/doriane/mouvements/a_pied.js"></script>
-<script src="moteur/doriane/mouvements/a_terre.js"></script>
-<script src="moteur/doriane/mouvements/rebord.js"></script>
-<script src="moteur/doriane/mouvements/corde.js"></script>
-<script src="moteur/doriane/mouvements/echelle.js"></script>
-<script src="moteur/doriane/mouvements/nage.js"></script>
-<script src="moteur/doriane/mouvements/tonneau.js"></script>
-<script src="moteur/doriane/mouvements/machines.js"></script>
-<script src="moteur/doriane/postures.js"></script>
-<script src="moteur/doriane/transition.js"></script>
-<script src="moteur/doriane/doriane.js"></script>
-<script src="moteur/corps.js"></script>
-<script src="moteur/betes.js"></script><script src="moteur/ennemis-eau.js"></script>
-<script src="moteur/rendu.js"></script>
-<script src="moteur/aplat.js"></script>
-<script src="moteur/coiffures.js"></script>
-<script src="moteur/tete.js"></script>
-<script src="moteur/mains.js"></script>
-<script src="moteur/portrait.js"></script>
-<script type="module">
-import { Film, TABLEAUX } from './film/film.js';
-import { T } from './film/dessin.js';
-import './film/tableaux/1-approche.js';
-import './film/tableaux/2-hublot.js';
-import './film/tableaux/3-chambre.js';
-import './film/tableaux/4-lampe.js';
-import './film/tableaux/5-vide.js';
-import './film/tableaux/6-reflux.js';
-import './film/tableaux/7-yeux.js';
-import './film/tableaux/8-vitre.js';
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <base href="../" />
+  </head>
+  <body>
+    <script src="moteur/planck.min.js"></script>
+    <script src="moteur/monde.js"></script>
+    <script src="moteur/eau.js"></script>
+    <script src="moteur/levee.js"></script>
+    <script src="moteur/reserves.js"></script>
+    <script src="moteur/maconnerie.js"></script>
+    <script src="moteur/vent.js"></script>
+    <script src="moteur/feu.js"></script>
+    <script src="moteur/rouages.js"></script>
+    <script src="moteur/lumiere.js"></script>
+    <script src="moteur/gestes.js"></script>
+    <script src="moteur/doriane/outils.js"></script>
+    <script src="moteur/doriane/corps_physique.js"></script>
+    <script src="moteur/doriane/appuis.js"></script>
+    <script src="moteur/doriane/contact_eau.js"></script>
+    <script src="moteur/doriane/objets.js"></script>
+    <script src="moteur/doriane/actions.js"></script>
+    <script src="moteur/doriane/mouvements.js"></script>
+    <script src="moteur/doriane/mouvements/a_pied.js"></script>
+    <script src="moteur/doriane/mouvements/a_terre.js"></script>
+    <script src="moteur/doriane/mouvements/rebord.js"></script>
+    <script src="moteur/doriane/mouvements/corde.js"></script>
+    <script src="moteur/doriane/mouvements/echelle.js"></script>
+    <script src="moteur/doriane/mouvements/nage.js"></script>
+    <script src="moteur/doriane/mouvements/tonneau.js"></script>
+    <script src="moteur/doriane/mouvements/machines.js"></script>
+    <script src="moteur/doriane/postures.js"></script>
+    <script src="moteur/doriane/transition.js"></script>
+    <script src="moteur/doriane/doriane.js"></script>
+    <script src="moteur/corps.js"></script>
+    <script src="moteur/betes.js"></script>
+    <script src="moteur/ennemis-eau.js"></script>
+    <script src="moteur/rendu.js"></script>
+    <script src="moteur/aplat.js"></script>
+    <script src="moteur/coiffures.js"></script>
+    <script src="moteur/tete.js"></script>
+    <script src="moteur/mains.js"></script>
+    <script src="moteur/portrait.js"></script>
+    <script type="module">
+      import { Film, TABLEAUX } from './film/film.js';
+      import { T } from './film/dessin.js';
+      import './film/tableaux/1-approche.js';
+      import './film/tableaux/2-hublot.js';
+      import './film/tableaux/3-chambre.js';
+      import './film/tableaux/4-lampe.js';
+      import './film/tableaux/5-vide.js';
+      import './film/tableaux/6-reflux.js';
+      import './film/tableaux/7-yeux.js';
+      import './film/tableaux/8-vitre.js';
 
-PAL[0]='#130a26';
-Film.monter();
-window.FILM={Film,TABLEAUX,T,image(k,t,W=340,px=1000){const c=document.createElement('canvas');c.width=px;c.height=Math.round(px*200/W);Film.peindreUn({i:k,t},c,W);return c.toDataURL('image/jpeg',.93)}};
-</script></body></html>
+      PAL[0] = '#130a26';
+      Film.monter();
+      window.FILM = {
+        Film,
+        TABLEAUX,
+        T,
+        image(k, t, W = 340, px = 1000) {
+          const c = document.createElement('canvas');
+          c.width = px;
+          c.height = Math.round((px * 200) / W);
+          Film.peindreUn({ i: k, t }, c, W);
+          return c.toDataURL('image/jpeg', 0.93);
+        },
+      };
+    </script>
+  </body>
+</html>

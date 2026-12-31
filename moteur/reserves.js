@@ -1,6 +1,6 @@
 /* ═════════════ L'EAU EN RÉSERVE ═════════════
    Des façons de la retenir, et de la lâcher. C'est toujours la même eau : ce qui sort d'ici arrive là-bas.
-   vantail : une plaque dans une glissière. Levée, l'eau passe dessous, de plus en plus. barreaux : c'est une herse, l'eau et la lumière passent au travers ; pas elle. battant : une porte ; entrouverte, on passe, et fermée, elle retient l'eau.
+   vantail : une plaque dans une glissière. Levée, l'eau passe dessous, de plus en plus. barreaux : c'est une herse, l'eau et la lumière passent au travers ; pas elle. flotteur : une chaîne la lie à ce qui flotte : quand l'un descend, l'autre monte d'autant (palan : ou plus, s'il y a un palan ; mou : ce que la chaîne a de trop). battant : une porte ; entrouverte, on passe, et fermée, elle retient l'eau.
    levier  : un bras de fer qu'on bascule. Il commande à distance ce qu'on lui attelle ; un même levier peut fermer ici et ouvrir là-bas.
              sc.leviers : { x, y (son pied), but (0 ou 1, au départ), agit: [[quoi, numéro, sens]…], cable } — quoi : 'vantaux', 'robinets', 'souffles' ou 'sabliers' (chaque bascule le renverse) ; sens -1 : le contraire ; ou ['pluie', force]
    robinet : un tuyau au pied d'une cuve. Plus il y a d'eau au-dessus, plus ça sort fort.
@@ -21,6 +21,7 @@ function Reserves(m, sc) {
     v.b.clair = v.barreaux;
     v.passages = v.barreaux ? [] : m.eau.passages(o.x, o.y0, o.y1);
     m.eau.lever(v.passages, 0);
+    if (v.flotteur != null) v.repos = m.corps[v.flotteur].y;
     vantaux.push(v);
   }
   for (const o of sc.robinets || []) robinets.push({ k: 0, but: 0, l: 5, dir: [0, 1], reste: 0, om: 0, ...o });
@@ -356,13 +357,35 @@ function Reserves(m, sc) {
       b.masse = M;
     } else if (b.fantome) b.masse = M;
   }
+  /* une herse au bout de sa chaîne. Elle monte sans attendre ; elle retombe de son poids, sauf si quelque chose est dessous : elle s'y pose. */
+  const suivre = (v, dt) => {
+    const f = m.corps[v.flotteur],
+      but = cl((f.y - v.repos - (v.mou || 0)) * (v.palan || 1), 0, v.h),
+      leve = (v.leve ??= 0),
+      la = but > leve ? Math.min(but, leve + 90 * dt) : Math.max(but, leve - 60 * dt);
+    if (Math.abs(la - leve) < 0.02) return;
+    if (la < leve) {
+      let pris = 0;
+      m.monde.queryAABB(planck.AABB(V2((v.x - 2) * S, (v.y1 - leve - 1) * S), V2((v.x + 2) * S, (v.y1 - la) * S)), F => {
+        const B = F.getBody();
+        if (B !== v.b.B && B.getType() === 'dynamic' && !F.isSensor()) pris = 1;
+        return !pris;
+      });
+      if (pris) return;
+    }
+    v.leve = la;
+    v.k = la / v.h;
+    m.pose(v.b, v.x, (v.y0 + v.y1) / 2 - la, true);
+    if (la === but && la === 0) m.sons.push(['choc', 0.4, 'fer']);
+  };
   m.reserves = dt => {
     for (const l of m.leviers) {
       if (l.fait !== l.but) commander(l);
       l.k += (l.but - l.k) * Math.min(1, dt * 9);
     }
     for (const v of vantaux)
-      if (v.k !== v.but) {
+      if (v.flotteur != null) suivre(v, dt);
+      else if (v.k !== v.but) {
         const pas = dt / (v.battant ? 0.45 : 1.3);
         v.k = v.but > v.k ? Math.min(v.but, v.k + pas) : Math.max(v.but, v.k - pas);
         const e = v.battant ? +(v.k > 0.3) : ease(v.k);

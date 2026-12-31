@@ -19,5 +19,6 @@ export const SOUS_LA_VILLE = [
   { nom: 'Les mâts', mot: 'Trois lanternes.', monter: () => Greve({ depart: 'sable' }) },
   { nom: 'Le grand bassin', mot: 'Sur son dos.', monter: () => Greve({ depart: 'libre' }) },
   { nom: 'Le cimetière des bateaux', mot: 'De l’autre côté.', monter: () => Epaves() },
-  { nom: 'La cale', mot: 'Sous ses pieds.', monter: () => Epaves({ depart: 'pont' }) },
+  { nom: 'La cale', mot: 'Une manivelle.', monter: () => Epaves({ depart: 'pont' }) },
+  { nom: 'Les deux puits', mot: 'Au bout du fil.', monter: () => Epaves({ depart: 'puits' }) },
 ];

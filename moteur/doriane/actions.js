@@ -201,11 +201,12 @@ function Actions(D) {
       }
     );
   };
-  /* s'en séparer : l'accrocher, la nouer à une corde, la poser. Là où tout dépend d'elle, elle la garde. */
+  /* s'en séparer : la nouer à une corde, la poser. Là où tout dépend d'elle, elle la garde ; à un crochet, elle peut toujours la laisser : il est là pour ça. */
   const peutLaLaisser = () => P.lampe && !m.sc.gardeLampe;
   const accrocher = c => {
-    if (!peutLaLaisser()) return;
-    for (const [x, y] of m.crocs)
+    if (!P.lampe) return;
+    for (const croc of m.crocs) {
+      const [x, y] = croc;
       if (Math.abs(x - c.mx) < 13 && P.y - y > 10 && P.y - y < 54)
         return {
           nom: 'accrocher la lanterne',
@@ -213,11 +214,12 @@ function Actions(D) {
           y,
           fais() {
             geste('leve', 0.6, 0.6, [x, y], () => {
-              D.rendreLampe(x, y + 9, 0, 0, true);
-              lampe.croc = [x, y];
+              D.rendreLampe(croc[0], croc[1] + 9, 0, 0, true);
+              lampe.croc = croc;
             });
           },
         };
+    }
   };
   const reprendre = c => {
     if (P.lampe || Math.hypot(lampe.x - c.mx, lampe.y - (P.y - 12)) >= 22) return;

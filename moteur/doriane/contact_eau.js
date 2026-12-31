@@ -21,8 +21,9 @@ function ContactEau(D) {
     return Math.min(q.w, q.h) >= 12 && q.w * q.h * 0.01 - q.masse > POIDS * 1.06;
   });
 
-  /* flottant ou pendu à une corde : le contact est doux. Il redevient dur, une fois échoué, quand elle ne le touche plus.
-     Un bloc de glace, non : presque aussi lourd que l'eau, il ne s'écarte pas, il s'enfonce sous elle.
+  /* flottant ou pendu à une corde : le contact est doux. Il redevient dur, une fois échoué, dès qu'elle n'est plus dedans.
+     Ce qui est plus lourd que l'eau est au fond, posé : c'est dur, mouillé ou non.
+     Un bloc de glace non plus n'est pas doux : presque aussi lourd que l'eau, il ne s'écarte pas, il s'enfonce sous elle.
      Ce qui coulisse entre deux rails (`rails`) non plus : on ne passe pas à travers.
      Assommée, elle ne sait plus se tenir dessus : ce qui peut la porter l'arrête, comme un sol. */
   m.monde.on('pre-solve', c => {
@@ -32,13 +33,14 @@ function ContactEau(D) {
     const q = (a === B ? z : a).getUserData();
     if (q?.mou && !(P.mode === 'sonnee' && porteBien(q))) c.setEnabled(false);
   });
+  const SON_CORPS = [5, 9, 16, 23]; // à ces hauteurs, est-elle dedans ?
   function trier() {
     const pendu = new Set();
     for (const c of m.cordes) for (const a of c.att) if (a?.b && !a.b.fixe && c.ten > a.b.masse * GRAV * S * 0.3) pendu.add(a.b);
     for (const q of m.corps) {
       if (q.fixe || q.fantome || q.lampe || q.bete || (q.glacon && !q.menu) || q.rails) q.mou = 0;
-      else if ((q.sub && q.sub.part > 0.12) || pendu.has(q)) q.mou = 1;
-      else if (q.mou && !(Math.abs(q.x - P.x) < q.R + 6 && Math.abs(q.y - P.y + 15) < q.R + 17)) q.mou = 0;
+      else if ((q.sub && q.sub.part > 0.12 && q.d < 1) || pendu.has(q)) q.mou = 1;
+      else if (q.mou && !SON_CORPS.some(h => bord(q, P.x, P.y - h)[0] < 2.8)) q.mou = 0;
     }
   }
 

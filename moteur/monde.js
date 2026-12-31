@@ -33,7 +33,7 @@ function Monde(sc) {
       corps: [],
       cordes: [],
       treuils: [],
-      crocs: sc.crocs || [],
+      crocs: [...(sc.crocs || [])],
       torches: (sc.torches || []).map(([x, y]) => ({ x, y, feu: 1 })),
       miroirs: (sc.miroirs || []).map(o => ({ ...o })),
       fanaux: (sc.fanaux || [])
@@ -847,6 +847,11 @@ function Monde(sc) {
       return;
     }
     t.a += t.om * dt;
+    /* il mène autre chose qu'une corde : cables.js */
+    if (t.mene) {
+      if (t.om) t.mene(t.sens * t.om * t.r * dt);
+      return;
+    }
     if (!t.om) {
       t.c.dl = 0;
       return;
@@ -1007,6 +1012,7 @@ function Monde(sc) {
   m.F = 1050;
   /* les miroirs, la lune et ce que l'eau en fait : lumiere.js */
   const lumiere = Lumiere(m);
+  Cables(m, sc);
   for (const q of m.miroirs) {
     let y = q.y + 8;
     while (y < LH && dist(q.x, y) > 0.5) y++;
@@ -1047,6 +1053,7 @@ function Monde(sc) {
       ...m.taches,
     ];
     nouer();
+    m.mouvoirLesFils(dt);
     m.reserves(dt);
     m.etats.pas(dt);
     m.ventiler(dt);
@@ -1189,12 +1196,14 @@ function Monde(sc) {
     return best;
   };
   m.accroche = b => {
-    for (const [x, y] of m.crocs)
+    for (const croc of m.crocs) {
+      const [x, y] = croc;
       if (Math.hypot(b.x - x, b.y - 9 - y) < 13) {
-        b.croc = [x, y];
+        b.croc = croc;
         m.pose(b, x, y + 9, true);
         return true;
       }
+    }
     return false;
   };
   m.lache = () => {

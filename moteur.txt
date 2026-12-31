@@ -5,6 +5,7 @@
 <script src="moteur/reserves.js"></script>
 <script src="moteur/etats.js"></script>
 <script src="moteur/maconnerie.js"></script>
+<script src="moteur/cables.js"></script>
 <script src="moteur/vent.js"></script>
 <script src="moteur/feu.js"></script>
 <script src="moteur/rouages.js"></script>

@@ -2044,20 +2044,90 @@ function Rendu(cv) {
       disc(T0.bois2, x, y, R * 0.72, R * 0.72, 10, m.t * 0);
       disc(T0.fer, x, y, 1.8, 1.8, 6);
     }
-    for (const t of m.treuils)
-      if (!t.bob && VU(t.x, 40)) {
-        const { x, y, r: R } = t,
-          co = t.cote || -1;
-        limb(T0.bois3, x - 9, t.my, 2, x - 2, y, 1.6);
-        limb(T0.bois3, x + 9, t.my, 2, x + 2, y, 1.6);
-        at(x, y, 1, t.a, () => {
-          disc(T0.bois, 0, 0, R + 1.5, R + 1.5, 10);
-          disc('#a48a62', 0, 0, R, R, 10, 0.6);
-          disc('#7d6a4c', 0, 0, R * 0.75, R * 0.75, 10);
-          for (let i = 0; i < 4; i++) at(0, 0, 1, i * 0.785, () => rect(T0.bois3, -R - 1.5, -0.7, R * 2 + 3, 1.4));
-          disc(T0.fer, 0, 0, 2, 2, 6);
-        });
+    for (const t of m.treuils) if (!t.bob && !t.mene && VU(t.x, 40)) treuil(t);
+  }
+  /* un treuil : deux pieds, un tambour */
+  const treuil = t => {
+    const { x, y, r: R } = t;
+    limb(T0.bois3, x - 9, t.my, 2, x - 2, y, 1.6);
+    limb(T0.bois3, x + 9, t.my, 2, x + 2, y, 1.6);
+    at(x, y, 1, t.a, () => {
+      disc(T0.bois, 0, 0, R + 1.5, R + 1.5, 10);
+      disc('#a48a62', 0, 0, R, R, 10, 0.6);
+      disc('#7d6a4c', 0, 0, R * 0.75, R * 0.75, 10);
+      for (let i = 0; i < 4; i++) at(0, 0, 1, i * 0.785, () => rect(T0.bois3, -R - 1.5, -0.7, R * 2 + 3, 1.4));
+      disc(T0.fer, 0, 0, 2, 2, 6);
+    });
+  };
+  /* ── les fils d'acier (cables.js) ── fins et pâles : ce n'est pas de la corde, on n'y grimpe pas */
+  const FIL = '#a39a98',
+    FIL2 = '#6f6a78';
+  const rouet = (x, y, r, a = 0) => {
+    disc(T0.fer, x, y, r, r, 14);
+    at(x, y, 1, a, () => {
+      disc('#8f6a58', 0, 0, r * 0.74, r * 0.74, 14);
+      rect('#5f4650', -r * 0.7, -0.4, r * 1.4, 0.8);
+    });
+    disc(T0.fer, x, y, r * 0.24, r * 0.24, 8);
+  };
+  const crochet = ([x, y]) => {
+    limb(FIL, x, y - 4.5, 0.8, x, y - 1.6, 0.8);
+    limb(FIL, x, y - 1.6, 0.9, x + 2.3, y - 0.2, 0.8);
+    limb(FIL, x + 2.3, y - 0.2, 0.8, x + 0.6, y + 2, 0.7);
+    limb(FIL, x + 0.6, y + 2, 0.7, x - 1.8, y + 0.8, 0.5);
+  };
+  function filsDacier() {
+    for (const c of m.cables) {
+      const [a, b] = [c.de, c.a],
+        plein = m.lampe.croc === c.croc,
+        /* sous le chariot, le câble fait un coude */
+        y = x => c.haut(x) + (plein ? 4 : 2) * Math.exp(-(((x - c.x) / 38) ** 2)),
+        n = 30;
+      for (let i = 0; i < n; i++) {
+        const [u, v] = [lp(a[0], b[0], i / n), lp(a[0], b[0], (i + 1) / n)];
+        limb(FIL2, u, y(u) + 8, 0.35, v, y(v) + 8, 0.35);
+        limb(FIL, u, y(u), 0.65, v, y(v), 0.65);
       }
+      const t = c.treuil,
+        Y = y(c.x);
+      limb(FIL, a[0] - 4, a[1], 0.45, t.x - 5, t.y, 0.45);
+      limb(FIL2, a[0] + 3, a[1] + 7, 0.4, t.x + 5, t.y, 0.4);
+      poly(T0.fer, [c.x - 6, Y + 1, c.x + 6, Y + 1, c.x + 1.6, Y + 13, c.x - 1.6, Y + 13]);
+      for (const s of [-1, 1]) rouet(c.x + s * 4, Y - 2, 3, c.x / 3);
+      limb(FIL, c.x, Y + 12, 0.5, c.croc[0], c.croc[1] - 4, 0.5);
+      crochet(c.croc);
+      rouet(...a, 6.2, c.x / 6);
+      rouet(...b, 6.2, c.x / 6);
+      treuil(t);
+    }
+    for (const f of m.fils) {
+      const t = f.treuil,
+        a = -f.croc[1] / 5;
+      limb(FIL, f.x, f.y, 0.5, f.x, f.croc[1] - 4, 0.5);
+      limb(FIL, f.x + 4 * Math.sign(t.x - f.x), f.y - 2.5, 0.45, t.x, t.y - t.r + 1, 0.45);
+      crochet(f.croc);
+      rouet(f.x + 4 * Math.sign(t.x - f.x), f.y + 1, 4.6, a);
+      /* le contrepoids, un sac de sable : il monte quand le crochet descend */
+      const X = t.x + 5.5 * Math.sign(t.x - f.x),
+        Y = lp(t.my - 6, t.y + 9, cl((f.croc[1] - f.haut) / (f.bas - f.haut), 0, 1));
+      limb(FIL2, X, t.y, 0.4, X, Y - 4, 0.4);
+      poly('#4d4152', [
+        X - 1.2,
+        Y - 4.4,
+        X + 1.2,
+        Y - 4.4,
+        X + 3.6,
+        Y + 1.6,
+        X + 2.6,
+        Y + 4.6,
+        X - 2.6,
+        Y + 4.6,
+        X - 3.6,
+        Y + 1.6,
+      ]);
+      poly('#67596a', [X - 1.2, Y - 4.4, X, Y - 4.4, X - 0.8, Y + 4.6, X - 2.6, Y + 4.6, X - 3.6, Y + 1.6]);
+      treuil(t);
+    }
   }
   /* une grille bombée, de profil, du bord (x0) à son sommet (x1) : des barreaux qui vont du sommet au bord, tenus par des cercles. Une main n'y passe pas. */
   const grille = (R, x0, x1) => {
@@ -2576,6 +2646,7 @@ function Rendu(cv) {
     for (const e of m.ennemis || []) e.dessine(r);
     for (const s of m.sabliers) sablier(s);
     for (const t of m.torches) if (VU(t.x)) t.dessin ? t.dessin(g, t) : torche(t);
+    if (!decor) filsDacier();
     /* une mèche passe derrière ce qu'elle traverse */
     for (const c of m.cordes) if (c.meche) corde(c);
     for (const b of m.corps) if (!b.lampe && !b.bete && b !== P.porte) objet(b);
@@ -2583,6 +2654,7 @@ function Rendu(cv) {
     else roches();
     reserves();
     m.etats.dessiner();
+    if (decor) filsDacier();
     for (const c of m.cordes) if (!c.meche) decor?.corde && !c.brule ? decor.corde(g, c) : corde(c);
     incendies();
     if (m.crabe && !m.crabe.sac) dessineCrabe(m.crabe, clair(m.crabe.x, m.crabe.y) > 0.06, m.t);
