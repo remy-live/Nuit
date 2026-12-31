@@ -10,7 +10,7 @@ function Levee(m, sc) {
     PORTEUSES = new Map(),
     TIRE = 620, // comme elle attire
     PEND = 0.1, // ce qui reste du poids : beaucoup d'eau pend un peu ; une goutte tourne autour de la flamme
-    CEDE = 0.075, // la part de sa charge qu'une lumière cède à une autre, par seconde
+    CEDE = 0.075, // la part de sa charge qu'une lumière cède à une autre, par seconde (s.cede, si elle a la sienne)
     LIEN = 1.6; // jusqu'où deux billes se retiennent, en diamètres
   const large = a => 1.0746 * Math.sqrt(a); // le diamètre d'une bille : serrées, elles occupent juste leur eau
   /* la roche ne laisse pas passer la lumière */
@@ -33,6 +33,7 @@ function Levee(m, sc) {
       l.y = s.y;
       l.porte = porte;
       l.R = s.portee || 60 + 2.2 * Math.sqrt(porte);
+      l.part = s.cede || CEDE;
       l.r0 = 8 + 0.1 * Math.sqrt(porte);
       l.grain = s.grain || cl(porte / 200, 12, 70);
       l.feu = s.feu;
@@ -55,17 +56,17 @@ function Levee(m, sc) {
   function partager(dt) {
     const L = [...PORTEUSES.values()].filter(l => l.feu);
     for (const b of L) {
-      const a = L.reduce((p, l) => (l !== b && l.tient / l.porte > (p ? p.tient / p.porte : 0) ? l : p), null);
-      if (
-        !a ||
-        b.depuis < 0.6 ||
-        a.tient / a.porte - b.tient / b.porte < 0.04 ||
-        Math.hypot(a.x - b.x, a.y - b.y) > b.R + a.rayon
-      ) {
+      /* de celles qui sont à sa portée, la plus pleine */
+      const a = L.reduce(
+        (p, l) =>
+          l !== b && l.tient / l.porte > (p ? p.tient / p.porte : 0) && Math.hypot(l.x - b.x, l.y - b.y) < b.R + l.rayon ? l : p,
+        null,
+      );
+      if (!a || b.depuis < 0.6 || a.tient / a.porte - b.tient / b.porte < 0.04) {
         b.cede = 0;
         continue;
       }
-      b.cede = Math.min(b.cede + b.porte * CEDE * dt, 2 * b.grain);
+      b.cede = Math.min(b.cede + b.porte * b.part * dt, 2 * b.grain);
       while (b.cede >= b.grain) {
         /* la plus proche d'elle s'en va la première */
         let p = null,

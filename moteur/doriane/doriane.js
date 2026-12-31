@@ -236,7 +236,11 @@ function Oriane(m, x, y) {
   m.sousPas = () => {
     const t = P.tenue;
     if (!t) D.mouvement().sousPas?.();
-    else if (m.corps.includes(t.b)) D.poser(...m.monter(t.b, t.u, t.v));
+    else if (m.corps.includes(t.b)) {
+      /* elle en fait partie : elle va là où il va, à la même vitesse */
+      const v = t.b.B.getLinearVelocity();
+      D.poser(...m.monter(t.b, t.u, t.v), v.x / S, v.y / S);
+    }
   };
 
   /* après le calcul du monde */

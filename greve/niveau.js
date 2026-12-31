@@ -1,21 +1,21 @@
 /* ═════════════ LE BANC DE SABLE ═════════════
-   Au pied de la falaise. La mer est partie sans ses poissons.
-     l'eau va à la lumière : hissée, une lanterne lève la mare, et la tient en l'air, en cercle ; ils y bondissent
-     l'eau est comptée : deux lanternes se la partagent. On amène celle de derrière : tout passe à celle de devant, l'eau et ceux qui sont dedans
-     les poissons vont à la lumière : tant que le premier mât brille, ceux qui sont dessous n'en voient pas d'autre */
+   Au pied de la falaise. La mer est partie, et elle a laissé un baleineau dans un trou d'eau ; sa mère est dans l'autre bassin, derrière les dunes.
+     l'eau va à la lumière : une lanterne basse boit ce qui est sous elle, et la porte ; il y bondit
+     haute, elle voit les autres par-dessus les dunes, et elles se partagent l'eau. Celle du trou ne suffit pas à deux : il faut aller en chercher chez sa mère
+     libre, il porte Doriane à travers le bassin. On allume au pied de l'autre falaise, on hisse ; la mère souffle, et le jet passe par-dessus */
 import { K } from '../monde/plan.js';
 import { lieu } from '../monde/niveau.js';
+import { Baleines } from './baleines.js';
 import { Decor } from './decor.js';
 import { Mats } from './mats.js';
-import { CHENAL, CORDE, FOND, HAUT, LARGE, MARE, PAROI, SABLE } from './plan.js';
-import { Poissons } from './poissons.js';
+import { BASSIN, CIME, CORDE, EN_FACE, FOND, HAUT, LAISSEE, LARGE, PAROI, SABLE, TROU } from './plan.js';
 
 const px = u => (u - LARGE[0]) * K,
   py = v => -v * K,
   points = p => p.map((v, k) => (k % 2 ? py(v) : px(v)));
-/* depart : 'sable', quand elle est déjà en bas */
+/* depart : 'sable', quand elle est déjà en bas ; 'libre', quand le petit a retrouvé sa mère */
 export function Greve({ depart = null } = {}) {
-  const debut = depart ? [6.2, 0.02] : [CORDE.x - 0.1, 13],
+  const debut = depart === 'libre' ? [30.2, 0.5] : depart ? [6.2, 0.02] : [CORDE.x - 0.1, 13],
     N = lieu(
       {
         nom: 'Le banc de sable',
@@ -25,12 +25,12 @@ export function Greve({ depart = null } = {}) {
         allure: 1,
         gardeLampe: 1,
         lampe: [px(debut[0]), py(debut[1]) - 6],
-        rocs: [points([...PAROI, ...SABLE.slice(2), LARGE[1] + 2, FOND, LARGE[0], FOND, LARGE[0], HAUT])],
+        rocs: [points([...PAROI, ...SABLE.slice(2), ...EN_FACE.slice(2), LARGE[1], FOND, LARGE[0], FOND, LARGE[0], HAUT])],
         eaux: [
-          [px(MARE.de), py(MARE.y), px(MARE.a), py(MARE.fond - 0.1), 1],
-          [px(CHENAL.de - 1), py(CHENAL.y), px(LARGE[1]), py(CHENAL.fond - 0.2), 1],
+          [px(TROU.de), py(TROU.y), px(TROU.a), py(TROU.fond), 1],
+          [px(BASSIN.de), py(BASSIN.y), px(BASSIN.a + 0.6), py(BASSIN.fond), 1],
         ],
-        torches: [],
+        torches: [LAISSEE.map((v, k) => (k ? py(v) : px(v)))],
         cordes: [
           {
             pts: [
@@ -44,36 +44,30 @@ export function Greve({ depart = null } = {}) {
       px(debut[0]),
       py(debut[1]) - 0.3,
     ),
-    { m, P } = N,
-    ou = { px, py },
-    mats = Mats(N, ou),
-    /* scene : 'loin', elle descend, et on voit tout le banc · 'pres', le petit et elle · 'jeu' · 'adieu', il est dans le chenal avec les autres */
-    e = (N.e = { t: 0, scene: depart ? 'jeu' : 'loin', depuis: 0, fin: 0, carte: 0, manque: 0 });
-  const poissons = (N.poissons = Poissons(N, ou));
+    { m, P } = N;
+  m.torches[0].feu = 1;
+  /* scene : 'loin', elle descend, et on voit tout, du petit à sa mère · 'pres', lui et elle · 'jeu' · 'adieu', elle est en haut de l'autre falaise */
+  const e = (N.e = { t: 0, scene: depart ? 'jeu' : 'loin', depuis: 0, fin: 0, carte: 0 }),
+    mats = Mats(N, { px, py, surElle: () => baleines.surLui(baleines.mere) }),
+    baleines = (N.baleines = Baleines(N, { px, py, mats })),
+    { petit, mere } = baleines;
   N.mats = mats.L;
+  N.signal = mats.signal;
+  N.ou = () => ({ x: P.x / K + LARGE[0], y: -P.y / K });
   P.cire = 1;
   P.f = 1;
   m.vent0 = 0;
-  m.sc.decor = Decor(N, { ...ou, mats, poissons });
+  m.sc.decor = Decor(N, { px, py, mats, baleines });
   N.lanterne(1);
   P.prendreLampe();
+  if (depart === 'libre') for (const t of mats.L) Object.assign(t, { feu: 1, but: 1, k: 1 });
+  if (depart === 'libre') Object.assign(petit, { x: px(BASSIN.de + 8), y: py(BASSIN.y) + 14, etat: 'libre', depuis: 3 });
 
-  /* la mare est un trou dans le sable : l'eau y suinte, tant qu'il en manque */
-  const volume = (a, b) => {
-    let v = 0;
-    for (const q of m.eau.nappes(px(a), px(b), py(3))) v += (q.fond - q.haut) * m.eau.DX;
-    return v;
-  };
-  let pleine = 0,
-    tour = 0;
-  const suinter = dt => {
-    if (++tour % 30 === 0) {
-      const v =
-        volume(MARE.de, MARE.a) + m.cercles().reduce((s, l) => s + l.tient, 0) + m.eau.gouttes.reduce((s, q) => s + q.a, 0);
-      pleine ||= v;
-      e.manque = pleine - v;
-    }
-    if (e.manque > 60 && !P.nage) m.eau.verserA(px(16), py(MARE.fond + 0.1), 70 * dt, 0);
+  const scene = quoi => Object.assign(e, { scene: quoi, depuis: 0 });
+  const raconter = () => {
+    if (e.scene === 'loin' && P.sol && P.mode === 'libre') scene('pres');
+    if (e.scene === 'pres' && e.depuis > 3.6) scene('jeu');
+    if (e.scene === 'jeu' && P.sol && !P.sol.b && P.y < py(CIME.y - 0.5) && P.x > px(CIME.x + 1.2)) scene('adieu');
   };
   const vivre = dt => {
     e.t += dt;
@@ -81,43 +75,23 @@ export function Greve({ depart = null } = {}) {
     raconter();
     if (!P.lampe && P.mode === 'releve') P.prendreLampe();
     mats.pas(dt);
-    poissons.pas(dt);
-    suinter(dt);
-    if (e.scene === 'adieu' && petit.libre) {
+    baleines.pas(dt);
+    if (e.scene === 'adieu') {
       e.fin += dt;
-      e.carte = e.fin > 1.6 ? 1 : 0;
+      e.carte = e.fin > 1.4 ? 1 : 0;
       if (e.fin > 9) N.fini = 1;
     }
   };
-  /* elle finit de descendre d'elle-même ; elle voit le petit, elle va s'accroupir près de lui */
-  const [petit] = poissons.L;
-  /* pendant qu'on la regarde arriver, ils ne bougent guère */
-  for (const q of poissons.L) q.calme = depart ? 0 : 1;
-  const scene = quoi => Object.assign(e, { scene: quoi, depuis: 0 });
-  const raconter = () => {
-    if (e.scene === 'loin' && P.sol && P.mode === 'libre') scene('pres');
-    if (e.scene === 'pres' && e.depuis > 1.9 && petit.calme) {
-      petit.calme = 0;
-      poissons.sauter(petit, -1);
-    }
-    if (e.scene === 'pres' && e.depuis > 3.3) {
-      for (const q of poissons.L) q.calme = 0;
-      scene('jeu');
-    }
-    if (e.scene === 'jeu' && poissons.L.every(q => q === petit || q.libre) && petit.chenal) {
-      scene('adieu');
-      poissons.saluer(petit);
-    }
-  };
-  const PRES = 26; // elle s'arrête à cette distance de lui
+  /* elle finit de descendre d'elle-même ; elle va jusqu'au bord du trou, et ils se regardent */
   N.occupe = () => {
     if (e.scene === 'loin') return P.mode === 'corde' ? { d: 1 } : e.t < 1 ? { u: 1 } : {};
+    if (e.scene === 'adieu') return e.fin < 0.5 ? { r: 1 } : {};
     if (e.scene !== 'pres') return 0;
-    return petit.x - P.x > PRES ? { r: 1 } : e.depuis < 2.9 ? { d: 1 } : {};
+    return P.x < px(TROU.de - 0.7) ? { r: 1 } : e.depuis < 3.2 ? { d: 1 } : {};
   };
   N.essai = 1;
-  N.ou = () => ({ x: P.x / K + LARGE[0], y: -P.y / K });
   if (depart) N.poser(40);
   N.vivre = vivre;
+  N.mere = mere;
   return N;
 }

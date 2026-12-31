@@ -471,6 +471,12 @@ export const Son = (() => {
       claquer(2600, 0.35, 0.07);
       glisser('sine', 180, 60, 0.22, 0.12);
     },
+    /* une baleine respire ; et de loin en loin elle appelle. h : plus haut pour le petit */
+    souffle: (f = 0.15) => claquer(1100, 1.2, f, 'bandpass', 0.35),
+    chant(h = 1, f = 0.12) {
+      glisser('sine', 118 * h, 164 * h, 1.7, f, 0.9);
+      glisser('sine', 164 * h, 92 * h, 2.8, f * 0.6, 0.9);
+    },
     noue: () => claquer(1500, 0.14, 0.06),
     coupe: () => claquer(2600, 0.08, 0.12),
     /* la mer répond : un souffle très long, qui monte */

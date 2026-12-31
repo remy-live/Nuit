@@ -34,7 +34,7 @@ export function lieu(sc, x, y) {
       for (const c of m.cordes) c.charge.fill(0);
       m.poids.length = 0;
       const tenu = N.occupe(),
-        J = tenu ? { ...RIEN, ...tenu } : I;
+        J = (N.touches = tenu ? { ...RIEN, ...tenu } : I);
       N.but = P.contexte(J);
       P.pas(J);
       m.pas();

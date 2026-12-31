@@ -391,7 +391,7 @@ MOUVEMENTS.libre = D => {
     if (objet) {
       /* une caisse qui file ne l'emporte pas avec elle */
       const v = objet.B.getLinearVelocityFromWorldPoint(V2(s.x * S, s.y * S));
-      const l = objet.sub || objet.bascule || objet.masse > 5 ? 200 : 60;
+      const l = objet.sub || objet.bascule || objet.monture || objet.masse > 5 ? 200 : 60;
       vb[0] = cl(v.x / S, -l, l);
       vb[1] = v.y / S;
     }
@@ -470,7 +470,7 @@ MOUVEMENTS.libre = D => {
   /* debout, sans bouger, sur une chose posée : elle en fait partie. Elle y garde sa place et y met son poids, sans choc ;
      rien ne se renvoie la balle, donc rien ne tremble. */
   function tenirSurPlace({ dd, libre, objet: q, vt, ty, tenueAvant }) {
-    if (dd || !libre || !q || q.mou || q.bascule || q.bete || q.rond || P.prise || P.appel > 0) return;
+    if (dd || !libre || !q || q.mou || q.bascule || (q.bete && !q.monture) || q.rond || P.prise || P.appel > 0) return;
     if (Math.abs(vt) >= 20 || Math.abs(ty) >= 0.42 || Math.abs(q.c) <= 0.9) return;
     const dx = P.x - q.x;
     const dy = P.y - q.y;

@@ -14,6 +14,7 @@ export const SOUS_LA_VILLE = [
   { nom: 'Le grand puits', mot: 'Jusque sous la ville.', monter: () => Grotte({ depart: 'grand' }) },
   { nom: 'Le bout de la ville', mot: 'Quelqu’un s’enfuit.', monter: () => Rempart() },
   { nom: 'Le bord du vide', mot: 'Une corde.', monter: () => Rempart({ depart: 'corde' }) },
-  { nom: 'Le banc de sable', mot: 'La mer est partie sans eux.', monter: () => Greve() },
-  { nom: 'Les mâts', mot: 'Deux lanternes.', monter: () => Greve({ depart: 'sable' }) },
+  { nom: 'Le banc de sable', mot: 'Le petit, et sa mère.', monter: () => Greve() },
+  { nom: 'Les mâts', mot: 'Trois lanternes.', monter: () => Greve({ depart: 'sable' }) },
+  { nom: 'Le grand bassin', mot: 'Sur son dos.', monter: () => Greve({ depart: 'libre' }) },
 ];
