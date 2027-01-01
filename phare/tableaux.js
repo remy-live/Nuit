@@ -473,13 +473,15 @@ export const AMPOULE = {
     const { W } = T,
       X = W * 0.46,
       Y = 86,
-      zoom = 1 + 0.06 * doux(t, 0.8, 5.4),
+      /* la porte s'ouvre : on s'approche de ce qu'il y a derrière */
+      pres = doux(t, 1.3, 3.5),
+      zoom = 1 + 0.5 * pres + 0.05 * doux(t, 3, 5.4),
       /* elle la tire, puis la lâche : sur sa lancée, la porte va jusqu'au bout */
       angle = 1.02 * doux(t, ...TOURNE) + 0.42 * doux(t, 1.5, 2.6),
       ouvre = angle / 1.44,
       nuit = c => mix16(c, '#24406a', 0.36);
     rect('#0b1424', -10, -10, W + 20, 220);
-    placer(X * (1 - zoom), 100 * (1 - zoom), zoom, 0, () => {
+    placer(entre(X, W / 2, pres) - X * zoom, 100 - entre(100, 90, pres) * zoom, zoom, 0, () => {
       /* le fond de l'optique : les anneaux de verre d'en face, éteints */
       for (let i = 11; i >= 0; i--) {
         const r = 58 + i * 13;

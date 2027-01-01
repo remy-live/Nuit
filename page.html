@@ -75,54 +75,33 @@
   .gestes { display: flex; gap: 8px }
   .gestes button { width: var(--geste); height: var(--geste); clip-path: polygon(30% 0, 70% 0, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0 70%, 0 30%) }
 
-  /* régler son visage, ou son bras : un panneau à côté du jeu, ou dessous quand l'écran est debout */
-  .atelier { position: fixed; inset: 0 0 0 auto; width: min(372px, 46vw); display: flex; flex-direction: column; gap: 10px; padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) 14px; background: #120a26f2; border-left: 3px solid var(--bronze); z-index: 3; font-size: 13px }
-  .atelier[hidden] { display: none }
-  .atelier header { display: flex; align-items: center; justify-content: space-between; font-size: 16px }
-  .atelier header button { width: 44px; height: 32px; display: grid; place-items: center }
-  .atelier header svg { width: 18px; height: 18px }
+  /* son visage : un panneau à côté du jeu, ou dessous quand l'écran est debout */
+  #visage { position: fixed; inset: 0 0 0 auto; width: min(372px, 46vw); display: flex; flex-direction: column; gap: 10px; padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) 14px; background: #120a26f2; border-left: 3px solid var(--bronze); z-index: 3; font-size: 13px }
+  #visage[hidden] { display: none }
+  #visage header { display: flex; align-items: center; justify-content: space-between; font-size: 16px }
+  #visage header button { width: 44px; height: 32px; display: grid; place-items: center }
+  #visage header svg { width: 18px; height: 18px }
   #apercu { display: block; width: 100%; height: clamp(96px, 19vh, 150px); background: #2b3f63; flex: none }
   #propositions { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; flex: none }
   #propositions button { font-size: 11px; padding-bottom: 4px; background: #241742 }
   #propositions button:hover { background: #37245f }
   #propositions canvas { display: block; width: 100%; height: auto }
-  .regler { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #5a4a86 transparent }
-  .regler fieldset { border: 0; margin: 0 0 8px; padding: 0 }
-  .regler legend { padding: 4px 0; color: var(--bronze) }
-  .regler label { display: grid; grid-template-columns: 68px 54px 1fr 58px; align-items: center; gap: 6px; min-height: 30px }
-  .regler i { font-style: normal; font-size: 11px; opacity: .72 }
-  .regler i:first-of-type { text-align: right }
-  .regler .mesure { grid-template-columns: 118px 1fr 56px }
-  .regler output { text-align: right; font-variant-numeric: tabular-nums }
-  .regler input { width: 100%; height: 30px; margin: 0; accent-color: var(--bronze); touch-action: pan-y }
-  @media (pointer: coarse) { .regler label, .regler input { min-height: 40px } }
+  #regler { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #5a4a86 transparent }
+  #regler fieldset { border: 0; margin: 0 0 8px; padding: 0 }
+  #regler legend { padding: 4px 0; color: var(--bronze) }
+  #regler label { display: grid; grid-template-columns: 68px 54px 1fr 58px; align-items: center; gap: 6px; min-height: 30px }
+  #regler i { font-style: normal; font-size: 11px; opacity: .72 }
+  #regler i:first-of-type { text-align: right }
+  #regler input { width: 100%; height: 30px; margin: 0; accent-color: var(--bronze); touch-action: pan-y }
+  @media (pointer: coarse) { #regler label, #regler input { min-height: 40px } }
   @media (max-aspect-ratio: 1/1) {
     #visage { inset: auto 0 0; width: 100%; height: calc(100dvh - 72vw); border-left: 0; border-top: 3px solid var(--bronze) }
     #apercu { height: 84px }
     html[data-visage=oui] #toile { margin: 0 auto auto }
   }
-  .atelier footer { display: flex; gap: 8px; flex: none }
-  .ecrit { flex: 1; min-width: 0; font: inherit; color: inherit; background: #050310; border: 0; padding: 0 10px; -webkit-user-select: text; user-select: text }
-  .revenir { background: #241742; padding: 0 12px; min-height: 40px }
-  .copier { background: var(--bronze); color: var(--nuit); padding: 0 14px; min-height: 40px }
-  /* son bras : le gros plan d'abord, aussi grand qu'il peut */
-  #bras { inset: 0; width: 100%; border: 0; display: grid; grid-template: "titre titre" auto "image regler" auto "temps regler" auto "plans regler" auto ". regler" 1fr ". copie" auto / minmax(0, 1fr) min(360px, 42vw); gap: 8px 16px; background: #120a26 }
-  #bras[hidden] { display: none }
-  #bras header { grid-area: titre } #bras .regler { grid-area: regler } #bras footer { grid-area: copie }
-  #bras canvas { grid-area: image; display: block; width: 100%; max-width: calc((100dvh - 190px) * 1.4); margin: 0 auto; aspect-ratio: 7/5; background: #0b1424 }
-  #bras .temps { grid-area: temps; display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: center }
-  #bras .temps input { width: 100%; height: 40px; margin: 0; accent-color: var(--bronze) }
-  #bras[data-plan=tous] .temps > * { visibility: hidden }
-  #bras .temps { position: relative } #bras[data-plan=tous] .temps::after { content: 'Touche une image pour la voir en grand'; position: absolute; inset: 0; display: grid; place-items: center; opacity: .75 }
-  #bras .plans { grid-area: plans; display: flex; gap: 6px }
-  #bras .plans button, #bras .lecture { min-height: 40px; padding: 0 6px; background: #241742 }
-  #bras .plans button { flex: 1 }
-  #bras .lecture { width: 50px; padding: 0 } #bras .lecture svg { width: 20px; height: 20px; margin: auto }
-  #bras .lecture[aria-pressed=true] > :first-child { display: none } #bras .lecture[aria-pressed=true] > :last-child { display: block }
-  #bras .plans button[aria-pressed=true] { background: var(--bronze); color: var(--nuit) }
-  @media (max-aspect-ratio: 1/1) {
-    #bras { height: auto; grid-template: "titre" auto "image" auto "temps" auto "plans" auto "regler" minmax(0, 1fr) "copie" auto / minmax(0, 1fr) }
-  }
+  #visage footer { display: flex; gap: 8px; flex: none }
+  #ecrit { flex: 1; min-width: 0; font: inherit; color: inherit; background: #050310; border: 0; padding: 0 10px; -webkit-user-select: text; user-select: text }
+  #copier { background: var(--bronze); color: var(--nuit); padding: 0 14px; min-height: 40px }
   /* la zone d'essais : tout ce qu'on peut aller voir, en images */
   #essais { position: fixed; inset: 0; z-index: 5; background: #0b0720; overflow-y: auto; overscroll-behavior: contain; padding: 0 max(20px, env(safe-area-inset-right)) calc(28px + env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left)); scrollbar-color: #5a4a86 transparent }
   #essais[hidden] { display: none }
@@ -190,20 +169,12 @@
     <button data-k="a" aria-label="Agir"><svg viewBox="0 0 24 24"><path d="M12 2 19 12 12 22 5 12z"/></svg></button>
   </div>
 </div>
-<section id="visage" class="atelier" aria-label="Son visage" hidden>
+<section id="visage" aria-label="Son visage" hidden>
   <header>Son visage<button id="fermer" aria-label="Fermer" title="Fermer (V)"><svg viewBox="0 0 24 24"><path d="M4 6.200 6.200 4 12 9.800 17.800 4 20 6.200 14.200 12 20 17.800 17.800 20 12 14.200 6.200 20 4 17.800 9.800 12z"/></svg></button></header>
   <canvas id="apercu" aria-label="Doriane de face, de trois quarts et comme dans le jeu"></canvas>
   <div id="propositions"></div>
-  <div class="regler"></div>
-  <footer><input class="ecrit" readonly aria-label="Les réglages, à recopier"><button class="copier">Copier</button></footer>
-</section>
-<section id="bras" class="atelier" aria-label="Son bras" hidden>
-  <header>Son bras<button class="fermer" aria-label="Fermer" title="Fermer"><svg viewBox="0 0 24 24"><path d="M4 6.200 6.200 4 12 9.800 17.800 4 20 6.200 14.200 12 20 17.800 17.800 20 12 14.200 6.200 20 4 17.800 9.800 12z"/></svg></button></header>
-  <canvas aria-label="Un gros plan du jeu, avec ces réglages"></canvas>
-  <div class="temps"><button class="lecture deux" aria-pressed="false" aria-label="Lecture ou pause"><svg viewBox="0 0 24 24"><path d="M6 3.500 20 12 6 20.500z"/></svg><svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg></button><input class="moment" type="range" min="0" max="1" step="0.001" aria-label="L’instant du geste"></div>
-  <div class="plans"></div>
-  <div class="regler"></div>
-  <footer><input class="ecrit" readonly aria-label="Les réglages, à recopier"><button class="revenir">Remettre</button><button class="copier">Copier</button></footer>
+  <div id="regler"></div>
+  <footer><input id="ecrit" readonly aria-label="Les réglages, à recopier"><button id="copier">Copier</button></footer>
 </section>
 <section id="essais" aria-label="Essais" hidden>
   <header><nav class="chemin" aria-label="Où l’on est"></nav><button data-essais aria-label="Fermer" title="Fermer (T)"><svg viewBox="0 0 24 24"><path d="M4 6.200 6.200 4 12 9.800 17.800 4 20 6.200 14.200 12 20 17.800 17.800 20 12 14.200 6.200 20 4 17.800 9.800 12z"/></svg></button></header>

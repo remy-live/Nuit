@@ -1,5 +1,6 @@
 /* ═════════════ DORIANE, DANS LE FILM ═════════════ la même que dans le jeu : son corps, son visage, ses mains. Le film ne dit que la pose et la lumière. */
 import { T, nocturne, placer, poly, teinte } from './dessin.js';
+import { peindre } from '../saisie.js';
 const lumiereDuFilm = c => teinte(nocturne(c));
 const avec =
   f =>
@@ -12,29 +13,25 @@ const avec =
   };
 export const MODELE = { corps: avec(o => corps(o)), tresse: avec((...a) => tresse(...a)) };
 export const VISAGE = (g, o) => PORTRAIT(g, o);
-/* les mains à plat, les doigts vers le haut, vues du dos */
-const APLAT = {
-  s: 0,
-  doigts: [
-    [[4, 6, 4], [4, 6, 4], 12.7],
-    [[3, 5, 4], [3, 5, 4], 2.4],
-    [[4, 6, 5], [4, 6, 5], -7],
-    [[6, 8, 6], [6, 8, 6], -21],
-  ],
-  pouce: { d: [0.62, 0.78, 0.12], n: [-0.72, 0.42, 0.55], ouvert: [0, 6, 3], serre: [0, 6, 3] },
+/* ses deux mains à plat contre une vitre, les doigts vers le haut, vues du dos : la même main que dans les gros plans, avec son revers ; sa manche est peinte avec son dos.
+   x, y : où est son poignet, à droite ; la gauche est en face, dans un miroir · s : points par centimètre · a : de combien elle penche vers dehors */
+const A_PLAT = {
+  pouce: [-12, -14, 0, 4, 4],
+  doigts: [5, 1, -4, -10].map(e => [-3, e, 5, 4]),
 };
-const DOS = M3.ry(Math.PI);
-export const mainAPlat = (x, y, s, o) =>
-  uneMain(T.g, {
-    cle: 'a plat',
-    pose: APLAT,
-    R: DOS,
-    x,
-    y,
-    s,
-    teinte: T.nuit ? c => hexa(nocturne(c)) : null,
-    ...o,
-  });
+export const mainAPlat = (x, y, s, { a = 0, gauche, ...o }) => {
+  const d = [x / s, -y / s, 0];
+  peindre(
+    { x: 0, y: 0, s },
+    {
+      main: { pose: A_PLAT, R: M3.mul(M3.rz(-a), M3.ry(Math.PI)), d, epaule: v3.a(d, [-8, -44, 18]) },
+      gauche,
+      jusquAu: 'revers',
+      teinte: T.nuit ? c => hexa(nocturne(c)) : undefined,
+      ...o,
+    },
+  );
+};
 /* sa tête des gros plans, vue de n'importe où : posée en (x, y), tournée de a dans l'image */
 export const teteSeule = (x, y, s, a, o) => {
   const { g } = T;
@@ -54,7 +51,7 @@ export const deDos = (x, y, s, { souffle = 0, t = 0, ton = c => c, mains, leves,
     const b = souffle * 0.25,
       p = (c, q, a) => poly(ton(c), q, a),
       [c1, c2, c3, c4] = cire ? ['#ffd24a', '#d9a02e', '#e8b638', '#b98222'] : ['#4488aa', '#2f6688', '#3a7698', '#28587a'];
-    /* les bras levés : l'avant-bras monte devant elle, on le voit derrière l'épaule ; le bras, lui, vient vers nous et paraît court */
+    /* les bras levés : l'avant-bras monte devant elle, jusqu'au revers, on le voit derrière l'épaule ; le bras, lui, vient vers nous et paraît court */
     const manche = (c, [x, y], l, [u, v], m) => {
       const d = Math.hypot(u - x, v - y),
         [a, b] = [(v - y) / d, (x - u) / d];
@@ -77,18 +74,18 @@ export const deDos = (x, y, s, { souffle = 0, t = 0, ton = c => c, mains, leves,
       [-1, c1, c2],
       [1, c3, c4],
     ];
-    if (leves)
-      COTES.forEach(([f, clair, sombre], i) => {
-        const { coude, main } = leves[i];
-        manche(sombre, [f * coude[0], coude[1]], 3.2, [f * main[0], main[1]], 2.5);
-        manche(clair, [f * (coude[0] + 0.7), coude[1]], 1.9, [f * (main[0] + 0.6), main[1]], 1.4);
-      });
     mains?.();
     if (leves)
       COTES.forEach(([f, clair, sombre], i) => {
+        const { coude, main } = leves[i];
+        manche(sombre, [f * coude[0], coude[1]], 3, [f * main[0], main[1]], 1.75);
+        manche(clair, [f * (coude[0] + 0.6), coude[1]], 1.8, [f * (main[0] + 0.4), main[1]], 1);
+      });
+    if (leves)
+      COTES.forEach(([f, clair, sombre], i) => {
         const { coude } = leves[i];
-        manche(sombre, [f * 6.4, -14.4 - b], 4.1, [f * coude[0], coude[1]], 3.4);
-        manche(clair, [f * 6.4, -15 - b], 3, [f * coude[0], coude[1] - 0.8], 2.1);
+        manche(sombre, [f * 6.4, -13.3 - b], 3.6, [f * coude[0], coude[1]], 3.4);
+        manche(clair, [f * 6.4, -13.9 - b], 2.6, [f * coude[0], coude[1] - 0.8], 2.1);
         /* l'épaule : elle coule du cou jusqu'au bras, d'un seul tenant */
         p(
           clair,

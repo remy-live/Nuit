@@ -17,7 +17,6 @@ import { Phare } from './phare/niveau.js';
 import { Descente } from './descente/niveau.js';
 import { charger } from './musique.js';
 import { Son } from './son.js';
-import { AtelierDuBras } from './bras/atelier.js';
 import { Atelier } from './visage/atelier.js';
 import { Zone } from './zone/zone.js';
 import { EN_COURS } from './zone/encours.js';
@@ -58,8 +57,6 @@ let scene = 'affiche', // affiche, film, jeu, fin
   dort = 0;
 /* le panneau où l'on règle son visage */
 const atelier = Atelier($('#visage'), () => marche || peindre());
-/* celui où l'on règle son bras, sur les gros plans */
-const bras = AtelierDuBras($('#bras'));
 /* la zone d'essais : on y choisit un tableau, et on y est */
 const zone = Zone($('#essais'), $('#voisins'), {
   film(i) {
@@ -68,7 +65,6 @@ const zone = Zone($('#essais'), $('#voisins'), {
     partir();
   },
   jouer: allerA,
-  regler: () => reglerLeBras(true),
 });
 function allerA(q) {
   /* deux versions du même endroit : on les compare sans bouger */
@@ -302,12 +298,6 @@ function regler(oui) {
   $('#figure').setAttribute('aria-pressed', oui);
   marche || peindre();
 }
-function reglerLeBras(oui) {
-  if (oui) essayer(false);
-  if (oui && marche) basculer();
-  bras.ouvrir(oui);
-  marche || peindre();
-}
 function essayer(oui) {
   if (oui && atelier.ouvert) regler(false);
   if (oui && marche) basculer();
@@ -427,7 +417,6 @@ addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   const k = e.key.toLowerCase();
   if (k === 't' || (k === 'escape' && zone.ouverte)) return e.repeat || essayer(!zone.ouverte);
-  if (bras.ouvert) return k === 'escape' ? reglerLeBras(false) : undefined;
   if (zone.ouverte) return;
   if (k === 'v' || (k === 'escape' && atelier.ouvert)) return e.repeat || regler(!atelier.ouvert);
   /* un réglage tenu au clavier garde ses flèches */
@@ -539,7 +528,7 @@ $('#jouer').addEventListener('click', basculer);
 $('#commencer').addEventListener('click', basculer);
 /* la scène du moment, sans passer par la zone d'essais */
 $('#moment').textContent = EN_COURS.nom;
-$('#moment').addEventListener('click', () => zone.choisir(EN_COURS));
+$('#moment').addEventListener('click', () => allerA(EN_COURS));
 for (const b of document.querySelectorAll('[data-va]'))
   b.addEventListener('click', () => {
     b.blur();
@@ -552,7 +541,6 @@ $('#son').addEventListener('click', couper);
 $('#loin').addEventListener('click', () => regarder(!carte));
 $('#figure').addEventListener('click', () => regler(!atelier.ouvert));
 $('#fermer').addEventListener('click', () => regler(false));
-$('#bras .fermer').addEventListener('click', () => reglerLeBras(false));
 for (const b of document.querySelectorAll('[data-essais]')) b.addEventListener('click', () => essayer(!zone.ouverte));
 $('#refaire').addEventListener('click', recommencer);
 for (const b of document.querySelectorAll('[data-voisin]'))

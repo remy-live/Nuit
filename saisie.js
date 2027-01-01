@@ -2,6 +2,7 @@
    Tout est en volume, en centimètres : (0, 0, 0) là où porte le regard, x à droite, y en haut, z vers nous. Ce qui vient vers nous grandit, ce qui passe derrière se cache : rien n'est rangé à la main. */
 import { T, borne } from './film/dessin.js';
 
+const FINESSE = 2e6;
 const OEIL = 120; // on regarde d'un peu plus loin que son bras : rien ne gonfle
 /* ce qui est à z de là où porte le regard paraît plus grand, d'autant */
 export const loupe = z => OEIL / Math.max(30, OEIL - z);
@@ -41,10 +42,15 @@ export function etoffe(contours, { R, d }) {
 
 /* son bras et les choses autour, peints d'un coup, pour que chacun passe devant ou derrière l'autre comme il faut.
    vue : { x, y : où est (0, 0, 0) dans l'image · s : points par centimètre } · main : ce que rend VraieMain.geste() · choses : en volume, là où elles sont
+   gauche : c'est son bras gauche, dans un miroir · jusquAu : 'revers', quand sa manche est peinte ailleurs · cadre : [de, à, de, à], où l'on peint, si ce n'est pas toute l'image
    cire : elle a mis son ciré · teinte : la lumière du lieu sur elle · tons : { matière : [au clair, à l'ombre] }, pour les choses */
-export function peindre({ x, y, s }, { main, choses = [], cire, teinte = c => c, tons = {} }) {
-  const bras = main ? VraieMain.bras(main, { manche: cire ? 'cire' : 'chemise', chair: -0.085 }) : [],
-    L = [...bras, ...choses].map(F => ({
+export function peindre(
+  { x, y, s },
+  { main, gauche, jusquAu, choses = [], cire, teinte = c => c, tons = {}, cadre = [0, T.W, 0, 200] },
+) {
+  const manche = cire ? 'cire' : 'chemise',
+    bras = main ? VraieMain.bras(main, { manche, gauche, chair: -0.085 }) : [],
+    L = [...(jusquAu === 'revers' ? bras.filter(F => F.mat !== manche) : bras), ...choses].map(F => ({
       ...F,
       P: F.P.map(([a, b, c]) => {
         const k = loupe(c);
@@ -62,12 +68,12 @@ export function peindre({ x, y, s }, { main, choses = [], cire, teinte = c => c,
         y0 = Math.min(y0, y - b * s);
         y1 = Math.max(y1, y - b * s);
       }
-  const carreau = (v, sens, fin) =>
-    borne((sens < 0 ? Math.floor((v - 2) / CARREAU) : Math.ceil((v + 2) / CARREAU)) * CARREAU, 0, fin);
-  x0 = carreau(x0, -1, T.W);
-  x1 = carreau(x1, 1, T.W);
-  y0 = carreau(y0, -1, 200);
-  y1 = carreau(y1, 1, 200);
+  const carreau = (v, sens, de, a) =>
+    borne((sens < 0 ? Math.floor((v - 2) / CARREAU) : Math.ceil((v + 2) / CARREAU)) * CARREAU, de, a);
+  x0 = carreau(x0, -1, cadre[0], cadre[1]);
+  x1 = carreau(x1, 1, cadre[0], cadre[1]);
+  y0 = carreau(y0, -1, cadre[2], cadre[3]);
+  y1 = carreau(y1, 1, cadre[2], cadre[3]);
   const [w, h] = [x1 - x0, y1 - y0];
   if (w < 2 || h < 2) return;
   const M = T.g.getTransform(),
@@ -79,7 +85,8 @@ export function peindre({ x, y, s }, { main, choses = [], cire, teinte = c => c,
       echelle: s,
       w,
       h,
-      ss: Math.min(6, Math.hypot(M.a, M.b) * 1.5),
+      /* aussi fin que l'écran, sans jamais demander plus de points que toute l'image */
+      ss: Math.min(Math.hypot(M.a, M.b) * 1.5, Math.sqrt(FINESSE / (w * h))),
       vide: 'vide',
       tons: {
         ...elle,

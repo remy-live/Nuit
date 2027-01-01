@@ -68,7 +68,7 @@ const ranger = () =>
     ),
   ]);
 
-/* aller : { film(tableau), jouer(fabrique), regler(panneau) } */
+/* aller : { film(tableau), jouer(fabrique) } */
 export function Zone(racine, voisins, aller) {
   const RACINE = ranger(),
     liste = racine.querySelector('.liste'),
@@ -87,7 +87,6 @@ export function Zone(racine, voisins, aller) {
       garder(CLE, (MER.choix = q.mer));
       aller.film(0);
     } else if (q.tableau != null) aller.film(q.tableau);
-    else if (q.regler) aller.regler(q.regler);
     else aller.jouer(q);
   };
   const faire = (quoi, classe, ...dedans) => {
@@ -252,7 +251,6 @@ export function Zone(racine, voisins, aller) {
 
   return {
     essais,
-    choisir,
     entourer,
     get musique() {
       return musique;

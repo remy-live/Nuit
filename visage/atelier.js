@@ -1,69 +1,67 @@
 /* ═════════════ SON VISAGE ═════════════
    Un panneau à côté du jeu : on bouge un réglage, et Doriane change partout à la fois, ici, dans le jeu et dans le film.
    Les réglages eux-mêmes sont ceux du moteur (FIGURE, dans tete.js) ; ici, on ne fait que les montrer, les garder et les écrire. */
-import { Reglages } from '../reglages.js';
-
 const GROUPES = [
   [
     'Sa tête',
     [
-      ['tour', 'Tournée', 0.7, 1.57, ['vers nous', 'de profil']],
-      ['taille', 'Taille', -1, 1, ['petite', 'grande']],
-      ['crane', 'Crâne', -1, 1, ['court', 'profond']],
-      ['relief', 'Visage', -1, 1, ['plat', 'profond']],
+      ['tour', 'Tournée', 'vers nous', 'de profil', 0.7, 1.57],
+      ['taille', 'Taille', 'petite', 'grande'],
+      ['crane', 'Crâne', 'court', 'profond'],
+      ['relief', 'Visage', 'plat', 'profond'],
     ],
   ],
   [
     'Forme',
     [
-      ['joues', 'Joues', -1, 1, ['creuses', 'pleines']],
-      ['machoire', 'Mâchoire', -1, 1, ['fine', 'large']],
-      ['menton', 'Menton', -1, 1, ['court', 'long']],
-      ['mentonAvance', 'Menton', -1, 1, ['effacé', 'avancé']],
+      ['joues', 'Joues', 'creuses', 'pleines'],
+      ['machoire', 'Mâchoire', 'fine', 'large'],
+      ['menton', 'Menton', 'court', 'long'],
+      ['mentonAvance', 'Menton', 'effacé', 'avancé'],
     ],
   ],
   [
     'Yeux',
     [
-      ['yeux', 'Taille', -1, 1, ['petits', 'grands']],
-      ['ouverts', 'Paupières', -1, 1, ['lasses', 'ouvertes']],
-      ['ecart', 'Écart', -1, 1, ['serrés', 'écartés']],
-      ['avance', 'De profil', -1, 1, ['enfoncés', 'près du nez']],
-      ['coin', 'Coin', -1, 1, ['remonté', 'tombant']],
-      ['iris', 'Iris', -1, 1, ['petit', 'grand']],
+      ['yeux', 'Taille', 'petits', 'grands'],
+      ['ouverts', 'Paupières', 'lasses', 'ouvertes'],
+      ['ecart', 'Écart', 'serrés', 'écartés'],
+      ['avance', 'De profil', 'enfoncés', 'près du nez'],
+      ['coin', 'Coin', 'remonté', 'tombant'],
+      ['iris', 'Iris', 'petit', 'grand'],
     ],
   ],
   [
     'Sourcils',
     [
-      ['sourcilHaut', 'Hauteur', -1, 1, ['bas', 'hauts']],
-      ['sourcilDoux', 'Air', -1, 1, ['sévère', 'tendre']],
-      ['sourcilEpais', 'Trait', -1, 1, ['fin', 'épais']],
+      ['sourcilHaut', 'Hauteur', 'bas', 'hauts'],
+      ['sourcilDoux', 'Air', 'sévère', 'tendre'],
+      ['sourcilEpais', 'Trait', 'fin', 'épais'],
     ],
   ],
   [
     'Nez',
     [
-      ['nezLong', 'Longueur', -1, 1, ['court', 'long']],
-      ['nezAvance', 'Relief', -1, 1, ['discret', 'marqué']],
-      ['nezLarge', 'Largeur', -1, 1, ['étroit', 'large']],
-      ['retrousse', 'Bout', -1, 1, ['tombant', 'retroussé']],
+      ['nezLong', 'Longueur', 'court', 'long'],
+      ['nezAvance', 'Relief', 'discret', 'marqué'],
+      ['nezLarge', 'Largeur', 'étroit', 'large'],
+      ['retrousse', 'Bout', 'tombant', 'retroussé'],
     ],
   ],
   [
     'Bouche',
     [
-      ['bouche', 'Largeur', -1, 1, ['petite', 'grande']],
-      ['levres', 'Lèvres', -1, 1, ['fines', 'pleines']],
-      ['sourire', 'Coins', -1, 1, ['tristes', 'souriants']],
+      ['bouche', 'Largeur', 'petite', 'grande'],
+      ['levres', 'Lèvres', 'fines', 'pleines'],
+      ['sourire', 'Coins', 'tristes', 'souriants'],
     ],
   ],
-  ['Cheveux', [['oreilles', 'Oreilles', 0, 1, ['dégagées', 'couvertes']]]],
+  ['Cheveux', [['oreilles', 'Oreilles', 'dégagées', 'couvertes', 0, 1]]],
   [
     'Peau',
     [
-      ['rose', 'Joues', 0, 1, ['pâles', 'roses']],
-      ['rousseur', 'Rousseur', 0, 1, ['aucune', 'beaucoup']],
+      ['rose', 'Joues', 'pâles', 'roses', 0, 1],
+      ['rousseur', 'Rousseur', 'aucune', 'beaucoup', 0, 1],
     ],
   ],
 ];
@@ -110,7 +108,27 @@ const PROPOSITIONS = [
   ],
   ['Décidée', { machoire: 0.4, menton: 0.25, mentonAvance: 0.5, yeux: 0.1, sourcilHaut: -0.3, sourcilEpais: 0.7, levres: 0.15 }],
 ];
-const VUES = [0.1, 0.62, null]; // de face, de trois quarts, et comme dans le jeu
+const ORIGINE = { ...FIGURE },
+  CLE = 'nuit.visage.2',
+  VUES = [0.1, 0.62, null]; // de face, de trois quarts, et comme dans le jeu
+const complet = r => ({ ...ORIGINE, ...r }),
+  chiffre = v => String(Math.round(v * 100) / 100);
+
+const garder = () => {
+  try {
+    localStorage.setItem(CLE, JSON.stringify(Object.fromEntries(Object.entries(FIGURE).filter(([k, v]) => v !== ORIGINE[k]))));
+  } catch {
+    /* la page n'a pas le droit de garder : tant pis, on recopiera les réglages */
+  }
+};
+const retrouver = () => {
+  try {
+    const r = JSON.parse(localStorage.getItem(CLE)) || {};
+    return Object.fromEntries(Object.entries(r).filter(([k, v]) => k in ORIGINE && Number.isFinite(v)));
+  } catch {
+    return {};
+  }
+};
 
 /* une tête, au milieu d'une case */
 const portrait = (g, x, y, s, a) => {
@@ -124,10 +142,22 @@ const portrait = (g, x, y, s, a) => {
 /* panneau : la boîte de la page · repeindre : le jeu montre son nouveau visage */
 export function Atelier(panneau, repeindre) {
   const $ = q => panneau.querySelector(q),
-    apercu = $('#apercu');
+    apercu = $('#apercu'),
+    curseurs = new Map();
+  let prevu = 0;
+
+  $('#regler').innerHTML = GROUPES.map(
+    ([nom, L]) =>
+      `<fieldset><legend>${nom}</legend>${L.map(
+        ([k, mot, moins, plus, min = -1, max = 1]) =>
+          `<label><span>${mot}</span><i>${moins}</i><input type="range" data-r="${k}" min="${min}" max="${max}" step="0.01" aria-label="${nom}, ${mot} : de ${moins} à ${plus}"><i>${plus}</i></label>`,
+      ).join('')}</fieldset>`,
+  ).join('');
+  for (const c of panneau.querySelectorAll('[data-r]')) curseurs.set(c.dataset.r, c);
   $('#propositions').innerHTML = PROPOSITIONS.map(
     ([nom], i) => `<button data-i="${i}"><canvas width="128" height="128"></canvas>${nom}</button>`,
   ).join('');
+
   const peindreApercu = () => {
     const g = apercu.getContext('2d'),
       q = Math.min(2, window.devicePixelRatio || 1),
@@ -146,18 +176,28 @@ export function Atelier(panneau, repeindre) {
       g.restore();
     });
   };
-  const reglages = Reglages(panneau, {
-      nom: 'Visage',
-      groupes: GROUPES,
-      valeurs: FIGURE,
-      cle: 'nuit.visage.2',
-      appliquer() {
-        remodeler();
-        peindreApercu();
-        repeindre();
-      },
-    }),
-    complet = r => ({ ...reglages.origine, ...r });
+  const ecrire = () => {
+    const change = Object.keys(ORIGINE).filter(k => Math.abs(FIGURE[k] - ORIGINE[k]) > 0.004);
+    $('#ecrit').value = change.length
+      ? 'Visage : ' + change.map(k => `${k} ${chiffre(FIGURE[k])}`).join(', ')
+      : 'Visage : aujourd’hui';
+  };
+  const montrer = () => {
+    for (const [k, c] of curseurs) c.value = FIGURE[k];
+    ecrire();
+    peindreApercu();
+  };
+  /* un doigt qui glisse demande plus de visages qu'il n'y a d'images : on n'en refait qu'un par image */
+  const changer = r => {
+    Object.assign(FIGURE, r);
+    prevu ||= requestAnimationFrame(() => {
+      prevu = 0;
+      remodeler();
+      garder();
+      montrer();
+      repeindre();
+    });
+  };
   /* leurs vignettes ne se peignent qu'une fois, à la première ouverture */
   const peindreLesPropositions = () => {
     const actuel = { ...FIGURE };
@@ -168,11 +208,29 @@ export function Atelier(panneau, repeindre) {
     remodeler(actuel);
   };
 
-  $('#propositions').addEventListener('click', e => {
-    const b = e.target.closest('button');
-    if (b) reglages.changer(complet(PROPOSITIONS[b.dataset.i][1]));
+  panneau.addEventListener('input', e => e.target.dataset.r && changer({ [e.target.dataset.r]: +e.target.value }));
+  /* deux clics sur un réglage : il revient où il était */
+  panneau.addEventListener('dblclick', e => {
+    const k = e.target.closest('label')?.querySelector('input').dataset.r;
+    if (k) changer({ [k]: ORIGINE[k] });
   });
-  if (reglages.retrouve) remodeler();
+  panneau.addEventListener('click', async e => {
+    const b = e.target.closest('button');
+    if (b?.dataset.i) changer(complet(PROPOSITIONS[b.dataset.i][1]));
+    if (b?.id !== 'copier') return;
+    const mot = b.textContent;
+    $('#ecrit').select();
+    try {
+      await navigator.clipboard.writeText($('#ecrit').value);
+    } catch {
+      document.execCommand('copy');
+    }
+    b.textContent = 'Copié';
+    setTimeout(() => (b.textContent = mot), 1400);
+  });
+
+  const garde = retrouver();
+  if (Object.keys(garde).length) remodeler(garde);
   let peintes = false;
   return {
     get ouvert() {
@@ -183,8 +241,7 @@ export function Atelier(panneau, repeindre) {
       if (!oui) return;
       if (!peintes) peindreLesPropositions();
       peintes = true;
-      reglages.montrer();
-      peindreApercu();
+      montrer();
     },
   };
 }

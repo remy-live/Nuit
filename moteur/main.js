@@ -18,46 +18,6 @@ const MEMBRE = {
   cote: 4, // son épaule, plus à gauche ou plus à droite que le geste ne la met
   haut: 1, // plus bas, ou plus haut
 };
-/* pour les régler : [la mesure, son nom, de combien à combien, l'unité] */
-const MESURES_DU_BRAS = [
-  [
-    'Son poignet',
-    [
-      ['poignet', 'Angle', 0, 60, '°'],
-      ['paume', 'Dos, paume', -45, 45, '°'],
-      ['pouce', 'Petit doigt, pouce', -45, 45, '°'],
-    ],
-  ],
-  [
-    'Son coude',
-    [
-      ['pli', 'Angle', -60, 60, '°'],
-      ['coude', 'Longueur', 2, 16, 'cm'],
-      ['ecart', 'Écart', 0, 140, '°'],
-      ['pointe', 'Pointe', 0, 4, 'cm'],
-    ],
-  ],
-  [
-    'Ses longueurs',
-    [
-      ['avantBras', 'Avant-bras', 14, 32, 'cm'],
-      ['bras', 'Bras', 16, 40, 'cm'],
-    ],
-  ],
-  [
-    'Son épaule',
-    [
-      ['cote', 'Gauche, droite', -25, 25, 'cm'],
-      ['haut', 'Bas, haut', -15, 15, 'cm'],
-    ],
-  ],
-  ['Sa manche', [['largeur', 'Largeur', 0.6, 1.4, '%']]],
-];
-/* une mesure, écrite : « 23,5 cm », « +10° », « 90 % » */
-const mesurer = (v, unite, signe) =>
-  unite === '%'
-    ? `${Math.round(v * 100)} %`
-    : `${signe && v > 0 ? '+' : ''}${String(Math.round(v * 100) / 100).replace('.', ',')}${unite === '°' ? '' : ' '}${unite}`;
 const VraieMain = (() => {
   const { O, axes, rayons, ...PEAUX } = MODELE_DE_MAIN;
   const PEAU = {};
@@ -147,7 +107,7 @@ const VraieMain = (() => {
     return F;
   }
   /* ── son bras ── la main, le poignet, l'avant-bras, le coude et le bras suivent une seule courbe, et la manche avec eux. Chaque os a sa longueur (MEMBRE), d'après celle de sa main : c'est le coude qui plie pour que sa main arrive où il faut.
-     { pose, R, d : où est sa main · epaule : où est son épaule } · manche : 'chemise' ou 'cire' · chair, ongles, plis, nom, dur : sa peau */
+     { pose, R, d : où est sa main · epaule : où est son épaule } · manche : 'chemise' ou 'cire' · gauche : son autre bras, comme dans un miroir (x devient −x) · chair, ongles, plis, nom, dur : sa peau */
   const AISE = rad(70), // un poignet ne plie jamais davantage
     REPLI = [rad(10), rad(140)], // un coude n'est jamais tout à fait droit, ni refermé
     DEPART = 1.1, // là où la main finit, au-dessus du pli du poignet
@@ -275,7 +235,7 @@ const VraieMain = (() => {
       pointe: v3.m(v3.n(v3.s(avant, haut)), Math.sin(B / 2)),
     };
   }
-  function bras(main, { manche = 'chemise', nom = 'lisse', dur, chair, ongles, plis } = {}) {
+  function bras(main, { manche = 'chemise', gauche, nom = 'lisse', dur, chair, ongles, plis } = {}) {
     const M = os(main.pose),
       { R, d } = main,
       { le, pointe } = courbe(main),
@@ -329,7 +289,8 @@ const VraieMain = (() => {
     if (ongles) L.push(poser(peau('ongles', M, { mat: 'ongle', chair })));
     if (plis) L.push(poser(peau('plis', M, { mat: 'pli', chair })));
     const fond = gaine('creux', [revers[0], revers[2], [revers[2][0] + 1.5, 0.3]], 32, 0.12);
-    return [...L, gaine(bord, revers, 31), gaine(manche, long, 30), fond];
+    L.push(gaine(bord, revers, 31), gaine(manche, long, 30), fond);
+    return gauche ? L.map(F => ({ ...F, P: F.P.map(([x, y, z]) => [-x, y, z]), T: F.T.map(([a, b, c]) => [a, c, b]) })) : L;
   }
 
   /* ── le geste ── où en est sa main à l'instant t, pour prendre un objet qui est en d, tourné de R.
