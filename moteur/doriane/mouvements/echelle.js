@@ -52,7 +52,7 @@ MOUVEMENTS.echelle = D => {
     ceinture: 1,
     accroche: 1,
     prises: 1,
-    action: () => ({ nom: 'lâcher l’échelle', x: P.x, y: P.y - 30, fais: lacher }),
+    action: () => ({ nom: 'lâcher l’échelle', signe: 'lacher', discret: 1, x: P.x, y: P.y - 30, fais: lacher }),
     pas({ I, d, dt }) {
       const q = P.etat;
       const { e } = q;
@@ -220,6 +220,8 @@ MOUVEMENTS.barre = D => {
     prises: 1,
     action: () => ({
       nom: 'lâcher la barre',
+      signe: 'lacher',
+      discret: 1,
       x: P.x,
       y: P.y - 30,
       fais() {

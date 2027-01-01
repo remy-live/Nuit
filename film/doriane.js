@@ -23,22 +23,11 @@ const APLAT = {
   ],
   pouce: { d: [0.62, 0.78, 0.12], n: [-0.72, 0.42, 0.55], ouvert: [0, 6, 3], serre: [0, 6, 3] },
 };
-/* la même, refermée sur une poignée ou un bord */
-const PRISE_DE_DOS = {
-  s: 1,
-  doigts: [
-    [[50, 62, 34], [50, 62, 34], 7],
-    [[54, 64, 34], [54, 64, 34], 2],
-    [[58, 64, 34], [58, 64, 34], -3],
-    [[62, 64, 36], [62, 64, 36], -9],
-  ],
-  pouce: { d: [0.62, 0.78, 0.3], n: [-0.72, 0.42, 0.55], ouvert: [10, 22, 18], serre: [10, 22, 18] },
-};
 const DOS = M3.ry(Math.PI);
-/* o.serre : elle tient quelque chose */
-export const mainAPlat = (x, y, s, { serre, ...o } = {}) =>
+export const mainAPlat = (x, y, s, o) =>
   uneMain(T.g, {
-    ...(serre ? { cle: 'prise', pose: PRISE_DE_DOS } : { cle: 'a plat', pose: APLAT }),
+    cle: 'a plat',
+    pose: APLAT,
     R: DOS,
     x,
     y,

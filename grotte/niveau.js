@@ -247,6 +247,7 @@ export function Grotte({ x = 46.9, sens = 1, depart = null } = {}) {
   /* la pousser : elle part comme part ce qui est pendu. Au bon moment, elle va plus loin ; à contretemps, on l'arrête. */
   m.usages.push({
     nom: 'pousser la lanterne',
+    signe: 'pousser',
     get x() {
       return lampe.x;
     },

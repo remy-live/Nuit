@@ -1076,14 +1076,12 @@ function Rendu(cv) {
       for (let i = 0; i + 3 < T.length; i += 2)
         limb(TOLE2, T[i] - 0.9, T[i + 1] - 0.9, r.l * 0.35, T[i + 2] - 0.9, T[i + 3] - 0.9, r.l * 0.35);
       rect(TOLE2, r.x - r.l * 0.9, r.y - 3.5, r.l * 1.8, 3);
-      r.a = (r.a || 0) + r.om * 0.12;
-      roue(r.prise[0], r.prise[1], r.a, 5.5);
+      roue(...r.prise, r.tour(), 5.5);
     }
     /* un levier : son câble, une embase boulonnée, un secteur, et le bras avec sa boule rouge */
     for (const l of m.leviers) {
       const { x, y } = l,
-        a = lp(-0.62, 0.62, l.k),
-        [u, v] = [x + Math.sin(a) * 17, y - 3 - Math.cos(a) * 17];
+        [u, v] = l.boule();
       for (const c of [l.cable || []].flat(l.cable?.[0]?.length ? 1 : 0))
         for (let i = 0; i + 3 < c.length; i += 2) limb(TOLE3, c[i], c[i + 1], 0.8, c[i + 2], c[i + 3], 0.8);
       poly(TOLE3, [x - 8, y, x + 8, y, x + 6, y - 3, x - 6, y - 3]);
@@ -1122,7 +1120,7 @@ function Rendu(cv) {
       limb('#8f9bb0', v.x, v.y0 - h + 6, 0.5, v.x, y, 0.5);
       if (v.prise) {
         limb(TOLE3, v.prise[0], v.prise[1], 1, v.x, v.prise[1], 1);
-        roue(v.prise[0], v.prise[1], e * 5, 5.5);
+        roue(...v.prise, v.tour(), 5.5);
       }
     }
   }
@@ -1230,7 +1228,7 @@ function Rendu(cv) {
     disc('#6c7c92', s.x, s.y, 2.2, 2.2, 9);
     if (s.prise) {
       limb(TOLE3, ...s.prise, 0.8, s.x, s.y, 0.8);
-      roue(...s.prise, s.a * 3, 6);
+      roue(...s.prise, s.tour(), 6);
     }
   }
   /* un contenant : l'intérieur sombre, l'eau à plat, puis la paroi devant */
@@ -2331,7 +2329,7 @@ function Rendu(cv) {
     });
     if (f.prise) {
       limb(TOLE3, f.prise[0], f.prise[1], 1, x, y, 1);
-      roue(...f.prise, f.but * 1.4, 5);
+      roue(...f.prise, f.tour(), 5);
     }
   }
   /* le vent se voit à ce qu'il emporte : des traits fins qui filent dans le jet, et finissent où il s'arrête */
@@ -3035,14 +3033,13 @@ function Rendu(cv) {
     g.restore();
     [g, G, cam, r.cx, r.cy, r.vw, r.vh] = avant;
   };
-  /* ce que ferait la touche action */
-  function invite(o) {
-    if (o.but && P.mode === 'libre' && !P.porte && !P.prise && !(P.pousse > 0) && o.but.nom !== 'poser la lanterne') {
-      const { x, y } = o.but,
-        q = 2.3 + Math.sin(m.t * 5) * 0.5,
-        Y = y - 9;
-      poly('#fff3c4', [x, Y - q * 1.4, x + q * 0.8, Y, x, Y + q * 1.4, x - q * 0.8, Y], 0.9);
-    }
+  /* ce que ferait la touche action, quand il y a quelque chose à faire. r.grain : plus l'image est petite, plus le signe y est grand */
+  function invite({ but }) {
+    if (!but || but.discret || P.pousse > 0 || P.geste) return;
+    const { x, y } = but,
+      q = (2.3 + Math.sin(m.t * 5) * 0.5) * (r.grain || 1),
+      Y = y - 9;
+    poly('#fff3c4', [x, Y - q * 1.4, x + q * 0.8, Y, x, Y + q * 1.4, x - q * 0.8, Y], 0.9);
   }
   function dessous(L) {
     /* les colonnes de la simulation : leur contenu, et la vitesse qui passe de l'une à l'autre */ const e = m.eau;

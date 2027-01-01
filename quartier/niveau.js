@@ -136,6 +136,7 @@ export function Quartier(depart = 'quai') {
   }
   m.usages.push({
     nom: 'regarder dans la fente',
+    signe: 'oeil',
     x: px(0, FENTE.x),
     y: py(QUAI),
     r: 20,

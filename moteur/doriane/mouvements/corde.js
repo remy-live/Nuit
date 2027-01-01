@@ -52,6 +52,8 @@ MOUVEMENTS.corde = D => {
     },
     action: I => ({
       nom: 'lâcher la corde',
+      signe: 'lacher',
+      discret: 1,
       x: P.x,
       y: P.y - 30,
       fais() {

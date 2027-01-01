@@ -211,8 +211,8 @@ MOUVEMENTS.libre = D => {
     }
     if (P.prise) return false;
     if (I.up || (I.u && P.vy > -60)) return D.attraper(d);
-    /* elle a sauté, et une corde passe à portée de main : elle la prend. « Bas » tenu, elle la laisse. */
-    return !!P.saute && !I.d && !P.porte && P.airT > 0.12 && D.prendreCordeVolante(1);
+    /* en l'air, qu'elle ait sauté ou qu'elle tombe, une corde passe à portée de main : elle la prend. « Bas » tenu, elle la laisse. */
+    return !I.d && !P.porte && P.airT > 0.12 && D.prendreCordeVolante(1);
   }
 
   /* ═══ AU SOL ═══ */

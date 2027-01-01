@@ -98,6 +98,16 @@ function pierres(x0, y0, x1, y1, [a, b, fonce], cle, h = 9.6) {
   });
 }
 
+/* ce que sa main tient : la poignée de la manette, la jante de la roue. Le battant tourne sur ses gonds, donc il s'amincit, et la roue avec lui. */
+const battant = e => Math.max(0.12, Math.cos((e.porte * Math.PI) / 2));
+export const poigneeDeLaManette = e => {
+  const a = entre(-0.62, 0.62, e.levier);
+  return [MANETTE.x + Math.sin(a) * 11.6, MANETTE.y - Math.cos(a) * 11.6];
+};
+export const janteDeLaPorte = (e, a) => [
+  PORTE.x - PORTE.r + (PORTE.r + Math.cos(a + e.roue) * 4) * battant(e),
+  ENT.y1 - 18 + Math.sin(a + e.roue) * 4,
+];
 /* ── l'entrée ── la porte de fer, ronde comme la vitre ; des cordages, une bouée ; et la caisse des ampoules, vide */
 const MUR = ['#4c6a72', '#3f5d68', '#132a36'];
 function entree(e, cadre, t) {
@@ -134,7 +144,7 @@ function entree(e, cadre, t) {
   poly('#0a1722', baie);
   if (ouvre > 0) dans(baie, () => horizon(cadre, t));
   /* le battant tourne sur ses gonds : il s'amincit */
-  const w = Math.max(0.12, Math.cos((ouvre * Math.PI) / 2));
+  const w = battant(e);
   placer(x - r, 0, 1, 0, () => {
     T.g.scale(w, 1);
     placer(r - x, 0, 1, 0, () => {

@@ -57,7 +57,15 @@
   @media (pointer: coarse) { html[data-scene=jeu][data-etat=marche] #pad { display: flex } }
   #pad button { pointer-events: auto; touch-action: none; display: grid; place-items: center; background: #1b103680; color: #fff0d8cc }
   #pad button.on { background: #d9a04acc; color: var(--nuit) }
+  /* ce qu'on peut faire ici : le bouton s'allume, avec le dessin du geste ; une flèche, quand elle mène quelque part. Ce qu'on peut faire partout reste pâle. */
+  #pad [data-etat=allume] { background: #ffcf5e; color: #2a1840; animation: allume .28s ease-out }
+  #pad [data-etat=allume].on { background: #d9a04a }
+  #pad [data-etat=discret] svg { opacity: .5 } #pad [data-etat=rien] svg { opacity: .28 }
+  #pad .croix .mene:not(.on) { color: #ffcf5e; background: #4a3568d9 }
+  @keyframes allume { from { transform: scale(.86) } 60% { transform: scale(1.07) } }
+  @media (prefers-reduced-motion: reduce) { #pad [data-etat=allume] { animation: none } }
   #pad svg { width: 26px; height: 26px }
+  .gestes [data-k=a] svg { width: 54%; height: 54% }
   .croix { display: grid; grid-template: ". u ." var(--case) "l d r" var(--case) / var(--case) var(--case) var(--case); gap: 4px }
   .croix [data-k=u] { grid-area: u } .croix [data-k=l] { grid-area: l } .croix [data-k=d] { grid-area: d } .croix [data-k=r] { grid-area: r }
   .croix [data-k=u] { clip-path: polygon(18% 0, 82% 0, 100% 100%, 0 100%) }

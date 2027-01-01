@@ -22,10 +22,20 @@ function Reserves(m, sc) {
     v.passages = v.barreaux ? [] : m.eau.passages(o.x, o.y0, o.y1);
     m.eau.lever(v.passages, 0);
     if (v.flotteur != null) v.repos = m.corps[v.flotteur].y;
+    v.tour = () => ease(v.k) * 5;
     vantaux.push(v);
   }
-  for (const o of sc.robinets || []) robinets.push({ k: 0, but: 0, l: 5, dir: [0, 1], reste: 0, om: 0, ...o });
-  m.leviers = (sc.leviers || []).map(o => ({ but: 0, k: o.but || 0, agit: [], prise: [o.x, o.y - 14], ...o }));
+  for (const o of sc.robinets || []) {
+    const r = { k: 0, but: 0, l: 5, dir: [0, 1], reste: 0, om: 0, a: 0, tour: () => r.a, ...o };
+    robinets.push(r);
+  }
+  /* ce qu'on manœuvre à la main : tour() dit de combien il a tourné ; une roue se prend par sa jante, un levier par sa boule, au bout du bras */
+  m.leviers = (sc.leviers || []).map(o => {
+    const l = { but: 0, k: o.but || 0, agit: [], prise: [o.x, o.y - 14], ...o };
+    l.tour = () => lp(-0.62, 0.62, l.k);
+    l.boule = () => [l.x + Math.sin(l.tour()) * 17, l.y - 3 - Math.cos(l.tour()) * 17];
+    return l;
+  });
   const commander = l => {
     for (const [quoi, i, sens = 1] of l.agit)
       if (quoi === 'pluie') m.pluie = l.but * i;
@@ -235,6 +245,7 @@ function Reserves(m, sc) {
       return [...PROFIL, ...PROFIL.map(([u, v]) => [-u, v]).reverse()].map(([u, v]) => s.en(u * s.w, e * v * s.h));
     };
     s.cap = aire(s.verre(0));
+    s.tour = () => s.a * 3;
     sabliers.push(s);
   }
   /* de combien les lumières soulèvent l'eau, à cet endroit */
@@ -396,6 +407,7 @@ function Reserves(m, sc) {
     for (const r of robinets) {
       r.k += (r.but - r.k) * Math.min(1, dt * 4);
       r.om = lp(r.om, (r.but - r.k) * 7, 0.2);
+      r.a += r.om * 7.2 * dt;
       if (r.k < 0.02) continue;
       const h = m.eau.charge(r.src[0], r.src[1], r.y);
       if (h <= 0) continue;

@@ -238,6 +238,8 @@ function Appuis(D) {
     return null;
   };
 
+  /* là où elle est, « haut » ou « bas » la mettrait sur une échelle */
+  P.echelles = () => (P.mode === 'libre' && P.sol ? { u: !!echelleIci(1), d: !!echelleIci(0) } : {});
   P.point = point;
   Object.assign(D, { dessusDe, sousPied, plafond, rebord, coin, prise, lieu, aPic, solDessous, point, charger, tendue, filSous });
   Object.assign(D, { vientDeLacher, oublierCorde, echelleIci, echelleEnMain, barreIci });

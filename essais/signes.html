@@ -1,0 +1,4 @@
+<body style="margin:0;background:#050310;display:flex;flex-wrap:wrap;gap:14px;padding:14px;width:1100px"><script type=module>
+import {Bouton,signes} from 'http://localhost:8123/bouton.js';
+for(const s of signes)for(const d of [0,1]){const b=document.createElement('button');b.innerHTML='<svg viewBox="0 0 24 24"></svg>';b.style=`border:0;width:66px;height:66px;display:grid;place-items:center;clip-path:polygon(30% 0,70% 0,100% 30%,100% 70%,70% 100%,30% 100%,0 70%,0 30%);background:${d?'#1b1036':'#ffcf5e'};color:${d?'#fff0d870':'#2a1840'}`;b.firstChild.style='width:56%;height:56%;fill:currentColor';document.body.append(b);Bouton(b)({signe:s,nom:s})}
+</script>

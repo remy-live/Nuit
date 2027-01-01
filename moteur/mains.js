@@ -710,6 +710,45 @@ const vueM = (y, p, r = 0) => M3.mul(M3.rz(r), M3.mul(M3.rx(p), M3.ry(y))),
     return F;
   };
 const D4 = (o, s, e = [9, 2.5, -4, -11]) => e.map(x => [o, s, x]);
+/* la boîte d'allumettes dans sa main. pousse : le bout de son pouce entre dans l'étui et pousse le tiroir ; file : sur sa lancée, il sort de l'autre côté */
+const BOITE = [-0.6, 7.9, 3.7]; // son milieu, dans le repère de la main
+function boiteDAllumettes(pousse, file) {
+  const s = -1.1 * pousse - 2.5 * file,
+    A = v3.n([0.97, 0.24, 0]),
+    D = v3.n([0, 0.1, 1]),
+    B = v3.n(v3.x(D, A)),
+    m = (M, x, y, z, a, b, d, id) =>
+      pave(M, v3.a(BOITE, v3.a(v3.m(A, x), v3.a(v3.m(B, y), v3.m(D, z)))), A, B, D, a, b, d, { id, e: 0.05 });
+  return {
+    g: {
+      s: 1,
+      doigts: [
+        [[22, 20, 10], [60, 60, 36], 7],
+        [[20, 20, 10], [60, 60, 36], 2],
+        [[24, 22, 10], [62, 62, 36], -3],
+        [[30, 24, 12], [66, 62, 36], -9],
+      ],
+      pouce: { d: [0.8, 0.6, 0.16], n: [-0.78, 0.16, 0.26], ouvert: [11, 21, 55], serre: [13, 28, 76], s: pousse },
+    },
+    o: [
+      /* l'étui : quatre parois. Le tiroir : un fond, quatre bords, et rien dedans */
+      m('carton', 0, 0, 1.15, 4.6, 2.9, 0.1, 20),
+      m('carton', 0, 0, -1.15, 4.6, 2.9, 0.1, 20),
+      m('carton', 0, 2.8, 0, 4.6, 0.1, 1.2, 20),
+      m('carton', 0, -2.8, 0, 4.6, 0.1, 1.2, 20),
+      m('papier', s, 0, -0.95, 4.5, 2.6, 0.1, 21),
+      m('papier', s, 2.55, 0, 4.5, 0.1, 1, 21),
+      m('papier', s, -2.55, 0, 4.5, 0.1, 1, 21),
+      m('papier', s + 4.4, 0, 0, 0.1, 2.6, 1, 21),
+      m('papier', s - 4.4, 0, 0, 0.1, 2.6, 1, 21),
+    ],
+    deco: [
+      m('papier', -0.4, 0, 1.27, 2.7, 1.75, 0.03, 22),
+      m('cire', -0.4, 0.1, 1.31, 0.85, 1.05, 0.02, 23),
+      m('bois', 0, 2.92, 0, 4.3, 0.02, 0.85, 24),
+    ],
+  };
+}
 const GESTES = [
   {
     nom: 'La main ouverte',
@@ -769,40 +808,8 @@ const GESTES = [
     nom: 'La boîte d’allumettes, vide',
     echelle: 7.6,
     pose(t) {
-      const s = ease(Math.sin(t * 0.9) * 1.6 + 0.5) * 4.2,
-        A = v3.n([0.97, 0.24, 0]),
-        D = v3.n([0, 0.1, 1]),
-        B = v3.n(v3.x(D, A)),
-        c = [0.6, 8.6, 3.95],
-        E = (x, y, z) => v3.a(c, v3.a(v3.m(A, x), v3.a(v3.m(B, y), v3.m(D, z)))),
-        et = pave('carton', c, A, B, D, 4.6, 2.9, 1.25, { id: 20 }),
-        L = [et],
-        m = (M, x, y, z, a, b, d, i) => L.push(pave(M, E(x, y, z), A, B, D, a, b, d, { id: i, e: 0.05 }));
-      /* le tiroir : un fond et quatre bords, vide */ if (s > 0.05) {
-        m('papier', s, 0, -1, 4.45, 2.65, 0.1, 21);
-        m('papier', s, 2.55, 0, 4.45, 0.1, 1.05, 21);
-        m('papier', s, -2.55, 0, 4.45, 0.1, 1.05, 21);
-        m('papier', s + 4.35, 0, 0, 0.1, 2.65, 1.05, 21);
-      }
-      m('papier', -0.4, 0, 1.27, 2.7, 1.75, 0.03, 22);
-      m('cire', -0.4, 0.1, 1.31, 0.85, 1.05, 0.02, 23);
-      m('bois', 0, 2.92, 0, 4.3, 0.02, 0.85, 24);
-      return {
-        g: {
-          s: 1,
-          doigts: [
-            [[22, 20, 10], [60, 60, 36], 7],
-            [[20, 20, 10], [60, 60, 36], 2],
-            [[24, 22, 10], [62, 62, 36], -3],
-            [[30, 24, 12], [66, 62, 36], -9],
-          ],
-          pouce: { d: [0.6, 0.6, 0.55], n: [-0.78, 0.42, -0.1], ouvert: [-16, 0, 0], serre: [46, 46, 40] },
-        },
-        o: [et],
-        deco: L.slice(1),
-        R: vueM(0.3, -0.55, 0.5),
-        c: [1, 5, 2],
-      };
+      const k = Math.sin(t * 0.9) * 1.6 + 0.5;
+      return { ...boiteDAllumettes(ease(k * 2), ease(k * 1.4 - 0.35)), R: vueM(0.3, -0.55, 0.5), c: [0, 4.4, 2] };
     },
   },
   {

@@ -726,6 +726,19 @@ function Postures(D) {
       z.m2 = [c[0] - w, c[1] + 1];
       z.na += e * 0.15;
     },
+    /* sa main libre tient une pièce qui bouge, et la suit. Trop loin, elle se penche, juste ce qu'il faut. */
+    tient(z, _, c, g) {
+      const i = P.lampe && P.ceint < 0.5 ? 1 : 0;
+      const e = ease(g.t / D.SAISIT) * (1 - ease((g.t - (g.lache ?? 99)) / D.LACHE));
+      const S = buste(z, i ? -1.2 : 1.2, 15.3);
+      const loin = Math.hypot(c[0] - S[0], c[1] - S[1]) - 17;
+      g.de ??= M.mm ? M.mm[i].slice(0, 2) : [4, -24];
+      z.ln += e * cl(loin / 15, 0, 0.42);
+      z.hx += e * cl(loin * 0.25, 0, 3);
+      z.hy += e * cl((c[1] + 21) * 0.5, 0, 9);
+      z.na -= e * 0.12;
+      z[i ? 'm2' : 'm1'] = mele(g.lache ? [4, -24] : g.de, c, e);
+    },
     pousse(z, e, c) {
       if (!c) return;
       z.m1 = [lp(8, c[0], e), lp(-30, c[1], e)];
@@ -771,7 +784,8 @@ function Postures(D) {
     const g = P.geste;
     if (!g) return;
     const e = ease(cl(Math.sin(cl(g.t / g.d, 0, 1) * Math.PI) * 1.5, 0, 1));
-    let c = g.cible ? L(...g.cible) : null;
+    const ou = typeof g.cible === 'function' ? g.cible() : g.cible;
+    let c = ou ? L(...ou) : null;
     if (c && g.outil && P.porte === g.outil) {
       /* c'est le bout de l'outil qui touche : la main reste en deçà, de sa longueur */
       const [dx, dy] = [c[0] - 2, c[1] + 40];

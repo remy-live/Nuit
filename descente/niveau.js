@@ -112,6 +112,7 @@ export function Descente({ phare = null, feu = 1, ici: depart = null } = {}) {
   m.torches.push(feuDuMat);
   m.usages.push({
     nom: 'larguer la drisse',
+    signe: 'corde',
     x: DRISSE.pieu,
     y: DRISSE.noeud,
     r: 15,
@@ -136,6 +137,7 @@ export function Descente({ phare = null, feu = 1, ici: depart = null } = {}) {
   let rentre = 0;
   m.usages.push({
     nom: 'rentrer',
+    signe: 'porte',
     x: PORTE.x,
     y: PARVIS.y - 18,
     r: 11,

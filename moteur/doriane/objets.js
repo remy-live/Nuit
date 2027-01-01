@@ -42,11 +42,19 @@ function Objets(D) {
   };
   /* ce qui est à terre : debout, elle se baisse d'abord ; le geste fini, elle se relève */
   const SE_BAISSER = 0.24;
+  const SAISIT = (D.SAISIT = 0.28),
+    LACHE = (D.LACHE = 0.26);
   D.gesteATerre = (...geste) => {
     D.geste(...geste);
     if (P.bas) return;
     P.geste.bas = 1;
     P.geste.t = -SE_BAISSER;
+  };
+  /* une manœuvre : elle pose la main sur une pièce, qui se met alors à bouger ; la main la suit, et ne la lâche qu'au bout.
+     ou() : où est la prise, à l'instant ; fait : ce qui la met en route ; fini(dt) : elle est arrivée */
+  D.manoeuvre = (ou, fait, fini) => {
+    D.geste('tient', 2.6, SAISIT / 2.6, ou, fait);
+    P.geste.fini = fini;
   };
   D.avancerGeste = dt => {
     const g = P.geste;
@@ -55,6 +63,10 @@ function Objets(D) {
     if (!g.ok && g.t > g.d * g.quand) {
       g.ok = 1;
       g.fait();
+    } else if (g.ok && g.fini && !g.lache && (g.fini(dt) || g.t > g.d - LACHE)) {
+      g.lache = g.t;
+      g.d = g.t + LACHE;
+      g.cible = g.cible();
     }
     if (g.t > g.d) P.geste = null;
   };

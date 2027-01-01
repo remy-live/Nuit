@@ -37,7 +37,10 @@ export function lieu(sc, x, y) {
       m.poids.length = 0;
       const tenu = N.occupe(),
         J = (N.touches = tenu ? { ...RIEN, ...tenu } : N.roulis === undefined ? I : orienter(I));
+      /* ce que ferait la touche action, et si « haut » ou « bas » mène quelque part ; rien quand le lieu la tient */
       N.but = P.contexte(J);
+      N.libre = !tenu;
+      N.fleches = tenu ? {} : P.echelles();
       P.pas(J);
       m.pas();
       P.apres();

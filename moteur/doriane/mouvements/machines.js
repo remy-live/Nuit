@@ -4,7 +4,7 @@ MOUVEMENTS.miroir = D => {
   return {
     ceinture: 1,
     prises: 1,
-    action: () => ({ nom: 'lâcher le miroir', x: P.x, y: P.y - 40, fais: () => D.changer('libre') }),
+    action: () => ({ nom: 'lâcher le miroir', signe: 'lacher', discret: 1, x: P.x, y: P.y - 40, fais: () => D.changer('libre') }),
     pas({ I, d, dt }) {
       const q = P.etat;
       P.f = Math.sign(q.x - P.x) || P.f;
@@ -41,7 +41,10 @@ MOUVEMENTS.mani = D => {
     sortir(t) {
       t.om = 0;
     },
-    action: () => (P.attend ? null : { nom: 'lâcher la manivelle', x: P.x, y: P.y - 20, fais: () => D.quitterDebout() }),
+    action: () =>
+      P.attend
+        ? null
+        : { nom: 'lâcher la manivelle', signe: 'lacher', discret: 1, x: P.x, y: P.y - 20, fais: () => D.quitterDebout() },
     pas({ I, d }) {
       const t = P.etat;
       P.f = t.cote || -1;

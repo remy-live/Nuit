@@ -12,17 +12,22 @@ const carter = ({ x, y, dir: [dx, dy] = [1, 0], r = 14 }) =>
     i % 2 ? [] : [x + dx * u - dy * P[i + 1], y + dy * u + dx * P[i + 1]],
   );
 function Vent(m, sc) {
-  const souffles = (m.souffles = (sc.ventilateurs || []).map(o => ({
-    r: 14,
-    V: 24,
-    P: 230,
-    v: 0,
-    a: 0,
-    but: o.arret ? 0 : 1,
-    dir: [1, 0],
-    brins: new Float32Array(BRINS),
-    ...o,
-  })));
+  const souffles = (m.souffles = (sc.ventilateurs || []).map(o => {
+    const f = {
+      r: 14,
+      V: 24,
+      P: 230,
+      v: 0,
+      a: 0,
+      but: o.arret ? 0 : 1,
+      dir: [1, 0],
+      brins: new Float32Array(BRINS),
+      ...o,
+    };
+    f.cran = f.but; // où en est sa roue
+    f.tour = () => f.cran * 1.4;
+    return f;
+  }));
   const large = (f, u) => f.r + EVASE * u;
   /* le vent au point (x, y) */
   m.ventEn = (x, y) => {
@@ -83,6 +88,7 @@ function Vent(m, sc) {
       const but = f.roue != null ? Math.min(f.V, Math.abs(m.roues[f.roue].om) * f.gain) : f.but * f.V;
       f.v += (but - f.v) * Math.min(1, dt * 1.6);
       f.a += f.v * dt * 0.9;
+      f.cran += (f.but - f.cran) * Math.min(1, dt * 6);
       if (f.v > 0.3) lancer(f);
     }
     if (!souffles.length) return;

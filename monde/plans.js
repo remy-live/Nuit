@@ -135,6 +135,13 @@ export function Plans(N, { rues, passages }) {
     I.up = trajet ? 0 : I.up;
     if (P.large) marcher();
     pas(I);
+    /* les passages, comme les échelles */
+    if (!P.large && !regard)
+      for (const [k, s] of [
+        ['u', 1],
+        ['d', -1],
+      ])
+        N.fleches[k] ||= !!passage(s);
   };
   /* le dessin fait dans son repère à elle, posé là où on la voit */
   const chezElle = f => placer(-P.x, -P.y, 1, 0, f);

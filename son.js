@@ -166,7 +166,7 @@ const niveauxDuPhare = N => {
         haut * 0.24,
         0.05,
         Math.abs(m.vent0) * 0.05 * (1 - Math.min(1, Math.abs(P.x - PORTE.x) / 160)),
-      ) * (cine?.main != null ? 0.4 : 1),
+      ) * (cine?.cle === 'allumettes' ? 0.4 : 1),
     lampe: e.filament * 0.6,
     feu: dehors ? 0 : Math.max(0.3 * pres, ...m.corps.map(b => (b.lampe ? 0 : 0.25 * (b.feu || 0)))),
     nappe: 0.9,

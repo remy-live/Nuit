@@ -19,7 +19,7 @@ export function Mats(N, { px, py, surElle }) {
         basse = () => t.k < 0.05 && !t.but;
       m.usages.push(
         {
-          ...{ ...pied, nom: 'donner du feu à la lanterne', duree: 0.6, a: 0.6 },
+          ...{ ...pied, nom: 'donner du feu à la lanterne', signe: 'feu', duree: 0.6, a: 0.6 },
           quand: a(() => !t.feu && basse() && P.lampe && m.lampe.feu),
           fais() {
             if (!m.lampe.feu) return;
@@ -28,7 +28,7 @@ export function Mats(N, { px, py, surElle }) {
           },
         },
         {
-          ...{ ...pied, nom: 'reprendre du feu', duree: 0.6, a: 0.6 },
+          ...{ ...pied, nom: 'reprendre du feu', signe: 'feu', duree: 0.6, a: 0.6 },
           quand: a(() => t.feu && basse() && P.lampe && !m.lampe.feu),
           fais() {
             Object.assign(m.lampe, { feu: 1, air: 1 });

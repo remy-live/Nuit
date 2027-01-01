@@ -607,7 +607,8 @@ export function peindreChambre(o) {
     trait('#a9714a', 246.4, 168.7, 1, 267.6, 167.9, 0.8);
   }
   P('#fff0d8', [17, 152.4, 24, 152.4, 24, 150.8, 17, 150.8]);
-  P('#c4503f', [17, 150.8, 23, 150.8, 23, 149.3, 17, 149.3]);
+  /* la boîte d'allumettes */
+  if (!o.sansBoite) P('#c4503f', [17, 150.8, 23, 150.8, 23, 149.3, 17, 149.3]);
   /* la poussière dans la lumière */
   lumiere(() => {
     for (let i = 0; i < 34; i++) {

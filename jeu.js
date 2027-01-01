@@ -1,6 +1,7 @@
 /* ═════════════ LA NUIT SANS MER ═════════════
    Une seule page, une seule toile : le film, le phare, puis la descente, sans coupure. Le film est une fonction du temps ; les lieux où l'on joue avancent pas à pas, soixante fois par seconde.
    Ici, on ne fait que tenir l'horloge, écouter les touches et montrer l'image. */
+import { Bouton } from './bouton.js';
 import { T, borne } from './film/dessin.js';
 import { flou } from './film/flou.js';
 import { Film, TABLEAUX } from './film/film.js';
@@ -93,20 +94,12 @@ function peindreLeJeu(g) {
   G = g;
   g.globalAlpha = 1;
   g.globalCompositeOperation = 'source-over';
-  if (cine?.dessine) {
+  if (cine) {
     T.g = g;
     T.W = W;
     T.nuit = 0;
     g.setTransform(k, 0, 0, k, 0, 0);
     cine.dessine(cine.t);
-  } else if (cine) {
-    g.setTransform(k, 0, 0, k, 0, 0);
-    planche(cine.main, cine.temps(cine.t), W, 200, [0, 0], N.P.cire ? 'cire' : 'chemise');
-    /* il fait nuit aussi dans sa main */
-    g.globalCompositeOperation = 'multiply';
-    g.fillStyle = cine.nuit;
-    g.fillRect(0, 0, W, 200);
-    g.globalCompositeOperation = 'source-over';
   } else {
     T.W = W;
     rendu.vw0 = W;
@@ -136,6 +129,7 @@ function cadrerPage() {
   T.fond = fond * Math.min(1, NET / q);
   toile.width = Math.round(large * q);
   toile.height = Math.round(((large * 200) / W) * q);
+  rendu.grain = borne(420 / ((large * 200) / W), 1, 1.8);
   toile.style.width = large + 'px';
   toile.style.height = (large * 200) / W + 'px';
   peindre();
@@ -184,6 +178,7 @@ function tic(m) {
     peindre();
     mesurer(dt, milieu - debut, performance.now() - milieu);
     montrer();
+    annoncer();
   }
   /* sur l'image de fin, la musique va jusqu'à sa dernière note */
   if (N) Son.jeu(N, h, marche || scene === 'fin', essai ? zone.musique : undefined);
@@ -470,6 +465,23 @@ addEventListener('keyup', e => {
   if (k) presse(k, 0);
 });
 addEventListener('blur', lacherTout);
+
+/* ── la manette dit ce qu'on peut faire ── le bouton d'action s'allume, avec le dessin du geste ; les flèches, quand elles mènent quelque part : une échelle, un passage */
+const dire = Bouton($('#pad .gestes [data-k=a]')),
+  monte = $('#pad .croix [data-k=u]'),
+  descend = $('#pad .croix [data-k=d]'),
+  PASSER = { nom: 'Passer', signe: 'passer', discret: 1 };
+function annoncer() {
+  if (scene !== 'jeu' || !N) return;
+  const { cine, P, but, libre, fleches } = N,
+    va = cine ? {} : fleches || {};
+  dire(cine ? PASSER : !libre || P.geste ? null : P.pousse > 0 && but ? { ...but, discret: 1 } : but);
+  for (const [b, k] of [
+    [monte, 'u'],
+    [descend, 'd'],
+  ])
+    if (b.classList.contains('mene') !== !!va[k]) b.classList.toggle('mene', !!va[k]);
+}
 
 /* ── les doigts ── chacun tient la touche qu'il a dessous ; sur la croix, il glisse de l'une à l'autre sans se lever.
    Deux boutons montent : la flèche de la croix et le saut. Ce que fait l'un, un autre doigt sur l'autre ne le défait pas. */

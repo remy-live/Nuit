@@ -4,8 +4,22 @@
 import { T, doux, poly, trait } from '../film/dessin.js';
 import { HAUT, PORTE } from '../monde/plan.js';
 import { lieu, mur } from '../monde/niveau.js';
-import { CHA, ECHELLES, ENT, ETAGES, LAMPE, LAN, MANETTE, cadrer, derriere, devant, enJeu } from './decor.js';
-import { AMPOULE, CIRE, GALERIE } from './tableaux.js';
+import {
+  CHA,
+  ECHELLES,
+  ENT,
+  ETAGES,
+  LAMPE,
+  LAN,
+  MANETTE,
+  cadrer,
+  derriere,
+  devant,
+  enJeu,
+  janteDeLaPorte,
+  poigneeDeLaManette,
+} from './decor.js';
+import { ALLUMETTES, AMPOULE, CIRE, GALERIE } from './tableaux.js';
 
 const trappe = (e, y0, y1, x0, x1) => [mur(x0, y0, e.x - 7.6, y1), mur(e.x + 7.6, y0, x1, y1)];
 const HAUTE = LAN.y1; // le plancher de la lanterne
@@ -41,8 +55,8 @@ const TRAPPES = ECHELLES.map(q => ({
   ouvre: 0,
 }));
 const TABLE = [enJeu(11, 0)[0], enJeu(0, 152.5)[1] - 5.2];
+const TOUR = 1.9; // ce que sa main fait faire à la roue de la porte
 const BRULE = 18; // combien de temps le bâton brûle
-const geste = nom => GESTES.findIndex(g => g.nom.startsWith(nom));
 
 export function Phare() {
   /* ce que le niveau retient */
@@ -87,12 +101,6 @@ export function Phare() {
   P.rendreLampe(...TABLE, 0, 0, true);
   for (const b of m.corps) if (b.k === 'trappe') b.dessin = abattant;
   Object.assign(bois, { feu: 0, brule: 0, bout: [5, 0] });
-  const gros = (nom, duree, de, a) => ({
-    duree,
-    main: geste(nom),
-    nuit: '#bac5e6',
-    temps: t => de + (a - de) * doux(t, 0.35, duree - 0.7),
-  });
 
   /* ── ce que sa main peut faire ici ── */
   const pres = (q, r) => Math.abs(q.x - P.x) < r;
@@ -104,13 +112,14 @@ export function Phare() {
       r: 13,
       quand: () => !e.boite && !l.feu && !(P.porte === bois && bois.feu > 0.3),
       fais: () =>
-        montrer(gros('La boîte', 3.4, -1.1, 1.3), () => {
+        montrer({ ...ALLUMETTES, lanterne: !P.lampe, cire: P.cire }, () => {
           e.boite = 1;
         }),
     },
     {
       /* le feu est derrière une grille : la lanterne n'y entre pas, un bâton, si */
       nom: 'le poêle',
+      signe: 'feu',
       x: enJeu(296, 0)[0] - 4,
       y: enJeu(0, 156)[1],
       r: 14,
@@ -125,6 +134,7 @@ export function Phare() {
     },
     {
       nom: 'allumer la lanterne',
+      signe: 'feu',
       get x() {
         return P.lampe ? P.x : l.x;
       },
@@ -142,6 +152,7 @@ export function Phare() {
     {
       /* la lanterne brûle : elle laisse le bâton et la prend */
       nom: 'prendre la lanterne',
+      signe: 'lanterne',
       get x() {
         return l.x;
       },
@@ -158,9 +169,12 @@ export function Phare() {
     },
     {
       nom: 'la manette',
+      signe: 'levier',
       ...MANETTE,
       r: 12,
       quand: () => !e.grillee && !e.essai && pres(MANETTE, 12) && P.y < HAUTE + 6,
+      tient: () => poigneeDeLaManette(e),
+      fini: () => e.levier > 0.98,
       fais() {
         e.essai = { t: 0 };
         m.sons.push(['choc', 0.3, 'fer']);
@@ -169,6 +183,7 @@ export function Phare() {
     {
       /* un panneau de l'optique est une porte : elle l'ouvre, et voit l'ampoule crevée */
       nom: 'ouvrir l’optique',
+      signe: 'porte',
       x: LAMPE.x,
       y: HAUTE - 12,
       r: 17,
@@ -194,11 +209,14 @@ export function Phare() {
     },
     {
       nom: 'la porte',
+      signe: 'porte',
       x: PORTE.x,
       y: PORTE.y - 18,
       r: 13,
-      duree: 0.9,
       quand: () => !e.rafale && !N.sort,
+      /* elle tourne la roue, puis pousse le battant. Sans ciré, le vent le lui reprend des mains. */
+      tient: () => janteDeLaPorte(e, -2.2),
+      fini: () => e.porte > 0.5 || e.rafale > 1.4,
       fais() {
         m.sons.push(['choc', 0.4, 'fer']);
         if (P.cire && l.feu && P.lampe) N.sort = 0.001;
@@ -247,7 +265,7 @@ export function Phare() {
     /* la porte sans ciré : le vent la lui reprend des mains */
     if (e.rafale) {
       const t = (e.rafale += dt);
-      e.roue = 2.2 * doux(t, 0, 0.5) - 2.2 * doux(t, 1.7, 2.1);
+      e.roue = TOUR * (doux(t, 0, 0.5) - doux(t, 1.7, 2.1));
       e.porte = 0.42 * doux(t, 0.5, 0.8) * (1 - doux(t, 1.35, 1.6));
       m.vent0 = -14 * e.souffle * doux(t, 0.55, 0.8) * (1 - doux(t, 1.4, 1.7));
       if (t > 1.6 && !e.claquee) {
@@ -261,7 +279,7 @@ export function Phare() {
     }
     if (N.sort) {
       const t = (N.sort += dt);
-      e.roue = 3 * doux(t, 0, 0.6);
+      e.roue = TOUR * doux(t, 0, 0.6);
       e.porte = doux(t, 0.5, 1.3);
       m.vent0 = -7 * doux(t, 0.6, 1.2);
       if (t > 1.5 && !N.cine) {

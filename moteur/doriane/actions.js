@@ -1,6 +1,6 @@
 /* ═════════════ LA TOUCHE ACTION ═════════════
    Une seule touche. On essaie les actions dans l'ordre ; la première qui a un sens ici et maintenant gagne.
-   Une action : { nom, x, y (où montrer), fais() }. Accrochée quelque part, c'est le mouvement en cours qui répond. */
+   Une action : { nom, signe (le dessin qui la dit : main, feu, levier, roue, corde, lanterne, tirer, pousser, lacher, lancer, porte, oeil ; rien : une main), discret (elle peut le faire partout : on n'y invite pas), x, y (où montrer), fais() }. Accrochée quelque part, c'est le mouvement en cours qui répond. */
 function Actions(D) {
   const { m, P } = D;
   const lampe = m.lampe;
@@ -10,17 +10,19 @@ function Actions(D) {
   /* ce qui est devant elle, ou juste où elle est. Dans son dos, il faut d'abord qu'elle se retourne : sa main ne la fait jamais pivoter toute seule. */
   const devantElle = x => (x - P.x) * P.f > -5;
 
-  /* ce qu'un niveau met à portée de sa main : une manette, une porte, un poêle. Il dit où, quand, et ce que ça fait. */
+  /* ce qu'un niveau met à portée de sa main : une manette, une porte, un poêle. Il dit où, quand, et ce que ça fait ; si c'est une pièce qu'elle manœuvre, tient() dit où est la prise, et fini() quand la lâcher. */
   const user = () => {
     for (const u of m.usages) {
       const h = P.y - u.y;
       if (Math.abs(u.x - P.x) >= (u.r || 12) || !devantElle(u.x) || h < -4 || h > 46 || (u.quand && !u.quand())) continue;
       return {
         nom: u.nom,
+        signe: u.signe,
         x: u.x,
         y: u.y,
         fais() {
-          geste(u.geste || 'leve', u.duree || 0.7, u.a || 0.5, [u.x, u.y], u.fais);
+          if (u.tient) D.manoeuvre(u.tient, u.fais, u.fini);
+          else geste(u.geste || 'leve', u.duree || 0.7, u.a || 0.5, [u.x, u.y], u.fais);
         },
       };
     }
@@ -34,6 +36,8 @@ function Actions(D) {
         : P.arme
           ? 'relâche : elle lance'
           : 'garder pour lancer, un coup pour poser',
+      signe: 'lancer',
+      discret: 1,
       x: c.mx,
       y: c.my,
       fais() {
@@ -72,7 +76,8 @@ function Actions(D) {
   const aSesPieds = c => P.bas && !P.prise && !P.bout && (reprendre(c) || ramasser(c));
   const cordeASesPieds = c => P.bas && !P.prise && !P.bout && prendreCorde(c);
 
-  const lacher = () => P.prise && { nom: 'lâcher', x: P.prise.b.x, y: P.prise.b.y, fais: D.lacherPrise };
+  const lacher = () =>
+    P.prise && { nom: 'lâcher', signe: 'lacher', discret: 1, x: P.prise.b.x, y: P.prise.b.y, fais: D.lacherPrise };
 
   /* un bout de corde dans la main : le nouer à un anneau ; sinon tirer dessus, tant qu'on garde la touche, ou le laisser, d'un coup bref */
   const nouer = c => {
@@ -100,6 +105,8 @@ function Actions(D) {
     if (!best || P.hale)
       return {
         nom: 'garder pour tirer, un coup pour lâcher',
+        signe: 'tirer',
+        discret: 1,
         x: c.mx,
         y: c.my,
         fais() {
@@ -108,6 +115,7 @@ function Actions(D) {
       };
     return {
       nom: best.o ? 'nouer la corde' : 'attacher la corde à l’anneau',
+      signe: 'corde',
       x: best.x,
       y: best.y,
       fais() {
@@ -132,6 +140,7 @@ function Actions(D) {
         if (Math.hypot(x - c.mx, y - (P.y - 10)) >= 16) continue;
         return {
           nom: 'dénouer',
+          signe: 'corde',
           x,
           y,
           fais() {
@@ -168,6 +177,7 @@ function Actions(D) {
       if (!t.bob && Math.abs(t.mx - P.x) < 13 && Math.abs(P.y - t.my) < 16)
         return {
           nom: 'prendre la manivelle',
+          signe: 'roue',
           x: t.mx,
           y: t.my - 18,
           fais() {
@@ -187,6 +197,7 @@ function Actions(D) {
     return (
       t && {
         nom: prend ? 'lever la lanterne jusqu’à la flamme' : 'allumer le fanal',
+        signe: 'feu',
         x: t.x,
         y: t.y,
         fais() {
@@ -210,6 +221,7 @@ function Actions(D) {
       if (Math.abs(x - c.mx) < 13 && P.y - y > 10 && P.y - y < 54)
         return {
           nom: 'accrocher la lanterne',
+          signe: 'lanterne',
           x,
           y,
           fais() {
@@ -226,6 +238,7 @@ function Actions(D) {
     const { x, y } = lampe;
     return {
       nom: 'reprendre la lanterne',
+      signe: 'lanterne',
       x,
       y,
       fais() {
@@ -248,6 +261,7 @@ function Actions(D) {
       [x, y] = [corde.x[k], corde.y[k]];
     return {
       nom: corde.eau[k] > 0.3 ? 'sécher à la flamme' : corde.meche ? 'allumer la mèche' : 'mettre le feu à la corde',
+      signe: 'feu',
       x,
       y,
       fais() {
@@ -265,6 +279,7 @@ function Actions(D) {
     const { c: corde, k } = h;
     return {
       nom: 'accrocher la lanterne à la corde',
+      signe: 'lanterne',
       x: corde.x[k],
       y: corde.y[k],
       fais() {
@@ -279,6 +294,8 @@ function Actions(D) {
     peutLaLaisser() &&
     P.sol && {
       nom: 'poser la lanterne',
+      signe: 'lanterne',
+      discret: 1,
       x: P.x + P.f * 10,
       y: P.y - 4,
       fais() {
@@ -310,6 +327,7 @@ function Actions(D) {
     const y = corde.y[i];
     return {
       nom: 'prendre la corde',
+      signe: 'corde',
       x,
       y,
       fais() {
@@ -338,7 +356,31 @@ function Actions(D) {
           },
         };
   };
-  /* une roue de vanne, un levier : la main s'y pose, et ça s'ouvre ou ça se ferme */
+  /* une roue de vanne, un levier : la main s'y pose, et ça s'ouvre ou ça se ferme. Le bras d'un levier, elle l'accompagne ; une roue, elle la tourne, revient, et la reprend. */
+  const BRASSEE = 1.1,
+    REPRISE = 0.5; // ce que sa main tourne d'un coup, et ce que la roue fait pendant qu'elle revient
+  const tourner = (v, fait) => {
+    const t0 = v.tour(),
+      [x, y] = v.prise,
+      a0 = Math.atan2(P.y - 30 - y, P.x + P.f * 6 - x);
+    let avant = t0;
+    D.manoeuvre(
+      () => {
+        if (v.boule) return v.boule();
+        const d = v.tour() - t0,
+          k = Math.abs(d) % (BRASSEE + REPRISE),
+          a = a0 + Math.sign(d) * (k < BRASSEE ? k : BRASSEE * (1 - (k - BRASSEE) / REPRISE));
+        return [x + Math.cos(a) * 5, y + Math.sin(a) * 5];
+      },
+      fait,
+      dt => {
+        const d = Math.abs(v.tour() - t0),
+          vite = Math.abs(v.tour() - avant) / dt;
+        avant = v.tour();
+        return d > 0.3 && (vite < 0.5 || d > 6);
+      },
+    );
+  };
   const vanne = () => {
     for (const v of [...m.vantaux, ...m.robinets, ...m.sabliers, ...m.souffles, ...m.leviers]) {
       if (!v.prise) continue;
@@ -356,10 +398,11 @@ function Actions(D) {
               : v.but
                 ? 'fermer la vanne'
                 : 'ouvrir la vanne',
-        x,
+        signe: v.agit || v.brins ? 'levier' : v.verre ? 'main' : 'roue',
+        x: v.boule ? v.boule()[0] : x,
         y,
         fais() {
-          geste('leve', 0.7, 0.45, [x, y], () => {
+          tourner(v, () => {
             v.but = v.but ? 0 : 1;
             m.sons.push(['choc', 0.35, 'fer']);
           });
@@ -372,6 +415,7 @@ function Actions(D) {
     if (!o || o.petit) return;
     return {
       nom: 'crever le ballon',
+      signe: 'pousser',
       x: o.x,
       y: o.y,
       fais() {
@@ -392,6 +436,7 @@ function Actions(D) {
     const q = h.b;
     return {
       nom: 'desceller la pierre',
+      signe: 'pousser',
       x: h.x,
       y: h.y,
       fais() {
@@ -403,13 +448,13 @@ function Actions(D) {
   const tirer = () => {
     if (P.mode === 'nage') {
       const h = D.flottantDevant();
-      return h && { nom: 'saisir pour tirer', x: h.x, y: h.y, fais: () => D.saisir(h, P.y - h.y) };
+      return h && { nom: 'saisir pour tirer', signe: 'tirer', x: h.x, y: h.y, fais: () => D.saisir(h, P.y - h.y) };
     }
     const devant = y => m.sonde(P.x, P.y - y, P.x + P.f * 11, P.y - y);
     const h = devant(12) || devant(7);
     const q = h?.b;
     if (!q || q.fixe || q.bascule || q.bete || !P.sol || q === P.sol.b) return;
-    return { nom: 'saisir pour tirer', x: h.x, y: h.y, fais: () => D.saisir(h) };
+    return { nom: 'saisir pour tirer', signe: 'tirer', x: h.x, y: h.y, fais: () => D.saisir(h) };
   };
 
   const ORDRE = [
