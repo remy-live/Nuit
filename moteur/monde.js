@@ -229,6 +229,12 @@ function Monde(sc) {
     b.B.setAwake(true);
     lire(b);
   };
+  /* il est là, ou il n'y est pas : on passe au travers, et il attend à sa place qu'il y soit de nouveau */
+  m.presenter = (b, la) => {
+    b.fantome = la ? 0 : 1;
+    b.B.setType(la && !b.fixe ? 'dynamic' : 'static');
+    b.F.setFilterData({ groupIndex: 0, categoryBits: 2, maskBits: la ? 0xffff : 0 });
+  };
   /* un élan de plus, d'un coup : une main qui pousse */
   m.pousser = (b, vx, vy = 0) => {
     const v = b.B.getLinearVelocity();

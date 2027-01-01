@@ -108,7 +108,17 @@ function Postures(D) {
     hb = cl(hb, hj - 3, hj + 5);
     M.hs = lp(M.hs ?? z.hy, lp(hj, hb + 0.3, den), 0.34);
     z.hy = den > 0.02 || Math.abs(M.hs - hj) > 0.4 ? M.hs : hj;
-    z.ln += cl(-P.pente * P.f, -0.4, 0.6) * 0.62 * (0.4 + 0.6 * z.a);
+    z.ln += selonLaPente(z);
+  }
+
+  /* de combien la pente penche son buste. En montant, elle va vers la côte.
+     En descendant, c'est selon l'allure : en courant, elle part avec la pente ; en marchant, elle se retient, presque droite ; quand elle freine, tout son poids va en arrière, sur ses talons */
+  function selonLaPente({ a, v }) {
+    const descend = P.pente * P.f;
+    if (descend <= 0) return Math.min(-descend, 0.6) * 0.62 * (0.4 + 0.6 * a);
+    const e = Math.min(descend, 0.6),
+      frein = cl(-P.acc * P.f * 2.2, 0, 1) * a;
+    return e * lp(lp(-0.1 - 0.42 * a, 0.42, v * a), -0.9, frein);
   }
 
   /* ── dans un escalier ── un pied se pose à plat au milieu d'une marche, y reste pendant qu'elle passe au-dessus, puis enjambe celle où est l'autre.

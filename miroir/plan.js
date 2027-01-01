@@ -1,51 +1,77 @@
 /* ═════════════ LE MIROIR, OÙ SONT LES CHOSES ═════════════
    Une épaisseur de doigt d'eau, à perte de vue. Tout se dit en mètres, depuis l'endroit où elle y entre ; zéro est la surface.
-   Dans le reflet, la mer est encore là. À mesure qu'elle marche, l'image se retourne : on passe du côté du reflet. Puis elle se redresse, et il ne reste que les épaves.
-   Et tout au bout, dans l'eau, ce n'est plus son reflet : c'est elle, couchée au pied du navire (voile/). Un dernier demi-tour, et elle se réveille. */
+   Il y a deux côtés. Ici, les épaves. Dans le reflet, la mer est encore là, et chaque épave est un beau navire, à la même place, au même aplomb.
+   Une seule règle : là où sa lanterne a un reflet, la poser sur lui retourne le monde, et elle passe de son côté. Sur du sable, ou quand il y a quelque chose de l'autre côté, il n'y a pas de reflet.
+   Ce qui barre la route ici ne la barre pas là-bas. Et tout au bout, son reflet, c'est elle, tombée au pied du navire (voile/) : elle la réveille. */
 import { doux } from '../film/dessin.js';
 import { K } from '../monde/plan.js';
 
 export const LARGE = [-240, 480]; // rien ne l'arrête, ni d'un côté ni de l'autre
 export const OEIL = 3.3; // à quelle hauteur est l'œil qui la regarde
-/* la vue : la hauteur du cadre, et de combien elle regarde devant, en parts de sa largeur */
-export const VUE = { haut: 300, devant: 0.12 };
-export const FIN = 226; // là, elle s'arrête : sous elle, dans l'eau, elle dort
-export const COMPAGNON = { vient: 37, devance: 100, fuit: 152 };
-/* ce qui se passe quand elle s'est arrêtée, en secondes : des pas viennent, la lanterne se rallume, ils s'en vont ; l'image se retourne, et le rêve s'efface */
-export const EVEIL = { vient: 0.9, allume: 4.2, repart: 5.2, tourne: [5.4, 12.2], efface: [11.4, 13.6], fin: 14.4 };
-export const VEILLE = 24; // à tant de mètres d'elle, l'eau commence à montrer ce qui est vrai
-/* les deux demi-tours, chacun sur une longue marche */
-const TOURS = [
-  [50, 96],
-  [138, 184],
-];
-export const penche = u => Math.PI * TOURS.reduce((s, [a, b]) => s + doux(u, a, b), 0);
-/* dans le reflet, une épave redevient navire : la plus lointaine d'abord. Au retour, la plus lointaine s'éteint la dernière. i : son rang, 0 au plus loin, 1 au plus près */
-export const vivant = (u, i) => doux(u, 10 + 20 * i, 22 + 20 * i) * (1 - doux(u, 204 - 18 * i, 214 - 18 * i));
+/* la vue : la hauteur du cadre ; de combien elle regarde devant, en parts de sa largeur ; et sa hauteur, tout au bout */
+export const VUE = { haut: 300, devant: 0.12, serre: 222 };
+export const px = u => (u - LARGE[0]) * K;
+export const EPAVES = 0,
+  NAVIRES = 1; // les deux côtés de l'eau
 
-/* où ils sont échoués : de côté, au loin, et comment */
-export const FLOTTE = [
-  [-128, 92, { gite: 0.4, cap: 0.3, cle: 2 }],
-  [-34, 90, { gite: 0.36, tangage: 0.06, cap: 0.22 }],
-  [28, 72, { gite: -0.3, tangage: -0.09, cap: -0.12 }],
-  [92, 96, { gite: 0.34, tangage: -0.05, cap: 0.26, cle: 6 }],
-  [148, 74, { gite: -0.36, tangage: 0.07, cap: -0.18, cle: 7 }],
-  [212, 92, { gite: 0.42, cap: 0.16, cle: 8 }],
-  [268, 78, { gite: -0.3, tangage: 0.05, cap: 0.3, cle: 9 }],
-  [-86, 200, { gite: -0.42, cap: -0.3, cle: 4 }],
-  [2, 156, { gite: 0.5, cap: 0.4, cle: 3 }],
-  [64, 168, { gite: -0.44, tangage: 0.06, cap: 0.05, cle: 10 }],
-  [120, 150, { gite: 0.38, cap: -0.26, cle: 11 }],
-  [180, 176, { gite: -0.4, tangage: -0.06, cap: 0.34, cle: 12 }],
-  [250, 160, { gite: 0.36, cap: -0.1, cle: 13 }],
-  [-30, 270, { gite: 0.3, tangage: 0.1, cap: 0.15, cle: 5 }],
-  [100, 280, { gite: -0.34, cap: 0.3, cle: 14 }],
-  [220, 290, { gite: 0.4, cap: -0.2, cle: 15 }],
+/* ── ce qui barre la route ── de, a : d'où à où ; cote : de quel côté de l'eau */
+/* un grand mât tombé en travers, avec sa voile. Dans le reflet, il est encore debout sur son navire, juste derrière */
+const mat = (u, cle) => ({ quoi: 'mat', u, cle, de: u - 2, a: u + 2.1, cote: EPAVES });
+/* un navire en travers de la route, vu de la poupe. Ici, il n'en reste que les membrures : on passe entre elles */
+const poupe = (u, cle) => ({ quoi: 'poupe', u, cle, de: u - 3.3, a: u + 3.3, cote: NAVIRES });
+export const OBSTACLES = [mat(48, 1), poupe(78, 2), mat(108, 3), mat(163, 4), poupe(198, 5)];
+/* un rocher ne change pas : il est des deux côtés. Trop haut pour elle ; elle redescend par l'autre versant. [u, hauteur]… */
+export const ROCHER = [
+  [120.7, 0],
+  [121, 3.56],
+  [122.6, 3.7],
+  [125.4, 3.62],
+  [127, 2.7],
+  [129, 1.5],
+  [131.2, 0],
 ];
-/* les baleines du reflet : de côté, en hauteur, au loin ; leur taille ; à quelle allure elles vont */
+/* une caisse, neuve d'un côté ; de l'autre, quatre planches */
+export const CAISSE = { u: 95, cote: 1.28 };
+/* une langue de sable sec : rien ne s'y reflète */
+export const SABLE = [102, 114];
+
+/* ── au bout ── */
+export const FIN = 226; // là, dans l'eau, elle dort
+export const COQUE = FIN + 6.4; // le navire d'où elle est tombée barre la route
+export const SANS = 200; // passé là, elle n'a plus de reflet
+export const VEILLE = 24; // à tant de mètres d'elle, l'eau commence à montrer ce qui est vrai
+/* le demi-tour, en secondes depuis que la lanterne touche l'eau ; passe : quand elle est de l'autre côté */
+export const TOUR = { debut: 0.25, passe: 1.7, fin: 3.1 };
+/* le dernier : la lanterne passe dans l'eau, et éclaire celle qui dort ; la nuit tombe sur le rêve ; l'image se retourne, et il s'efface */
+export const EVEIL = { nuit: [0.5, 2.4], tourne: [1.9, 7.4], efface: [6.6, 8.6], fin: 9.4 };
+/* celui du reflet. Il la rejoint, passe où elle est arrêtée, l'attend un peu plus loin ; puis il court au navire, et on ne le voit plus */
+export const COMPAGNON = { vient: 31, devance: 39, attend: 57, fuit: 52, disparait: 78 };
+
+/* dans le reflet, une épave redevient navire : la plus lointaine d'abord. Au bout, la plus lointaine s'éteint la dernière. i : son rang, 0 au plus loin, 1 au plus près */
+export const vivant = (u, i) => doux(u, 8 + 18 * i, 20 + 18 * i) * (1 - doux(u, 216 - 12 * i, 224 - 12 * i));
+/* les épaves, au loin : de côté, à quelle distance, et comment. chute : le mât qui lui manque */
+export const FLOTTE = [
+  [-128, 92, { gite: 0.12, cap: 0.3, cle: 2 }],
+  [-34, 90, { gite: 0.11, tangage: 0.02, cap: 0.22 }],
+  [22, 74, { gite: -0.09, tangage: -0.03, cap: -0.12 }],
+  [92, 96, { gite: 0.1, tangage: -0.02, cap: 0.26, cle: 6 }],
+  [142, 74, { gite: -0.11, tangage: 0.02, cap: -0.18, cle: 7 }],
+  [212, 92, { gite: 0.12, cap: 0.16, cle: 8 }],
+  [268, 78, { gite: -0.09, tangage: 0.02, cap: 0.3, cle: 9 }],
+  [-86, 200, { gite: -0.12, cap: -0.3, cle: 4 }],
+  [2, 156, { gite: 0.14, cap: 0.4, cle: 3 }],
+  [64, 168, { gite: -0.13, tangage: 0.02, cap: 0.05, cle: 10 }],
+  [120, 150, { gite: 0.11, cap: -0.26, cle: 11 }],
+  [180, 176, { gite: -0.12, tangage: -0.02, cap: 0.34, cle: 12 }],
+  [250, 160, { gite: 0.11, cap: -0.1, cle: 13 }],
+  [-30, 270, { gite: 0.09, tangage: 0.03, cap: 0.15, cle: 5 }],
+  [100, 280, { gite: -0.1, cap: 0.3, cle: 14 }],
+  [220, 290, { gite: 0.12, cap: -0.2, cle: 15 }],
+  ...OBSTACLES.filter(q => q.quoi === 'mat').map(({ u, cle }) => [u + 9, 26, { gite: -0.06, cap: 0, cle: 20 + cle, chute: 1 }]),
+];
+/* les baleines du reflet : de côté, en hauteur, au loin ; leur taille ; à quelle allure elles vont. Elles font le tour de ce qu'on voit */
 export const BALEINES = [
   { x: 58, y: 46, z: 104, taille: 0.6, v: 1.9, a: -0.12, robe: '#456a92' },
   { x: 74, y: 40, z: 122, taille: 0.24, v: 2, a: -0.07, robe: '#4f77a0' },
   { x: 176, y: 66, z: 180, taille: 0.34, v: 1.2, a: -0.05, robe: '#3f6289' },
 ];
-export const px = u => (u - LARGE[0]) * K;

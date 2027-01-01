@@ -108,7 +108,7 @@ function peindreLeJeu(g) {
     rendu.carte = carte || N.e.carte;
     rendu.pres = atelier.ouvert ? dePres(N.P) : null;
     rendu.loupe = loupe;
-    rendu.dessine(N.m, N.P, { but: N.but, fige: !marche });
+    rendu.dessine(N.m, N.P, { but: N.libre ? N.but : null, fige: !marche });
     if (N.flou > 0) flou(toile, N.flou, N.m.t);
   }
 }

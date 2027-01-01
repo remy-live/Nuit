@@ -290,16 +290,18 @@ function Actions(D) {
       },
     };
   };
+  /* m.socle : là où le lieu attend sa lanterne, quand elle en est tout près ; x, où la poser ; y, où le dire. Le bouton s'allume, et sa main va droit dessus */
   const poserLampe = () =>
     peutLaLaisser() &&
     P.sol && {
       nom: 'poser la lanterne',
       signe: 'lanterne',
-      discret: 1,
-      x: P.x + P.f * 10,
-      y: P.y - 4,
+      discret: m.socle ? 0 : 1,
+      x: m.socle?.x ?? P.x + P.f * 10,
+      y: m.socle?.y ?? P.y - 4,
       fais() {
-        const X = P.x + P.f * 9;
+        const X = m.socle?.x ?? P.x + P.f * 9;
+        if ((X - P.x) * P.f < 0) D.tourner(-P.f);
         const h = D.sousPied(X, P.y, 20, 14);
         const bas = () => h?.y ?? P.y;
         geste('ramasse', 0.45, 0.5, [X, bas() - 5], () => D.rendreLampe(X, bas() - 6));

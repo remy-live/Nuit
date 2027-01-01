@@ -1,5 +1,5 @@
 /* ═════════════ LES TROIS-MÂTS DU MIROIR ═════════════
-   Le même navire deux fois : brisé et couché dans notre monde, toutes voiles dehors et les sabords allumés dans l'autre. */
+   Le même navire deux fois, à la même place, au même aplomb, la même ligne d'eau sur la même coque : brisé dans notre monde, toutes voiles dehors et les sabords allumés dans l'autre. Dans l'eau, l'un est donc exactement sous l'autre. */
 import { coque, espar } from '../decors/choses.js';
 import { BRUME, objet } from '../decors/volume.js';
 import { borne, entre, hasard, melange } from '../film/dessin.js';
@@ -8,7 +8,8 @@ const { sin, PI } = Math;
 const L = 27, // ses mesures, en mètres
   LARGEUR = 7.4,
   CREUX = 7.2,
-  PONT = 6;
+  PONT = 6,
+  EAU = -1.2; // de combien elle est dans l'eau
 /* un mât : sa place, sa hauteur, son rayon */
 const MATS = [
   [-7, 14, 0.3],
@@ -22,11 +23,11 @@ const VERGUES = [
   [0.42, 0.52],
   [0.12, 0.54],
 ];
-const BOIS = {
+export const BOIS = {
   epave: ['#8a6058', '#744550', '#623c50', '#4d3350', '#3f2d4e', '#322646'],
   navire: ['#c48a68', '#a9665a', '#8d5058', '#6c4562', '#523a5c', '#3f2d50'],
 };
-const TOILE = ['#b9a9b4', '#b1a1b0', '#a696aa', '#9a8aa3', '#8d7e9b'];
+export const TOILE = ['#b9a9b4', '#b1a1b0', '#a696aa', '#9a8aa3', '#8d7e9b'];
 const casse = u => u > 0.3 && u < 0.54; // là où la coque de l'épave est ouverte
 
 /* une voile gonflée, d'une vergue à la suivante : quelques laizes, chacune d'une seule teinte */
@@ -65,13 +66,12 @@ const sabords = (v, P, n, u0, pas, l, [b0, b1], c, vif) => {
       v.face(c, [P(u, b0, -1.01), P(u + l, b0, -1.01), P(u + l, b1, -1.01), P(u, b1, -1.01)], { avant: 0.15, nu: vif });
   }
 };
-const navire = (x, z, vif, { gite = 0, tangage = 0, cap = 0.1, cle = 1 } = {}) =>
+const navire = (x, z, vif, { gite = 0, tangage = 0, cap = 0.1, cle = 1, chute } = {}) =>
   objet(
     z,
     v => {
       const { P, pose } = coque(v, {
-        ...{ L, l: LARGEUR, h: CREUX, x, z, y: vif ? -1.7 : -0.5, cap, chateau: 2.1, cle },
-        ...{ gite: vif ? 0 : gite, tangage: vif ? 0 : tangage },
+        ...{ L, l: LARGEUR, h: CREUX, x, z, y: EAU, gite, tangage, cap, chateau: 2.1, cle },
         tons: vif ? BOIS.navire : BOIS.epave,
         breches: vif
           ? []
@@ -94,8 +94,8 @@ const navire = (x, z, vif, { gite = 0, tangage = 0, cap = 0.1, cle = 1 } = {}) =
       }
       sabords(v, P, 9, 0.1, 0.088, 0.028, [0.3, 0.38], vif ? '#ffcf86' : '#1c1228', vif);
       sabords(v, P, 4, 0.05, 0.045, 0.026, [0.07, 0.16], vif ? '#ffdc9a' : '#2a1c38', vif);
-      for (const [u, H, r] of MATS) {
-        const debout = vif ? 1 : 0.5 + 0.5 * hasard(cle, u + 9), // ce qu'il en reste
+      for (const [i, [u, H, r]] of MATS.entries()) {
+        const debout = vif ? 1 : i === chute ? 0.09 : 0.5 + 0.5 * hasard(cle, u + 9), // ce qu'il en reste
           verg = (k, w, p = 0) => [
             pose([u - H * w * 0.42, PONT + H * k - p, -H * w * 0.4]),
             pose([u + H * w * 0.42, PONT + H * k + p, H * w * 0.4]),
@@ -113,7 +113,7 @@ const navire = (x, z, vif, { gite = 0, tangage = 0, cap = 0.1, cle = 1 } = {}) =
             if (k < debout) espar(v, ...verg(k, w, 0.05 * u), 0.13);
           if (debout > 0.62) lambeau(v, pose, u, H);
         }
-        for (const cote of [-1, 1])
+        for (const cote of debout > 0.3 ? [-1, 1] : [])
           for (const e of [-1.2, 1.2])
             v.fil(vif ? '#8d7886' : '#6b5866', pose([u, PONT + H * debout * 0.86, 0]), pose([u + e, 6.6, cote * 3.2]), 0.03);
       }
@@ -135,3 +135,5 @@ const navire = (x, z, vif, { gite = 0, tangage = 0, cap = 0.1, cle = 1 } = {}) =
   );
 /* les deux visages d'un même navire, à la même place */
 export const deux = ([x, z, o]) => ({ x, z, cle: o.cle ?? 1, epave: navire(x, z, false, o), navire: navire(x, z, true, o) });
+/* où est le pied du mât qui est tombé, sur son navire */
+export const piedDuMat = ([x, z, { chute }]) => [x + MATS[chute][0], PONT + EAU + MATS[chute][1] * 0.09, z];

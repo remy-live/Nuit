@@ -2706,6 +2706,13 @@ function Rendu(cv) {
     elle(teinte);
     [g, G] = avant;
   };
+  /* sa lanterne, quand elle l'a posée */
+  r.lanterne = toile => {
+    const avant = [g, G];
+    g = G = toile;
+    if (!m.lampe.tenue) lanterne();
+    [g, G] = avant;
+  };
   /* l'image se penche (r.penche, un angle) autour de son milieu. Le cadre s'élargit d'autant : les coins ne sont jamais vides. r.droit : ce qu'il était, avant. */
   function pencher() {
     const a = r.penche;

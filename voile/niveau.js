@@ -149,6 +149,7 @@ export function Voile({ depart = null } = {}) {
   const tomber = dt => {
     if (e.scene === 'jeu' && (!m.corps.includes(usee) || (P.mode === 'sonnee' && P.x > px(PLANCHE.de)))) {
       if (P.mode !== 'sonnee') P.assommer();
+      m.pousser(m.lampe, 32);
       scene('chute');
     }
     if (e.scene !== 'chute' || !(P.mode === 'sonnee' && P.sol && P.y > py(GREVE[1][1] + 1.2))) return;
@@ -186,9 +187,9 @@ export function Voile({ depart = null } = {}) {
     }
     return 0;
   };
-  /* quelqu'un la lui a rapportée, et rallumée */
+  /* quelqu'un l'a remise debout, et rallumée */
   N.rallumer = () => {
-    const x = P.x + 38;
+    const { x } = m.lampe;
     P.rendreLampe(x, m.sonde(x, P.y - 20, x, P.y + 40).y - 5.8, 0, 0, true);
     N.lanterne(1);
     m.sons.push('feu');
