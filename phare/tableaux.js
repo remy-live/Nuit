@@ -250,7 +250,7 @@ export const ALLUMETTES = {
   ],
   dessine(t) {
     const { W } = T,
-      leve = doux(t, 0.98, 1.55),
+      leve = doux(t, 0.92, 1.5),
       penche = doux(t, 1.6, 2.05),
       R = tourner(tourner(POSEE, LEVEE, leve), PENCHEE, penche),
       d = [1.5 * leve - 1 * penche, TABLE + 1.55 + 16 * leve - 1.5 * penche, 6 * leve],
@@ -456,7 +456,7 @@ function grandCire(tire, teinte) {
 const PANNEAU = { x: 74, l: 138, haut: -14, bas: 196, poignee: 104 }, // depuis le milieu de l'ampoule : ses gonds à droite, sa largeur
   BORD = 0.028, // au milieu du montant
   CM_OPTIQUE = 4, // points par centimètre
-  TOURNE = [0.95, 1.95]; // elle tire la porte à elle
+  TOURNE = [0.87, 1.9]; // elle tire la porte à elle
 export const AMPOULE = {
   cle: 'ampoule',
   duree: 5.4,

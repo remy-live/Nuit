@@ -223,29 +223,31 @@ const VraieMain = (() => {
   function geste(t, { prise, R, d, temps, coude, dessus }) {
     const p = PRISES_DE_MAIN[prise],
       { part, touche, lache = 1e9, loin = 1e9 } = temps,
+      dure = touche - part,
       /* sa main, si elle tenait l'objet */
       Rm = M3.mul(R, M3.t(p.R)),
       dm = v3.s(d, M3.v(Rm, p.c)),
-      /* l'approche, puis le retour : 0 au loin, 1 sur l'objet */
-      va = cl((t - part) / (touche - part), 0, 1),
-      vient = t < lache ? 1 - (1 - ease(va)) ** 1.25 : 1 - pente(t, lache + 0.34, loin) ** 1.15,
+      /* l'approche, puis le retour : 0 au loin, 1 sur l'objet. Elle part vite, et ralentit en arrivant. */
+      q = cl((t - part) / dure, 0, 1) ** 0.82,
+      vient = t < lache ? q * q * q * (10 - 15 * q + 6 * q * q) : 1 - pente(t, lache + 0.16, loin) ** 1.15,
       b = v3.n(coude),
-      /* d'abord jusqu'à l'objet ; puis, droit dessus, main ouverte, par le chemin où elle ne touche rien */
+      /* d'abord jusqu'à l'objet ; puis, droit dessus, par le chemin où elle ne touche rien */
       ecart = 1 - cl(vient / 0.66, 0, 1),
-      pos = v3.a(
-        dm,
-        v3.a(
-          v3.m(M3.v(Rm, p.entre), ease(cl((vient - 0.42) / 0.58, 0, 1)) - 1),
-          v3.m(v3.a(v3.m(b, 21), [3, dessus ? 7 : -15, 4]), ecart ** 1.7),
-        ),
-      ),
+      dedans = cl((vient - 0.42) / 0.58, 0, 1) ** 1.5,
+      pos = v3.a(dm, v3.a(v3.m(M3.v(Rm, p.entre), dedans - 1), v3.m(v3.a(v3.m(b, 21), [3, dessus ? 7 : -15, 4]), ecart ** 1.7))),
       /* au repos, la main est tombante ; elle prend sa place en arrivant */
       a = 1 - ease(cl(vient / 0.66, 0, 1)),
-      o = ease(cl((vient - 0.05) / 0.5, 0, 1)),
-      /* elle s'ouvre en chemin, puis se ferme : l'index d'abord, les autres suivent, le pouce en dernier */
-      ferme = i =>
-        pente(t, touche - 0.12 + i * 0.022, touche + 0.16 + i * 0.022) *
-        (1 - pente(t, lache + i * 0.022, lache + 0.26 + i * 0.022));
+      /* elle s'ouvre en partant, et se referme déjà en arrivant : quand elle touche l'objet, c'est fait. L'index d'abord, les autres suivent, le pouce en dernier.
+         Chaque doigt attend d'avoir la place de passer. */
+      o = t < lache ? pente(t, part + 0.06 * dure, part + 0.56 * dure) : 1 - pente(t, lache + 0.4, loin),
+      ferme = i => {
+        const r = i * 0.016,
+          veut = pente(t, touche - 0.42 * dure + r, touche + 0.03 + r) * (1 - pente(t, lache + r, lache + 0.24 + r)),
+          u = dedans * 10,
+          j = Math.min(9, Math.floor(u)),
+          L = p.serrage[i];
+        return Math.min(veut, lp(L[j], L[j + 1], u - j));
+      };
     return {
       pose: mele(
         mele(DETENTE, p.ouvert, () => o),
