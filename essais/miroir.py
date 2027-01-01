@@ -1,4 +1,5 @@
 # miroir.py jouer [dossier] : tout le miroir, aux touches, comme quelqu'un qui cherche : il bute, il revient, il pousse la caisse ; une image à chaque étape
+# miroir.py voir : à chaque demi-mètre, des deux côtés, à terre ou perchée, on voit Doriane debout
 # miroir.py regles : là où la lanterne n'a pas de reflet, rien ne se passe ; et on n'est bloqué nulle part
 import sys,io,json
 from PIL import Image
@@ -31,7 +32,17 @@ with sync_playwright() as p:
         if len(sys.argv)>2:
             g.evaluate("()=>{NUIT.voile.a=0;NUIT.rendu.saut=1;NUIT.peindre();NUIT.rendu.saut=1;NUIT.peindre()}");V.append(Image.open(io.BytesIO(g.screenshot())).convert('RGB'))
         return r
-    if sys.argv[1]=='jouer':
+    if sys.argv[1]=='voir':
+        for cote,nom in ((0,'Le reflet'),(1,'De l’autre côté')):
+            g.evaluate("n=>NUIT.allerA(NUIT.zone.essais.find(q=>q.nom===n))",nom)
+            r=g.evaluate('''cote=>{const N=NUIT.N,P=N.P,c=document.querySelector('#toile'),G=c.getContext('2d',{willReadFrequently:true}),O={l:0,r:0,u:0,d:0,a:0,up:0,ap:0},L=[];N.lui.quoi='parti';N.e.jeu=99;
+              /* ce qui change dans l'image, au-dessus du chemin, quand elle change de manteau : c'est elle */
+              const voit=()=>{const I=[1,0].map(q=>{P.cire=q;NUIT.voile.a=0;NUIT.rendu.saut=1;NUIT.peindre();return G.getImageData(0,0,c.width,c.height).data});P.cire=1;
+                const r=NUIT.rendu,Y=-r.cy/r.vh,y=Math.round((cote?1-Y:Y)*c.height);let n=0;for(let i=0;i<4*c.width*Math.min(c.height,y);i+=4)if(Math.abs(I[0][i]-I[1][i])+Math.abs(I[0][i+1]-I[1][i+1])+Math.abs(I[0][i+2]-I[1][i+2])>24)n++;return n};
+              for(let u=-10;u<(cote?191:214);u+=.5)for(const h of [0,30]){const X=(u+240)*23.5;if(N.m.corps.some(b=>b.cote===cote&&b.fixe&&Math.abs(b.x-X)<b.w/2+4))continue;P.poser((u+240)*23.5,-.3-h);for(let k=0;k<(h?3:12);k++)N.pas(O);if(N.e.cote!==cote)return 'changée de côté en '+u;L.push([voit(),u,h])}
+              L.sort((a,b)=>a[0]-b[0]);return L.length+' endroits ; le moins de pixels d’elle : '+L.slice(0,6).map(q=>q[0]+' en '+q[1]+(q[2]?' en l’air':'')).join(', ')+' ; d’habitude : '+L[L.length>>1][0]}''',cote)
+            print('côté',cote,r,flush=True)
+    elif sys.argv[1]=='jouer':
         depart('Le miroir')
         fais('elle se relève','(TIENS("",13),DIT())')
         fais('tout droit : le mât','ALLER(60)')

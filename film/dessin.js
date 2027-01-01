@@ -35,6 +35,12 @@ export const melange = (a, b, k) => {
   k = borne(k, 0, 1);
   return [entre(p[0], q[0], k), entre(p[1], q[1], k), entre(p[2], q[2], k)];
 };
+/* une couleur, écrite « #rrvvbb » */
+export const hexa = c =>
+  '#' +
+  rvb(c)
+    .map(v => Math.round(v).toString(16).padStart(2, '0'))
+    .join('');
 export const teinte = c => (!Array.isArray(c) ? c : `rgb(${Math.round(c[0])},${Math.round(c[1])},${Math.round(c[2])})`);
 
 /* là où l'on peint : g est la toile, W la largeur de l'image ; nuit : de combien ce qu'on dessine est dans l'ombre */
@@ -287,15 +293,15 @@ export const lumiere = f => {
   g.restore();
 };
 /* un halo : des anneaux de plus en plus pâles, en paliers. De la lumière sur de la lumière ne fait jamais qu'une clarté de plus :
-   tous les anneaux d'un même halo se peignent une fois, sur du noir, et se posent d'un seul geste. Même image, et vingt fois moins de tracés. */
+   tous les anneaux d'un même halo se peignent une fois, et se posent d'un seul geste. Même image, et vingt fois moins de tracés.
+   Ce cachet ne porte que de la lumière, et rien là où il n'y en a pas : il se pose aussi bien sur une feuille encore vide. */
 const halos = new Map();
 const PLACE_DES_HALOS = 5e6; // ce qu'on en garde, en pixels ; les plus anciens s'en vont
 let place = 0;
+/* du plus large au plus petit : [sa part du rayon, sa force] */
+const desAnneaux = (a, n) => Array.from({ length: n }, (_, i) => [1 - i / n, (a / n) * (0.6 + (0.8 * i) / n)]);
 const anneaux = (c, x, y, r, a, n, ky) => {
-  for (let i = 0; i < n; i++) {
-    const k = 1 - i / n;
-    rond(c, x, y, r * k, r * k * ky, (a / n) * (1.4 - k * 0.8));
-  }
+  for (const [k, force] of desAnneaux(a, n)) rond(c, x, y, r * k, r * k * ky, force);
 };
 const unHalo = (c, a, n, R) => {
   const cle = `${c} ${a} ${n} ${R}`;
@@ -309,9 +315,17 @@ const unHalo = (c, a, n, R) => {
     T.g = v.getContext('2d');
     T.vue = null;
     T.g.setTransform(1, 0, 0, 1, R + 1, R + 1);
-    rond('#000000', 0, 0, R);
-    T.g.globalCompositeOperation = 'screen';
-    anneaux(c, 0, 0, R, a, n, 1);
+    /* chaque anneau remplace ce qu'il couvre par la somme de toutes ses clartés */
+    const teinte = rvb(c).map(q => q / 255);
+    let somme = [0, 0, 0];
+    for (const [k, force] of desAnneaux(a, n)) {
+      somme = somme.map((s, i) => s + force * teinte[i] * (1 - s));
+      const plein = Math.max(...somme);
+      T.g.globalCompositeOperation = 'destination-out';
+      rond('#000000', 0, 0, R * k);
+      T.g.globalCompositeOperation = 'lighter';
+      rond(`rgb(${somme.map(s => Math.round((s / plein) * 255))})`, 0, 0, R * k, R * k, plein);
+    }
     [T.g, T.vue] = [g, vue];
     place += l * l;
     for (const [q, w] of halos) {

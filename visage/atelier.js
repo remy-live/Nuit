@@ -160,7 +160,7 @@ export function Atelier(panneau, repeindre) {
 
   const peindreApercu = () => {
     const g = apercu.getContext('2d'),
-      q = Math.min(2, window.devicePixelRatio || 1),
+      q = 2, // deux pixels par point, comme le jeu
       w = apercu.clientWidth,
       h = apercu.clientHeight,
       c = w / VUES.length;

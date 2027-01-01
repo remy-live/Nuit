@@ -7,17 +7,21 @@ import {
   T,
   aPart,
   borne,
+  cloche,
   dans,
   doux,
   eclat,
   entre,
   halo,
   hasard,
+  hexa,
   lumiere,
+  melange,
   placer,
   poly,
   rect,
   renverser,
+  reposer,
 } from '../film/dessin.js';
 import { peindre as baleine } from '../greve/baleine.js';
 import { marin } from '../marin/marin.js';
@@ -25,9 +29,11 @@ import { nouvelleImage } from '../monde/loin.js';
 import { aLHorizon, dansLeCadre, droit, laLune, voute } from '../monde/paysage.js';
 import { K } from '../monde/plan.js';
 import { viser } from '../monde/vue.js';
+import { grains, recu } from './don.js';
 import { deux, piedDuMat } from './flotte.js';
 import { Place, barque, caisse, carcasse, mat, poupe, rocher, sable } from './obstacles.js';
 import {
+  AUPRES,
   BALEINES,
   CAISSE,
   EPAVES,
@@ -267,16 +273,58 @@ export function Decor(N) {
       marin(lui.x, 0, 0.84, { ...{ sens: lui.sens, phase: lui.pas, debout: lui.debout }, t: m.t, c: '#14254f' }),
     );
   };
-  /* elle et sa lanterne, dans l'eau : peintes à part, puis posées d'un coup. Au bout, ce n'est plus son reflet qu'on y voit */
+  /* elle et sa lanterne, telles que l'eau les montre : peintes à part, puis posées d'un coup. De l'autre côté, c'est cette image-là qui est debout, et on la voit partout.
+     Dans l'eau, ce qui est devant elle la cache (devantElle). Et au bout, ce n'est plus son reflet qu'on y voit */
   const reflete = () => 1 - doux(ici(), SANS - 1, SANS + 2);
   const reflet = (r, k) => {
-    const a = k * reflete();
-    if (a < 0.004 || N.couverte()) return;
-    aPart(P.x - 50, 2 * EAU - P.y - 30, 100, 110, a, 'source-over', () =>
-      renverser(EAU, () => {
-        r.lanterne(T.g);
-        r.elle(peau(P.x, P.y - 22), T.g);
-      }),
+    const a = k * reflete(),
+      peinte = () =>
+        renverser(EAU, () => {
+          r.lanterne(T.g);
+          r.elle(peau(P.x, P.y - 22), T.g);
+        });
+    if (a < 0.004) return;
+    if (a > 0.996) peinte();
+    else aPart(P.x - 70, 2 * EAU - P.y - 80, 140, 200, a, 'source-over', peinte);
+  };
+
+  /* elle donne sa lumière : elle se dore, et il ne reste d'elle que des grains (don.js) */
+  const ors = new Map();
+  const dorer = k => {
+    const jour = peau(P.x, P.y - 22),
+      n = Math.round(10 * k);
+    return q => {
+      const cle = jour(q) + n;
+      if (!ors.has(cle)) ors.set(cle, hexa(melange(jour(q), '#ffd078', 0.09 * n)));
+      return ors.get(cle);
+    };
+  };
+  const seDonner = r => {
+    const reste = 1 - doux(e.don, 0.4, 1),
+      corps = 1 - doux(e.don, 0.35, 0.75);
+    if (!e.don || reste < 0.004) return;
+    lumiere(() => halo('#ffb454', P.x + 1, P.y - 15, 32, 0.4 * reste * doux(e.don, 0, 0.5), 5));
+    /* ce n'est bientôt plus un corps qui cache la nuit, mais une clarté posée dessus */
+    aPart(P.x - 40, P.y - 50, 80, 60, corps, 'source-over', () => r.elle(dorer(doux(e.don, 0, 0.6)), T.g));
+    reposer(reste * (1 - corps), 'screen');
+  };
+  /* un point de celle qui dort, là où l'eau le montre */
+  const autre = (u, v) => [ici0 + la0[0] - (N.veille.P.x + N.veille.P.f * u), la0[1] - (N.veille.P.y + v)];
+  const eclairerLAutre = () => {
+    if (e.scene !== 'eveil') return;
+    const t = e.depuis,
+      vraie = N.veille.m.lampe,
+      /* elle respire : sa clarté aussi */
+      souffle = recu(t) * (1 - doux(t, EVEIL.fin - 1.1, EVEIL.fin)) * (1 + 0.3 * sin(t * 2.6));
+    lumiere(() => halo('#ffb454', ...autre(4, -7), 42, 0.2 * souffle, 6));
+    grains(
+      t,
+      [P.x, P.y],
+      [
+        [m.lampe.x, m.lampe.y],
+        [ici0 + la0[0] - vraie.x, la0[1] - vraie.y],
+      ],
+      autre,
     );
   };
 
@@ -308,13 +356,15 @@ export function Decor(N) {
     veille.P.absent = decor.seul = 0;
     [T.W, T.vue] = [W, vue];
   };
-  /* la poser : dans l'eau seulement (sous : 1), ou au-dessus (-1) */
+  /* la poser : dans l'eau seulement (sous : 1), au-dessus (-1), ou partout (0) */
   const poserLe = (r, g, sous, a) => {
     if (a < 0.004) return;
     g.save();
     g.beginPath();
-    g.rect(r.cx - 5, sous > 0 ? EAU : r.cy - 5, r.vw + 10, sous > 0 ? r.cy + r.vh + 5 - EAU : EAU - r.cy + 5);
-    g.clip();
+    if (sous) {
+      g.rect(r.cx - 5, sous > 0 ? EAU : r.cy - 5, r.vw + 10, sous > 0 ? r.cy + r.vh + 5 - EAU : EAU - r.cy + 5);
+      g.clip();
+    }
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.globalAlpha = a;
     g.drawImage(feuille, 0, 0);
@@ -337,7 +387,7 @@ export function Decor(N) {
       dansLeCadre(g, r, () => {
         g.save();
         g.globalCompositeOperation = 'multiply';
-        rect('#26305c', r.cx - 5, r.cy - 5, r.vw + 10, EAU - r.cy + 5, 0.9 * e.nuit);
+        rect('#5a659c', r.cx - 5, r.cy - 5, r.vw + 10, EAU - r.cy + 5, 0.92 * e.nuit);
         g.restore();
       });
     if (tout > 0) {
@@ -360,6 +410,7 @@ export function Decor(N) {
         for (const q of N.ronds) rond(r, q, plat);
         compagnon();
         reflet(r, entre(0.86, 1, doux(-h / OEIL, 0, 1)));
+        seDonner(r);
       });
     },
     roches() {},
@@ -377,26 +428,34 @@ export function Decor(N) {
         });
       });
       /* et le rêve s'efface : la feuille est encore là, entière */
-      if (e.efface) poserLe(r, g, -1, e.efface);
+      if (e.efface) poserLe(r, g, 0, e.efface);
+      dansLeCadre(g, r, eclairerLAutre);
     },
+    /* quand elle se donne, c'est nous qui la peignons (seDonner) */
+    ailleurs: () => e.don > 0,
     teinte: peau,
     /* de l'autre côté, c'est son image dans l'eau qu'on voit debout, et celle de tout ce qu'elle touche */
     montre: (x, y) => [x, e.cote === EPAVES ? y : 2 * EAU - y],
     cadrer(r, P, m, k) {
       const aspect = r.vw0 / r.vh0,
         { scene, depuis } = e,
-        /* au bout, on ne bouge plus : on les voit toutes les deux. Et on s'approche, jusqu'à ce qu'elle l'ait réveillée */
+        /* au bout, on ne bouge plus : on les voit toutes les deux. Et quand elle la réveille, on s'approche encore (pres) : le cadre et l'œil ensemble */
         bout = doux(ici(), FIN - 15, FIN - 6),
-        serre = bout * (scene === 'eveil' ? 1 - doux(depuis, ...EVEIL.tourne) : 1),
+        pres = scene === 'eveil' ? entre(1, AUPRES.vh / VUE.serre, doux(depuis, 0.3, EVEIL.don[1])) : 1,
         /* de tout près, quand elle se relève ; on recule, on voit l'eau à perte de vue ; on revient */
         [vh, devant] =
           scene === 'releve'
             ? [PRES, 0.03]
             : scene === 'loin'
               ? [PRES * (LOIN / PRES) ** doux(depuis, 0, 3), entre(0.03, 0.16, doux(depuis, 0, 3))]
-              : [entre(VUE.haut, VUE.serre, serre) * (LOIN / VUE.haut) ** (1 - doux(e.jeu, 0, 4)), VUE.devant],
+              : [pres * entre(VUE.haut, VUE.serre, bout) * (LOIN / VUE.haut) ** (1 - doux(e.jeu, 0, 4)), VUE.devant],
         avance = devant * vh * aspect,
-        c = { x: entre(P.x + avance * entre(P.f, 1, bout), px(FIN) + avance, bout), y: -OEIL * K * cos(e.roulis) };
+        /* et c'est autour de la flamme que l'image se retourne, comme un sablier */
+        col = scene === 'eveil' ? cloche(depuis, 0.8, 3.6, 5.8, 8.6) : 0,
+        c = {
+          x: entre(entre(P.x + avance * entre(P.f, 1, bout), px(FIN) + avance, bout), N.eteinte, col),
+          y: -pres * OEIL * K * cos(e.roulis),
+        };
       viser(r, k, { ...c, vh, vif: 0.05, tout: { ...c, vh: 760 } });
       r.penche = e.roulis;
     },

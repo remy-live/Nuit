@@ -1096,7 +1096,7 @@ function dessineOriane(P, m) {
             cire,
             ouvert: P.plane ? 1 : 0,
             mouille: P.mouille,
-            ferme: P.mode === 'sonnee' ? 1 : 0,
+            ferme: P.mode === 'sonnee' && !P.eveillee ? 1 : 0, // P.eveillee : encore à terre, elle a rouvert les yeux
             couche: P.mode === 'sonnee' && P.etat.sol > 0.4 ? 1 : 0,
             peur: P.vy > 170 && !P.sol ? 1 : 0,
             ro: Math.cos(P.ph * TAU) * P.amp * (P.mode === 'libre' ? 1 : 0),

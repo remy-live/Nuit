@@ -120,17 +120,19 @@ function dePres(P) {
     vh = 58;
   return { x: P.x + (cache * vh * W) / 400, y: P.y - 25, vh };
 }
-/* combien de pixels l'écran met dans un point. Une page qu'on ouvre dans une application l'apprend parfois après coup : on le redemande à chaque image */
+/* combien de pixels l'écran met dans un point. Dans certaines applications, la page n'en sait rien, ou l'apprend après coup : elle annonce 1 sur un écran qui en a 3.
+   On n'en peint donc jamais moins de NET, et on le redemande à chaque image. Si c'est trop pour la machine, les PALIERS sont là pour ça */
+const densite = () => Math.max(NET, window.devicePixelRatio || 1);
 let grain = 0;
 /* le cadre : tout l'écran, ou des bandes noires quand il est trop haut ou trop long */
 function cadrerPage() {
-  grain = window.devicePixelRatio || 1;
+  grain = densite();
   const l = page.clientWidth,
     haut = page.clientHeight;
   W = borne((200 * l) / haut, ...LARGE);
   const large = Math.min(l, (haut * W) / 200),
     [finesse, fond] = PALIERS[palier],
-    q = Math.min(grain, 2400 / large) * finesse;
+    q = Math.max(Math.min(grain, 2400 / large) * finesse, Math.min(1, 1000 / large)); // et jamais plus gros qu'un point
   T.fond = fond * Math.min(1, NET / q);
   toile.width = Math.round(large * q);
   toile.height = Math.round(((large * 200) / W) * q);
@@ -175,7 +177,7 @@ function mesurer(dt, calcul, dessin) {
 function tic(m) {
   const dt = Math.min((m - avant) / 1000, 0.1);
   avant = m;
-  if (grain !== (window.devicePixelRatio || 1)) cadrerPage();
+  if (grain !== densite()) cadrerPage();
   if (marche || voile.a > 0) {
     voile.a = Math.max(0, voile.a - dt / voile.duree);
     const debut = performance.now();

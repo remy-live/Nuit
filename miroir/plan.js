@@ -11,6 +11,8 @@ export const LARGE = [-240, 480]; // rien ne l'arrête, ni d'un côté ni de l'a
 export const OEIL = 3.3; // à quelle hauteur est l'œil qui la regarde
 /* la vue : la hauteur du cadre ; de combien elle regarde devant, en parts de sa largeur ; et sa hauteur, tout au bout */
 export const VUE = { haut: 300, devant: 0.12, serre: 222 };
+/* quand elle la réveille, on est tout près d'elles : la hauteur du cadre, et celle de l'œil, dans la même proportion */
+export const AUPRES = { vh: 0.72 * VUE.serre, oeil: 0.72 * OEIL };
 export const px = u => (u - LARGE[0]) * K;
 export const EPAVES = 0,
   NAVIRES = 1; // les deux côtés de l'eau
@@ -46,8 +48,8 @@ export const SANS = 197; // passé là, elle n'a plus de reflet
 export const VEILLE = 24; // à tant de mètres d'elle, l'eau commence à montrer ce qui est vrai
 /* le demi-tour, en secondes depuis que la lanterne touche l'eau ; passe : quand elle est de l'autre côté */
 export const TOUR = { debut: 0.25, passe: 1.7, fin: 3.1 };
-/* le dernier : la lanterne passe dans l'eau, et éclaire celle qui dort ; la nuit tombe sur le rêve ; l'image se retourne, et il s'efface */
-export const EVEIL = { nuit: [0.5, 2.4], tourne: [1.9, 7.4], efface: [6.6, 8.6], fin: 9.4 };
+/* le dernier : sa flamme touche celle de l'autre, et elle lui donne toute sa lumière (don.js) ; la nuit tombe sur le rêve ; l'image se retourne comme un sablier, et il s'efface */
+export const EVEIL = { don: [0.7, 6], nuit: [0.7, 3.4], tourne: [2, 7.6], efface: [7.3, 9.3], yeux: 9.9, fin: 11.2 };
 /* celui du reflet. Il la rejoint, passe où elle est arrêtée, l'attend un peu plus loin ; puis il court au navire, et on ne le voit plus */
 export const COMPAGNON = { vient: 31, devance: 39, attend: 57, fuit: 52, disparait: 78 };
 

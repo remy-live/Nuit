@@ -508,6 +508,12 @@ export const Son = (() => {
       sonner(n, 0.1, 2.6);
       sonner(n + 12, 0.03, 1.4, 0.04);
     },
+    /* la lumière qu'elle donne monte jusqu'au visage de celle qui dort : une note de plus à chaque pas */
+    lumiere(i) {
+      const n = [62, 66, 69, 74, 78, 81, 86][i];
+      sonner(n, 0.16, 5);
+      sonner(n + 12, 0.03, 2.4, 0.05);
+    },
     /* le rayon part : il file vers le ciel, et un accord s'ouvre derrière lui */
     rayon() {
       glisser('sine', 110, 880, 1.6, 0.12, 0.9);

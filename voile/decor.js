@@ -9,7 +9,7 @@ import { flanc } from '../epaves/coque.js';
 import { suite } from '../epaves/plan.js';
 import { T, borne, dans, dansTous, doux, entre, halo, hasard, lumiere, placer, poly, rect, trait } from '../film/dessin.js';
 import { flammes } from '../grotte/coupe.js';
-import { OEIL, VUE } from '../miroir/plan.js';
+import { AUPRES, VUE } from '../miroir/plan.js';
 import { carteDeLaLanterne, dansLeCadre, droit, horizon, horizonDe } from '../monde/paysage.js';
 import { K, PLAN, enX, enY, relief } from '../monde/plan.js';
 import { peau, strates } from '../monde/strates.js';
@@ -278,7 +278,7 @@ export function Decor(N, { px, py }) {
       /* au réveil, la vue est celle où l'a laissée le rêve (miroir/) ; puis elle marche, et c'est la vue de tous les jours */
       const eveil = e.lit ? 1 - doux(P.x, e.lit[0] + 30, e.lit[0] + 210) : 0;
       if (eveil) {
-        const reve = { x: e.lit[0] - VUE.devant * VUE.haut * aspect, y: e.lit[1] - OEIL * K, vh: VUE.haut };
+        const reve = { x: e.lit[0] - VUE.devant * AUPRES.vh * aspect, y: e.lit[1] - AUPRES.oeil * K, vh: AUPRES.vh };
         c = aller(marche, reve, eveil);
         r.hz = entre(horizonDe(marche.vh), 100, eveil);
       }

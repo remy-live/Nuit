@@ -1,10 +1,11 @@
 /* ═════════════ LE MIROIR ═════════════
    Elle est tombée du navire, et ce qui suit, elle le rêve. Poser sa lanterne sur son reflet retourne le monde : elle passe de l'autre côté de l'eau. Où sont les choses : plan.js. */
-import { borne, doux } from '../film/dessin.js';
+import { borne, doux, entre } from '../film/dessin.js';
 import { RIEN, lieu } from '../monde/niveau.js';
 import { K } from '../monde/plan.js';
 import { Voile } from '../voile/niveau.js';
 import { Decor } from './decor.js';
+import { donne, notes, recu } from './don.js';
 import {
   CAISSE,
   COMPAGNON,
@@ -66,6 +67,8 @@ export function Miroir({ depart = null, veille } = {}) {
     jeu: 0,
     efface: 0,
     nuit: 0,
+    don: 0,
+    notes: 0,
   });
   N.veille = veille || Voile({ depart: 'reveil' });
   N.caisse = m.corps.find(b => b.k === 'caisse');
@@ -104,8 +107,6 @@ export function Miroir({ depart = null, veille } = {}) {
   /* l'eau reflète-t-elle ce qui va de là à là ? Pas sur du sable, ni là où l'on voit dans l'eau quelque chose qui n'est pas ici. Ce qui a un reflet est des deux côtés */
   const miroite = (de, a) => !sec(de, a) && a < px(SANS) && !obstacles.some(b => b.cote !== e.cote && croise(b, de, a));
   N.caisseEst = cote => cote === caisse.cote || caisse.double;
-  /* là où elle est, on voit dans l'eau la coque d'un navire, et pas elle */
-  N.couverte = () => obstacles.some(b => b.cote !== e.cote && b.h === MUR && croise(b, P.x - 1, P.x + 1));
   /* la caisse est de ce côté-ci dès qu'on peut l'y pousser ; et de l'autre, tant que l'eau la reflète */
   const refleter = () => {
     if (!N.caisseEst(e.cote)) return;
@@ -202,16 +203,21 @@ export function Miroir({ depart = null, veille } = {}) {
     if (lui.attend > 0.9) lui.sens = Math.sign(P.x - lui.x) || 1;
   };
 
-  /* ── elle la réveille ── sa flamme passe dans l'eau, et c'est l'autre lanterne qui s'allume ; la nuit tombe sur le rêve, l'image se retourne une dernière fois, et il s'efface */
+  /* ── elle la réveille ── sa flamme passe dans l'eau, et c'est l'autre lanterne qui s'allume. Ce qu'elle perd de lumière, l'autre le reçoit (don.js) ; la nuit tombe sur le rêve, l'image se retourne une dernière fois, et il s'efface */
   const eveiller = () => {
     const t = e.depuis,
-      { e: vrai } = N.veille;
+      { e: vrai, m: la } = N.veille;
     if (!vrai.allumee) {
       vrai.allumee = vrai.traces = 1;
       N.lanterne(0);
       N.veille.rallumer();
       m.sons.push('feu');
     }
+    e.don = donne(t);
+    m.lampe.lum = 1 - e.don;
+    la.lampe.lum = entre(0.35, 1, recu(t)) * doux(t, 0, 0.6);
+    for (; e.notes < notes(t); e.notes++) m.sons.push(['lumiere', e.notes]);
+    if (t > EVEIL.yeux) N.veille.P.eveillee = 1;
     e.nuit = doux(t, ...EVEIL.nuit);
     e.roulis = Math.PI * (e.tours + doux(t, ...EVEIL.tourne));
     e.efface = doux(t, ...EVEIL.efface);
