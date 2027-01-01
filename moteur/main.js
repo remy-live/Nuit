@@ -3,6 +3,50 @@
    Repère, en centimètres : le poignet en 0, les doigts vers +y, la paume vers +z, le pouce vers +x. C'est une main droite.
    Une pose dit les angles de ses articulations, en degrés :
      pouce : [flexion à la base, écart, rotation, première, deuxième] · doigts : quatre fois [flexion, écart, deuxième, troisième] */
+/* ce qu'on peut régler de son bras, partout à la fois. En centimètres et en degrés. */
+const MEMBRE = {
+  avantBras: 23.5, // du poignet au coude
+  bras: 29, // du coude à l'épaule
+  pli: 0, // de combien son coude plie, en plus de ce que le geste demande : son corps s'approche ou s'éloigne d'autant
+  ecart: 64, // un bras tendu devant soi : 0, le coude pend tout droit ; 90, il est à l'horizontale
+  coude: 6, // la longueur sur laquelle il tourne : court, il casse ; long, il s'arrondit
+  pointe: 1.5, // de combien l'os ressort, quand il est plié
+  largeur: 1, // celle de sa manche, après le poignet
+  cote: 0, // son épaule, plus à gauche ou plus à droite que le geste ne la met
+  haut: 0, // plus bas, ou plus haut
+};
+/* pour les régler : [la mesure, son nom, de combien à combien, l'unité] */
+const MESURES_DU_BRAS = [
+  [
+    'Son coude',
+    [
+      ['pli', 'Angle', -60, 60, '°'],
+      ['coude', 'Longueur', 2, 16, 'cm'],
+      ['ecart', 'Écart', 0, 140, '°'],
+      ['pointe', 'Pointe', 0, 4, 'cm'],
+    ],
+  ],
+  [
+    'Ses longueurs',
+    [
+      ['avantBras', 'Avant-bras', 14, 32, 'cm'],
+      ['bras', 'Bras', 16, 40, 'cm'],
+    ],
+  ],
+  [
+    'Son épaule',
+    [
+      ['cote', 'Gauche, droite', -25, 25, 'cm'],
+      ['haut', 'Bas, haut', -15, 15, 'cm'],
+    ],
+  ],
+  ['Sa manche', [['largeur', 'Largeur', 0.6, 1.4, '%']]],
+];
+/* une mesure, écrite : « 23,5 cm », « +10° », « 90 % » */
+const mesurer = (v, unite, signe) =>
+  unite === '%'
+    ? `${Math.round(v * 100)} %`
+    : `${signe && v > 0 ? '+' : ''}${String(Math.round(v * 100) / 100).replace('.', ',')}${unite === '°' ? '' : ' '}${unite}`;
 const VraieMain = (() => {
   const { O, axes, rayons, ...PEAUX } = MODELE_DE_MAIN;
   const PEAU = {};
@@ -91,18 +135,15 @@ const VraieMain = (() => {
     }
     return F;
   }
-  /* ── son bras ── la main, le poignet, l'avant-bras, le coude et le bras suivent une seule courbe, et la manche avec eux. Chaque os a sa longueur, d'après celle de sa main : c'est le coude qui plie pour que sa main arrive où il faut.
+  /* ── son bras ── la main, le poignet, l'avant-bras, le coude et le bras suivent une seule courbe, et la manche avec eux. Chaque os a sa longueur (MEMBRE), d'après celle de sa main : c'est le coude qui plie pour que sa main arrive où il faut.
      { pose, R, d : où est sa main · epaule : où est son épaule } · manche : 'chemise' ou 'cire' · chair, ongles, plis, nom, dur : sa peau */
-  const AVANT_BRAS = 23.5, // du poignet au coude
-    BRAS = 29, // du coude à l'épaule
-    AISE = rad(37), // un poignet ne plie pas davantage : au-delà, c'est le coude qui suit
-    REPLI = rad(140), // ni un coude
+  const AISE = rad(37), // un poignet ne plie pas davantage : au-delà, c'est le coude qui suit
+    REPLI = [rad(10), rad(140)], // un coude n'est jamais tout à fait droit, ni refermé
     DEPART = 1.1, // là où la main finit, au-dessus du pli du poignet
     POIGNET = 6.5, // la longueur sur laquelle le poignet plie
-    COUDE = 6, // et celle du coude
-    OU_TOMBE = v3.n([0.9, -0.44, 0]); // un bras droit tendu devant soi : le coude tombe, et s’écarte
+    PLACEE = [23.5, 29]; // un geste dit où est son épaule, pour un bras de cette taille. Plus long ou plus court, le coude garde son angle, et c'est elle qui se déplace
   const MANCHE = {
-    /* u : le long du bras · de combien elle est large. Elle bâille un peu : le poignet s'y voit entrer. */
+    /* le revers, en centimètres sous la main. Le tissu : 0 à la fin du revers, 1 au coude, 2 à l'épaule. Puis, de combien il est large. Il bâille un peu : le poignet s'y voit entrer. */
     chemise: {
       bord: 'revers',
       revers: [
@@ -112,26 +153,26 @@ const VraieMain = (() => {
         [5.1, 2.7],
       ],
       tissu: [
-        [4.6, 2.72],
-        [5.5, 3.02],
-        [6.8, 2.86],
-        [8.6, 3.14],
-        [10.2, 2.98],
-        [13, 3.24],
-        [16.5, 3.4],
-        [18.6, 3.72],
-        [20.2, 3.5],
-        [21.8, 3.86],
-        [23.2, 3.62],
-        [24.6, 3.96],
-        [26, 3.7],
-        [28, 4.05],
-        [30.5, 3.95],
-        [37, 4.3],
-        [47, 4.7],
-        [50.5, 4.1],
-        [52.2, 2.4],
-        [52.4, 0.3],
+        [0, 2.72],
+        [0.048, 3.02],
+        [0.116, 2.86],
+        [0.212, 3.14],
+        [0.296, 2.98],
+        [0.444, 3.24],
+        [0.63, 3.4],
+        [0.741, 3.72],
+        [0.825, 3.5],
+        [0.91, 3.86],
+        [0.984, 3.62],
+        [1.038, 3.96],
+        [1.086, 3.7],
+        [1.155, 4.05],
+        [1.241, 3.95],
+        [1.466, 4.3],
+        [1.81, 4.7],
+        [1.931, 4.1],
+        [1.99, 2.4],
+        [1.997, 0.3],
       ],
     },
     cire: {
@@ -143,26 +184,26 @@ const VraieMain = (() => {
         [3.4, 3.12],
       ],
       tissu: [
-        [3.2, 3.12],
-        [5, 3.34],
-        [6.6, 3.14],
-        [8.8, 3.52],
-        [10.6, 3.3],
-        [13.6, 3.66],
-        [16.5, 3.76],
-        [18.6, 4.14],
-        [20.2, 3.86],
-        [21.8, 4.3],
-        [23.2, 4],
-        [24.6, 4.4],
-        [26, 4.1],
-        [28, 4.5],
-        [30.5, 4.36],
-        [37, 4.7],
-        [47, 5.1],
-        [50.5, 4.5],
-        [52.2, 2.6],
-        [52.4, 0.3],
+        [0, 3.12],
+        [0.089, 3.34],
+        [0.167, 3.14],
+        [0.276, 3.52],
+        [0.365, 3.3],
+        [0.512, 3.66],
+        [0.655, 3.76],
+        [0.759, 4.14],
+        [0.837, 3.86],
+        [0.916, 4.3],
+        [0.985, 4],
+        [1.038, 4.4],
+        [1.086, 4.1],
+        [1.155, 4.5],
+        [1.241, 4.36],
+        [1.466, 4.7],
+        [1.81, 5.1],
+        [1.931, 4.5],
+        [1.99, 2.6],
+        [1.997, 0.3],
       ],
     },
   };
@@ -172,16 +213,21 @@ const VraieMain = (() => {
     const bas = [-R[1], -R[4], -R[7]],
       /* le poignet plie en son milieu */
       W = v3.a(v3.a(M3.v(R, [0, DEPART, 0]), d), v3.m(bas, POIGNET / 2)),
-      a = AVANT_BRAS - POIGNET / 2,
-      b = BRAS,
-      vers = v3.s(epaule, W),
+      a = MEMBRE.avantBras - POIGNET / 2,
+      b = MEMBRE.bras,
+      vers = v3.s(v3.a(epaule, [MEMBRE.cote, MEMBRE.haut, 0]), W),
       u = v3.n(vers),
-      D = cl(Math.hypot(...vers), Math.sqrt(a * a + b * b + 2 * a * b * Math.cos(REPLI)), (a + b) * 0.985),
+      [a0, b0] = [PLACEE[0] - POIGNET / 2, PLACEE[1]],
+      /* de combien le coude plie, pour que les deux bouts se rejoignent */
+      plie = cl(Math.acos(cl((v3.d(vers, vers) - a0 * a0 - b0 * b0) / (2 * a0 * b0), -1, 1)) + rad(MEMBRE.pli), ...REPLI),
+      D = Math.sqrt(a * a + b * b + 2 * a * b * Math.cos(plie)),
       c = (a * a + D * D - b * b) / (2 * a * D),
-      pend = v3.n(v3.s(OU_TOMBE, v3.m(u, v3.d(OU_TOMBE, u)))),
+      e = rad(MEMBRE.ecart),
+      tombe = [Math.sin(e), -Math.cos(e), 0],
+      pend = v3.n(v3.s(tombe, v3.m(u, v3.d(tombe, u)))),
       f = v3.a(v3.m(u, c), v3.m(pend, Math.sqrt(1 - c * c))),
-      plie = angle(bas, f),
-      avant = plie > AISE ? M3.v(autour(v3.n(v3.x(bas, f)), AISE, [0, 0, 0]).R, bas) : f;
+      casse = angle(bas, f),
+      avant = casse > AISE ? M3.v(autour(v3.n(v3.x(bas, f)), AISE, [0, 0, 0]).R, bas) : f;
     return [avant, v3.n(v3.s(v3.a(W, v3.m(u, D)), v3.a(W, v3.m(avant, a))))];
   }
   /* son bras, tous les demi-centimètres : où l'on est, et le repère du bras à cet endroit. Rend de quoi le lire à u centimètres sous la main, et de quel côté pointe le coude. */
@@ -195,8 +241,8 @@ const VraieMain = (() => {
       [m, B] = pli(avant, haut),
       K = [];
     let c = v3.a(M3.v(R, [0, DEPART, 0]), d);
-    for (let u = 0; u <= AVANT_BRAS + BRAS; u += PAS) {
-      const k = cl((u - AVANT_BRAS) / COUDE + 0.5, 0, 1),
+    for (let u = 0; u <= MEMBRE.avantBras + MEMBRE.bras; u += PAS) {
+      const k = cl((u - MEMBRE.avantBras) / MEMBRE.coude + 0.5, 0, 1),
         T = autour(n, A * ease(Math.min(1, u / POIGNET)), [0, 0, 0]).R,
         Q = M3.mul(M3.mul(autour(m, B * ease(k), [0, 0, 0]).R, T), R);
       K.push([c, Q]);
@@ -235,7 +281,7 @@ const VraieMain = (() => {
           const [c, Q] = le(u),
             o = [c[0], c[1] - (r - 2.15) * 0.55, c[2]],
             /* plié, son coude pointe sous l'étoffe */
-            saillie = 1.5 * Math.exp(-(((u - AVANT_BRAS) / 2.4) ** 2));
+            saillie = MEMBRE.pointe * Math.exp(-(((u - MEMBRE.avantBras) / 2.4) ** 2));
           for (let k = 0; k < n; k++) {
             const a = ((k + (i % 2) * 0.5) / n) * TAU,
               X = Math.cos(a) * (r - serre),
@@ -257,11 +303,17 @@ const VraieMain = (() => {
         return F;
       },
       { bord, revers, tissu } = MANCHE[manche],
+      debut = revers.at(-1)[0] - 0.4,
+      /* le tissu s'étire avec ses os ; il prend sa largeur en quittant le poignet */
+      long = tissu.map(([q, r]) => [
+        q < 1 ? lp(debut, MEMBRE.avantBras, q) : MEMBRE.avantBras + (q - 1) * MEMBRE.bras,
+        r * lp(1, MEMBRE.largeur, Math.min(1, q * 3)),
+      ]),
       L = [poser(peau(nom, M, { chair, doux: dur ? 0 : 1, dur }))];
     if (ongles) L.push(poser(peau('ongles', M, { mat: 'ongle', chair })));
     if (plis) L.push(poser(peau('plis', M, { mat: 'pli', chair })));
     const fond = gaine('creux', [revers[0], revers[2], [revers[2][0] + 1.5, 0.3]], 32, 0.12);
-    return [...L, gaine(bord, revers, 31), gaine(manche, tissu, 30), fond];
+    return [...L, gaine(bord, revers, 31), gaine(manche, long, 30), fond];
   }
 
   /* ── le geste ── où en est sa main à l'instant t, pour prendre un objet qui est en d, tourné de R.
