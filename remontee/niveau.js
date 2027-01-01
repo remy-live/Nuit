@@ -4,6 +4,7 @@
      l'eau va à la lumière : la mer revient, et porte Doriane en haut de la falaise ; quand le rayon meurt, elle repart (maree.js)
      l'eau éteint : la mer a éteint la lanterne ; la chute, au pied de l'algue, l'éteint aussi. Il faut une lumière qu'elle n'atteint pas. */
 import { Algue } from '../descente/algue.js';
+import { Quartier } from '../quartier/niveau.js';
 import { K, enX, solDuFond } from '../monde/plan.js';
 import { BENITIER, FEUX, FIN, GEANTE, SOURCE } from './choses.js';
 import { Decor } from './decor.js';
@@ -64,7 +65,8 @@ export function Remontee(N) {
       /* au pied de l'escalier du quai : elle s'arrête, on recule, et on voit d'où elle vient */
       if (e.fin) {
         e.fin += dt;
-        if (e.fin > 14) N.fini = 1;
+        /* quand on la retrouve, elle est dans la ville, et il pleut */
+        if (e.fin > 12) Object.assign(N, { ellipse: 1, passe: () => Quartier('quai', { feu: l.feu }) });
       } else if (P.x > FIN && P.sol && P.mode === 'libre' && !P.geste) e.fin = dt;
     },
   };

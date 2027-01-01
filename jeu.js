@@ -47,6 +47,7 @@ let scene = 'affiche', // affiche, film, jeu, fin
   t = AFFICHE,
   N = null, // le lieu où elle est, quand on joue
   essai = null, // l'étape ou la salle choisie dans la zone d'essais
+  refaire = null, // de quoi refaire le lieu où l'on est, tel qu'on l'a trouvé en y entrant
   lieux = {}, // ceux où elle est déjà passée : elle les retrouve comme elle les a laissés
   carte = false, // on regarde tout, de loin
   h = 0, // l'heure, qui ne s'arrête qu'en pause
@@ -71,7 +72,7 @@ function allerA(q) {
   const ou = essai && q.endroit && essai.endroit === q.endroit ? N.ou() : undefined;
   essayer(false);
   essai = q;
-  jouerA(q.monter(ou));
+  jouerA(q.monter(ou), undefined, q.monter);
 }
 /* la dernière image de la scène d'avant, qui s'efface */
 const voile = { toile: document.createElement('canvas'), a: 0, duree: 1 };
@@ -242,10 +243,11 @@ function entrer(dehors) {
   const descente = Descente({ phare });
   jouerA(descente, { phare, descente });
 }
-/* on joue ici. autour : les autres lieux où elle est déjà passée */
-function jouerA(lieu, autour = lieu.autour || {}) {
+/* on joue ici. autour : les autres lieux où elle est déjà passée · encore : de quoi refaire celui-ci */
+function jouerA(lieu, autour = lieu.autour || {}, encore = null) {
   garderImage();
   N = lieu;
+  refaire = encore;
   lieux = autour;
   carte = false;
   loupe = 1;
@@ -259,9 +261,10 @@ function jouerA(lieu, autour = lieu.autour || {}) {
 /* d'un lieu à l'autre : la vue ne bouge pas, une image se fond dans l'autre. Sans retour, on coupe net. */
 function passerLaPorte(vers) {
   if (typeof vers === 'function') {
-    /* quand tout est flou, on glisse d'une image à l'autre */
-    if (N.flou > 0.5) garderImage(PASSAGE);
+    /* quand tout est flou, ou que du temps a passé, on glisse d'une image à l'autre */
+    if (N.flou > 0.5 || N.ellipse) garderImage(PASSAGE);
     N = vers();
+    refaire = vers;
     lieux = {};
     rendu.saut = 1;
     return montrer();
@@ -303,11 +306,11 @@ function essayer(oui) {
   if (oui && marche) basculer();
   zone.ouvrir(oui);
 }
-/* recommencer : au dernier repère, si le lieu en a ; sinon, la salle d'essai comme on l'a trouvée */
+/* recommencer : au dernier repère, si le lieu en a ; sinon, le lieu comme on l'a trouvé */
 function recommencer() {
   const neuf = N?.recommencer?.();
   if (neuf) jouerA(neuf, { ...lieux, descente: neuf });
-  else if (essai) jouerA(essai.monter());
+  else if (refaire) jouerA(refaire(), undefined, refaire);
 }
 function finir() {
   if (essai && N.essai) {
@@ -343,12 +346,16 @@ let montre = null; // l'essai dont la barre montre les voisins
 function montrer() {
   const joue = !!N,
     { fond, dessus, part } = Film.a(t),
-    ici = joue ? essai?.nom || N.m.sc.nom : CHAPITRES[dessus && part > 0.5 ? dessus.i : fond.i];
+    ici = joue
+      ? essai && refaire === essai.monter
+        ? essai.nom
+        : N.m.sc.nom
+      : CHAPITRES[dessus && part > 0.5 ? dessus.i : fond.i];
   Object.assign(page.dataset, {
     scene,
     etat: marche ? 'marche' : 'pause',
     essai: essai ? 'oui' : 'non',
-    refaire: joue && (essai || N.recommencer) ? 'oui' : 'non',
+    refaire: joue && (refaire || N.recommencer) ? 'oui' : 'non',
   });
   if (essai !== montre) zone.entourer((montre = essai));
   piste.style.setProperty('--ou', (joue ? 100 : (t / Film.duree) * 100) + '%');
@@ -541,6 +548,10 @@ $('#son').addEventListener('click', couper);
 $('#loin').addEventListener('click', () => regarder(!carte));
 $('#figure').addEventListener('click', () => regler(!atelier.ouvert));
 $('#fermer').addEventListener('click', () => regler(false));
+$('#deroule').addEventListener('click', () => {
+  essayer(true);
+  zone.derouler();
+});
 for (const b of document.querySelectorAll('[data-essais]')) b.addEventListener('click', () => essayer(!zone.ouverte));
 $('#refaire').addEventListener('click', recommencer);
 for (const b of document.querySelectorAll('[data-voisin]'))

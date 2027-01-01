@@ -1,4 +1,4 @@
-/* ═════════════ LE QUARTIER SOUS LA PLUIE ═════════════ (maquette)
+/* ═════════════ LE QUARTIER SOUS LA PLUIE ═════════════
    Il pleut sur la ville. L'eau va à la lumière : la pluie penche vers la lanterne, et ne l'éteint pas, elle est sous son verre. Ce qui l'éteint, c'est une gouttière percée qui verse tout son toit.
      les deux caisses : l'une comble le trou, on glisse l'autre dessus, elle fait la marche pour l'échafaudage
      le rideau d'eau : il barre l'échafaudage ; on le contourne par la rue de derrière
@@ -25,7 +25,7 @@ const px = (i, u) => enX(X + u) + dx(i),
   py = v => enY(-(Y + v)),
   points = (i, p) => p.map((v, k) => (k % 2 ? py(v) : px(i, v)));
 
-export function Quartier(depart = 'quai') {
+export function Quartier(depart = 'quai', { feu = 1 } = {}) {
   const [u0, v0, rue0] = DEPARTS[depart],
     planche = ([a, b, h]) => [a, h - PLANCHE, b, h - PLANCHE, b, h, a, h],
     /* le fond d'un trou est un rien plus étroit que sa bouche ; une fente entre deux pavés est un trou de plus */
@@ -103,7 +103,7 @@ export function Quartier(depart = 'quai') {
     });
   });
   const dernier = m.torches.find(t => t.role === 'fin');
-  N.lanterne(1);
+  N.lanterne(feu);
   P.prendreLampe();
   const plans = Plans(N, {
     rues: RUES.map(({ z }, i) => ({ z, dx: dx(i) })),

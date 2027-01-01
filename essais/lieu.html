@@ -56,8 +56,7 @@
       import { AU_PHARE, AUTOUR, FALAISE, FOND_DE_LA_MER, VERS_LE_PORT } from './zone/etapes.js';
       const ETAPES = [...AU_PHARE, ...FALAISE, ...FOND_DE_LA_MER, ...VERS_LE_PORT, ...AUTOUR];
       import { ETATS } from './zone/etats.js';
-      import { QUARTIER } from './zone/quartier.js';
-      import { SOUS_LA_VILLE } from './zone/sous-la-ville.js';
+      import { SOUS_LA_VILLE, VILLE } from './zone/deroule.js';
       window.AUTOUR = {
         ou,
         cap,
@@ -69,7 +68,7 @@
       window.COMMENCER = quoi => {
         const t0 = performance.now(),
           N = (window.N = /^q\d/.test(quoi)
-            ? QUARTIER[quoi.slice(1)].monter()
+            ? VILLE[quoi.slice(1)].monter()
             : /^v\d/.test(quoi)
               ? SOUS_LA_VILLE[quoi.slice(1)].monter()
               : /^g\d/.test(quoi)

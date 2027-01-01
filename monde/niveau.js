@@ -5,7 +5,8 @@
    flou       : de 0 à 1, l'image est floue
    roulis     : de combien l'image est penchée, là où elle peut l'être
    montrer(q) : un tableau (dessine) ou un gros plan (main) ; net : on y va et on en revient d'un coup, sans fondu
-   passe      : le nom du lieu où elle s'en va ; ou de quoi le faire, quand on n'en revient pas : on y est d'un coup */
+   passe      : le nom du lieu où elle s'en va ; ou de quoi le faire, quand on n'en revient pas : on y est d'un coup
+   ellipse    : du temps a passé entre les deux : une image se fond dans l'autre */
 export const RIEN = { l: 0, r: 0, u: 0, d: 0, a: 0, up: 0, ap: 0 };
 export function lieu(sc, x, y) {
   const m = Monde(sc),

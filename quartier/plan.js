@@ -1,4 +1,4 @@
-/* ═════════════ LE QUARTIER, OÙ SONT LES CHOSES ═════════════ (maquette)
+/* ═════════════ LE QUARTIER, OÙ SONT LES CHOSES ═════════════
    Trois rues, l'une derrière l'autre, chacune un étage plus haut : le quai, la rue du milieu, la rue haute. Le premier étage de l'une est au niveau du sol de la suivante : un échafaudage y mène de plain-pied, comme un escalier.
    Tout est en mètres, compté depuis l'origine de la ville ; y vers le haut. */
 import { PLAN } from '../monde/plan.js';

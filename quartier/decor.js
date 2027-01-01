@@ -1,4 +1,4 @@
-/* ═════════════ LE QUARTIER, CE QU'ON VOIT ═════════════ (maquette)
+/* ═════════════ LE QUARTIER, CE QU'ON VOIT ═════════════
    Rue par rue, de la plus lointaine à la plus proche : ses façades et leurs passages, son sol, ce qui la barre, ce qui y vit. Les maisons sont celles des vieilles rues (decors/toile.js). */
 import { fanal, teinte } from '../descente/decor.js';
 import { LARGE, passage, terrasse } from '../decors/passages.js';

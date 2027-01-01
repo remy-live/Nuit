@@ -7,10 +7,9 @@ import { MER, MERS } from '../film/mers.js';
 import { FOND, PORT, VILLES } from '../decors/decors.js';
 import { MORCEAUX } from '../musique.js';
 import { ATTIRANCE, ENIGMES, ENNEMIS, FEU, ONDEES, TEMPS } from './enigmes.js';
-import { AU_PHARE, AUTOUR, FALAISE, FOND_DE_LA_MER, VERS_LE_PORT } from './etapes.js';
+import { deroule } from './deroule.js';
+import { AUTOUR } from './etapes.js';
 import { ETATS } from './etats.js';
-import { QUARTIER } from './quartier.js';
-import { SOUS_LA_VILLE } from './sous-la-ville.js';
 import { EN_COURS } from './encours.js';
 
 const W = 340,
@@ -35,19 +34,15 @@ const garder = (cle, v) => {
 };
 MER.choix = Math.min(MERS.length - 1, Math.max(0, Number(lire(CLE)) || 0));
 
-/* un dossier : son nom, et ce qu'il y a dedans, d'autres dossiers ou des essais. (Le film range ses tableaux au départ : on ne les lit qu'après.) */
-const dossier = (nom, dedans) => ({ nom, dedans });
+/* un dossier : son nom, ce qu'il y a dedans, d'autres dossiers ou des essais, et, si l'on veut, celui dont l'image le montre. (Le film range ses tableaux au départ : on ne les lit qu'après.) */
+const dossier = (nom, dedans, image) => ({ nom, dedans, image });
 const ranger = () =>
   dossier('Essais', [
-    dossier('Le jeu', [
-      dossier('Dans le phare', AU_PHARE),
-      dossier('La falaise', FALAISE),
-      dossier('Le fond de la mer', FOND_DE_LA_MER),
-      dossier('Jusqu’au port', VERS_LE_PORT),
-      dossier('Autour du phare', AUTOUR),
-    ]),
-    dossier('La ville', QUARTIER),
-    dossier('Sous la ville', SOUS_LA_VILLE),
+    dossier(
+      'Le déroulé',
+      deroule().map(([nom, L, k], i) => dossier(`${i + 1}. ${nom}`, L, L[k])),
+    ),
+    dossier('La montée du phare', AUTOUR), // un essai, pour la fin : elle n'est pas encore dans le jeu
     dossier('Les énigmes', [
       dossier('Pour commencer', ENIGMES),
       dossier('L’eau et la lumière', ATTIRANCE),
@@ -58,10 +53,6 @@ const ranger = () =>
       dossier('L’ondée', ONDEES),
     ]),
     dossier('Les décors', [dossier('Le fond de la mer', FOND), dossier('Le port', PORT), dossier('Les vieilles rues', VILLES)]),
-    dossier(
-      'Le film',
-      TABLEAUX.map((q, i) => ({ nom: `${i + 1}. ${q.nom}`, tableau: i })),
-    ),
     dossier(
       'La mer',
       MERS.map((q, i) => ({ nom: q.nom, mer: i })),
@@ -95,19 +86,24 @@ export function Zone(racine, voisins, aller) {
     e.append(...dedans);
     return e;
   };
-  function carte(q, aPeindre) {
+  /* une image de ce qu'on y trouve, son nom, un mot */
+  function vignette(q, nom, mot, geste, aPeindre) {
     const c = faire('canvas'),
-      b = faire('button', '', c, faire('span', '', q.nom));
+      b = faire('button', '', c, faire('span', '', nom));
     c.width = LARGE;
     c.height = HAUT;
-    if (q.mot) b.append(faire('small', '', q.mot));
-    b.addEventListener('click', () => choisir(q));
-    cartes.set(q, b);
+    if (mot) b.append(faire('small', '', mot));
+    b.addEventListener('click', geste);
     if (q.mer != null) mers.push(c);
     else
       aPeindre.push(() =>
         q.monter ? photographier(q, c) : Film.peindreUn({ i: q.tableau, t: TABLEAUX[q.tableau].duree * 0.6 }, c, W),
       );
+    return b;
+  }
+  function carte(q, aPeindre) {
+    const b = vignette(q, q.nom, q.mot, () => choisir(q), aPeindre);
+    cartes.set(q, b);
     return b;
   }
   const adresse = d => (parent.has(d) ? [...adresse(parent.get(d)), d] : [d]),
@@ -117,9 +113,11 @@ export function Zone(racine, voisins, aller) {
         .join('/');
   const compter = ({ dedans }) => {
     const n = dedans.length;
-    return `${n} ${dedans[0].dedans ? 'dossier' : 'scène'}${n > 1 ? 's' : ''}`;
+    const quoi = !dedans[0].dedans ? 'scène' : dedans[0].image ? 'chapitre' : 'dossier';
+    return `${n} ${quoi}${n > 1 ? 's' : ''}`;
   };
-  function tuile(d) {
+  function tuile(d, aPeindre) {
+    if (d.image) return vignette(d.image, d.nom, compter(d), () => montrer(d), aPeindre);
     const b = faire('button', '', faire('i'), faire('span', '', d.nom), faire('small', '', compter(d)));
     b.addEventListener('click', () => montrer(d));
     return b;
@@ -136,7 +134,8 @@ export function Zone(racine, voisins, aller) {
       b.addEventListener('click', () => choisir(EN_COURS));
       page.append(b);
     }
-    if (dossiers.length) page.append(faire('div', 'dossiers', ...dossiers.map(tuile)));
+    if (dossiers.length)
+      page.append(faire('div', dossiers[0].image ? 'cartes' : 'dossiers', ...dossiers.map(q => tuile(q, aPeindre))));
     if (essais.length) page.append(faire('div', 'cartes', ...essais.map(q => carte(q, aPeindre))));
     liste.append(page);
   }
@@ -242,11 +241,14 @@ export function Zone(racine, voisins, aller) {
   /* on range : qui est où, et tout ce qu'on peut jouer, dans l'ordre */
   const essais = [],
     dossiers = [RACINE];
-  for (const d of dossiers)
+  const parcourir = d => {
     for (const q of d.dedans) {
       parent.set(q, d);
       (q.dedans ? dossiers : essais).push(q);
+      if (q.dedans) parcourir(q);
     }
+  };
+  parcourir(RACINE);
   ici = dossiers.find(d => ecrire(d) === lire(CLE_DOSSIER)) || RACINE;
 
   return {
@@ -272,6 +274,8 @@ export function Zone(racine, voisins, aller) {
       for (const [q, b] of cartes) if (q.mer != null) b.setAttribute('aria-pressed', q.mer === MER.choix);
       requestAnimationFrame(vivre);
     },
+    /* tout le jeu, chapitre après chapitre */
+    derouler: () => montrer(RACINE.dedans[0]),
     /* le fanal est allumé */
     faite(q) {
       faites.add(q);

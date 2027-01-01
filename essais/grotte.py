@@ -78,7 +78,7 @@ with sync_playwright() as p:
     if sys.argv[1]=='partie':
         V=[];lance(sys.argv[3] if len(sys.argv)>3 else 'Le filet d’eau')
         suite=["J('',3)",'*',"VA(46.8)","TIENS('',.1);TIENS('a',.05);J('',1.6)",'*',"J('',1.5)",'*',"J('',.75)",'*',"J('',1)",'*',"J('',.75)",'*',"J('',.45)",'*',"J('',.15)",'*',"J('',.4)",'*',"J('',.35)",'*',"J('',.4)",'*',"J('',2.6)",'*',"FINIR.pas=1;VA(54.6);HISSE(1.2,'r');J('',1)",'*',"HISSE(1.2,'l');HISSE(1.2,'r');HISSE(1.2,'l');VA(49.1);TIENS('a',.05);J('',1.5)",'*',"VA(55,4);TIENS('r',.5);TIENS('',.5);VA(57.9);J('',.3)",'*',"VA(61);AUPRES(61.2);J('',1)",'*',"TIENS('r',.03);TIENS('a',.05);J('',2)",'*',"J('',5)",'*',"VA(65.9);J('',.3)",'*',"J('d',2.4);J('r',.6);J('',.2)",'*',"while(OU().x<72)FINIR(1);J('',.3)",'*',"AUPRES(75.95);TIENS('r',.02);TIENS('a',.05);J('',2.5)",'*',"J('',6)",'*',"J('r',.6);J('',1)",'*',"while(OU().x<79.5)FINIR(1);AUPRES(80.6)",'*',"while(!NUIT.N.m.torches.at(-1).feu)FINIR(1);J('',1)",'*',"POUSSE()",'*',"POUSSE();POUSSE()",'*',"J('ru',.3);J('r',.5)",'*',"while(OU().x<86.6)FINIR(1);J('',.1)",'*',"while(OU().x<98)FINIR(1);J('',.2)",'*',"while(!NUIT.N.m.torches[3].feu)FINIR(1);J('',1)",'*',"while(!NUIT.N.m.torches[4].feu)FINIR(1);J('',1)",'*',"while(!NUIT.N.m.torches[5].feu)FINIR(1);J('',1)",'*',"while(!NUIT.N.e.vient)FINIR(1);J('',1.7)",'*',"J('',1)",'*',"J('',1.2)",'*',"while(NUIT.N.m.sc.nom!=='Le bout de la ville')TIENS('',.1);J('',1)",'*',"J('',1)",'*',"J('',1.8)",'*',"J('',1.4)",'*',"J('',3)",'*',"J('',3)",'*']
-        if len(sys.argv)>3 and sys.argv[3]=='La galerie':suite=suite[next(i for i,q in enumerate(suite) if 'VA(61)' in q):]
+        if len(sys.argv)>3 and sys.argv[3]=='La grande galerie':suite=suite[next(i for i,q in enumerate(suite) if 'VA(61)' in q):]
         if len(sys.argv)>3 and sys.argv[3]=='Le grand puits':suite=suite[next(i for i,q in enumerate(suite) if 'OU().x<98' in q):]
         for q in suite:
             if q=='*':g.evaluate("NUIT.peindre()");V.append(Image.open(io.BytesIO(g.screenshot())).convert('RGB'));continue
@@ -88,7 +88,7 @@ with sync_playwright() as p:
         S.save(sys.argv[2])
     else:
         for i in range(int(sys.argv[4]) if len(sys.argv)>4 else 0,int(sys.argv[2])):
-            lance(['La chute','Le lac','La corniche','La galerie','Le puits','La corde','Le grand puits','Le bout de la ville'][i%8])
+            lance(['La chute','Le lac','La corniche','La grande galerie','Le puits','La corde','Le grand puits','Le bout de la ville'][i%8])
             r=g.evaluate("""([i,s])=>{let a=i*7919+13;const H=()=>(a=(a*16807)%2147483647)/2147483647;let t=0;const vus={};while(t<s&&NUIT.scene==='jeu'){const k=['r','l','r','l','ru','lu','u','d','a','','rd','ra'][H()*12|0],d=.1+H()*1.2;TIENS(k,d);t+=d;vus[NUIT.N.P.mode]=1}const o=O();const n=FINIR();return [o,Object.keys(vus).join(' '),'robot '+n+' → '+(NUIT.zone.ouverte||NUIT.N.m.sc.nom==='Le banc de sable'?'FINI':'BLOQUÉE '+O()+' '+VU.slice(-12).join(' | '))]}""",[i,float(sys.argv[3])])
             print(i,*r,sep=' | ',flush=True)
             if g.evaluate("NUIT.zone.ouverte"):g.evaluate("NUIT.essayer(false)")
