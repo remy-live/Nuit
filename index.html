@@ -92,7 +92,7 @@
   .regler label { display: grid; grid-template-columns: 68px 54px 1fr 58px; align-items: center; gap: 6px; min-height: 30px }
   .regler i { font-style: normal; font-size: 11px; opacity: .72 }
   .regler i:first-of-type { text-align: right }
-  .regler .mesure { grid-template-columns: 96px 1fr 62px }
+  .regler .mesure { grid-template-columns: 118px 1fr 56px }
   .regler output { text-align: right; font-variant-numeric: tabular-nums }
   .regler input { width: 100%; height: 30px; margin: 0; accent-color: var(--bronze); touch-action: pan-y }
   @media (pointer: coarse) { .regler label, .regler input { min-height: 40px } }
@@ -112,8 +112,10 @@
   #bras canvas { grid-area: image; display: block; width: 100%; max-width: calc((100dvh - 190px) * 1.4); margin: 0 auto; aspect-ratio: 7/5; background: #0b1424 }
   #bras .temps { grid-area: temps; display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: center }
   #bras .temps input { width: 100%; height: 40px; margin: 0; accent-color: var(--bronze) }
+  #bras[data-plan=tous] .temps > * { visibility: hidden }
+  #bras .temps { position: relative } #bras[data-plan=tous] .temps::after { content: 'Touche une image pour la voir en grand'; position: absolute; inset: 0; display: grid; place-items: center; opacity: .75 }
   #bras .plans { grid-area: plans; display: flex; gap: 6px }
-  #bras .plans button, #bras .lecture { min-height: 40px; padding: 0 12px; background: #241742 }
+  #bras .plans button, #bras .lecture { min-height: 40px; padding: 0 6px; background: #241742 }
   #bras .plans button { flex: 1 }
   #bras .lecture { width: 50px; padding: 0 } #bras .lecture svg { width: 20px; height: 20px; margin: auto }
   #bras .lecture[aria-pressed=true] > :first-child { display: none } #bras .lecture[aria-pressed=true] > :last-child { display: block }

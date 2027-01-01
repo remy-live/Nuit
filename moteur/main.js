@@ -12,11 +12,22 @@ const MEMBRE = {
   coude: 6, // la longueur sur laquelle il tourne : court, il casse ; long, il s'arrondit
   pointe: 1.5, // de combien l'os ressort, quand il est plié
   largeur: 1, // celle de sa manche, après le poignet
+  poignet: 37, // de combien son poignet plie, au plus : au-delà, c'est le coude qui suit. À 0, sa main prolonge son avant-bras
+  paume: 0, // de combien il plie en plus vers la paume ; moins, vers le dos de la main
+  pouce: 0, // et vers le pouce ; moins, vers le petit doigt
   cote: 0, // son épaule, plus à gauche ou plus à droite que le geste ne la met
   haut: 0, // plus bas, ou plus haut
 };
 /* pour les régler : [la mesure, son nom, de combien à combien, l'unité] */
 const MESURES_DU_BRAS = [
+  [
+    'Son poignet',
+    [
+      ['poignet', 'Angle', 0, 60, '°'],
+      ['paume', 'Dos, paume', -45, 45, '°'],
+      ['pouce', 'Petit doigt, pouce', -45, 45, '°'],
+    ],
+  ],
   [
     'Son coude',
     [
@@ -137,7 +148,7 @@ const VraieMain = (() => {
   }
   /* ── son bras ── la main, le poignet, l'avant-bras, le coude et le bras suivent une seule courbe, et la manche avec eux. Chaque os a sa longueur (MEMBRE), d'après celle de sa main : c'est le coude qui plie pour que sa main arrive où il faut.
      { pose, R, d : où est sa main · epaule : où est son épaule } · manche : 'chemise' ou 'cire' · chair, ongles, plis, nom, dur : sa peau */
-  const AISE = rad(37), // un poignet ne plie pas davantage : au-delà, c'est le coude qui suit
+  const AISE = rad(70), // un poignet ne plie jamais davantage
     REPLI = [rad(10), rad(140)], // un coude n'est jamais tout à fait droit, ni refermé
     DEPART = 1.1, // là où la main finit, au-dessus du pli du poignet
     POIGNET = 6.5, // la longueur sur laquelle le poignet plie
@@ -226,8 +237,13 @@ const VraieMain = (() => {
       tombe = [Math.sin(e), -Math.cos(e), 0],
       pend = v3.n(v3.s(tombe, v3.m(u, v3.d(tombe, u)))),
       f = v3.a(v3.m(u, c), v3.m(pend, Math.sqrt(1 - c * c))),
-      casse = angle(bas, f),
-      avant = casse > AISE ? M3.v(autour(v3.n(v3.x(bas, f)), AISE, [0, 0, 0]).R, bas) : f;
+      /* dans le repère de sa main : de combien l'avant-bras s'en écarte, vers le pouce et vers la paume */
+      [x, , z] = M3.v(M3.t(R), f),
+      casse = Math.min(angle(bas, f), rad(MEMBRE.poignet)) / (Math.hypot(x, z) || 1),
+      [p, q] = [x * casse + rad(MEMBRE.pouce), z * casse + rad(MEMBRE.paume)],
+      tourne = Math.hypot(p, q) || 1e-6,
+      reste = Math.min(tourne, AISE),
+      avant = M3.v(R, [(p / tourne) * Math.sin(reste), -Math.cos(reste), (q / tourne) * Math.sin(reste)]);
     return [avant, v3.n(v3.s(v3.a(W, v3.m(u, D)), v3.a(W, v3.m(avant, a))))];
   }
   /* son bras, tous les demi-centimètres : où l'on est, et le repère du bras à cet endroit. Rend de quoi le lire à u centimètres sous la main, et de quel côté pointe le coude. */
