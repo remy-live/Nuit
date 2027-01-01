@@ -5,18 +5,18 @@
      pouce : [flexion à la base, écart, rotation, première, deuxième] · doigts : quatre fois [flexion, écart, deuxième, troisième] */
 /* ce qu'on peut régler de son bras, partout à la fois. En centimètres et en degrés. */
 const MEMBRE = {
-  avantBras: 23.5, // du poignet au coude
-  bras: 29, // du coude à l'épaule
-  pli: 0, // de combien son coude plie, en plus de ce que le geste demande : son corps s'approche ou s'éloigne d'autant
-  ecart: 64, // un bras tendu devant soi : 0, le coude pend tout droit ; 90, il est à l'horizontale
-  coude: 6, // la longueur sur laquelle il tourne : court, il casse ; long, il s'arrondit
-  pointe: 1.5, // de combien l'os ressort, quand il est plié
-  largeur: 1, // celle de sa manche, après le poignet
-  poignet: 37, // de combien son poignet plie, au plus : au-delà, c'est le coude qui suit. À 0, sa main prolonge son avant-bras
+  avantBras: 24, // du poignet au coude
+  bras: 32, // du coude à l'épaule
+  pli: 21.5, // de combien son coude plie, en plus de ce que le geste demande : son corps s'approche ou s'éloigne d'autant
+  ecart: 67.5, // un bras tendu devant soi : 0, le coude pend tout droit ; 90, il est à l'horizontale
+  coude: 7.5, // la longueur sur laquelle il tourne : court, il casse ; long, il s'arrondit
+  pointe: 1.86, // de combien l'os ressort, quand il est plié
+  largeur: 1.1, // celle de sa manche, après le poignet
+  poignet: 20.5, // de combien son poignet plie, au plus : au-delà, c'est le coude qui suit. À 0, sa main prolonge son avant-bras
   paume: 0, // de combien il plie en plus vers la paume ; moins, vers le dos de la main
   pouce: 0, // et vers le pouce ; moins, vers le petit doigt
-  cote: 0, // son épaule, plus à gauche ou plus à droite que le geste ne la met
-  haut: 0, // plus bas, ou plus haut
+  cote: 4, // son épaule, plus à gauche ou plus à droite que le geste ne la met
+  haut: 1, // plus bas, ou plus haut
 };
 /* pour les régler : [la mesure, son nom, de combien à combien, l'unité] */
 const MESURES_DU_BRAS = [
@@ -354,7 +354,8 @@ const VraieMain = (() => {
       /* d'abord jusqu'à l'objet ; puis, droit dessus, par le chemin où elle ne touche rien */
       ecart = 1 - cl(vient / 0.66, 0, 1),
       dedans = cl((vient - 0.42) / 0.58, 0, 1) ** 1.5,
-      pos = v3.a(dm, v3.a(v3.m(M3.v(Rm, p.entre), dedans - 1), v3.m(v3.a(v3.m(b, 21), [3, dessus ? 7 : -15, 4]), ecart ** 1.7))),
+      dehors = v3.m(v3.a(v3.m(b, 21), [3, dessus ? 7 : -15, 4]), ecart ** 1.7),
+      pos = v3.a(dm, v3.a(v3.m(M3.v(Rm, p.entre), dedans - 1), dehors)),
       /* au repos, la main est tombante ; elle prend sa place en arrivant */
       a = 1 - ease(cl(vient / 0.66, 0, 1)),
       /* elle s'ouvre en partant, et se referme déjà en arrivant : quand elle touche l'objet, c'est fait. L'index d'abord, les autres suivent, le pouce en dernier.
@@ -376,7 +377,8 @@ const VraieMain = (() => {
       ),
       R: M3.mul(M3.mul(M3.rx(-0.35 * a), M3.rz(0.3 * a)), Rm),
       d: pos,
-      epaule,
+      /* elle avance la main, et son corps avec */
+      epaule: v3.a(epaule, v3.m(dehors, 0.7)),
     };
   }
   /* un repère dont x suit le premier, et y le second, du mieux qu'il peut */

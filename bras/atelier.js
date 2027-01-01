@@ -70,7 +70,7 @@ export function AtelierDuBras(panneau) {
     nom: 'Bras',
     groupes: MESURES_DU_BRAS,
     valeurs: MEMBRE,
-    cle: 'nuit.bras.1',
+    cle: 'nuit.bras.2',
     appliquer: () => joue || peindre(),
   });
 

@@ -271,7 +271,7 @@ export const ALLUMETTES = {
             R,
             d,
             temps: { part: -0.1, touche: 0.86 },
-            epaule: [18, 30, 40],
+            epaule: [18, 36, 42],
             dessus: 1,
           }),
           choses: [
@@ -351,7 +351,12 @@ export const CIRE = {
         placer(-TENU[0], -TENU[1], 1, 0, () => grandCire(serre, nuitChezElle(0.13))),
       );
       peindre(vue, {
-        main: VraieMain.geste(t, { prise: 'tissu', ...prise, temps: { part: -0.05, touche: PREND }, epaule: [14, -20, 44] }),
+        main: VraieMain.geste(t, {
+          prise: 'tissu',
+          ...prise,
+          temps: { part: -0.05, touche: PREND },
+          epaule: [14 + 3 * ramene, -20 - 40 * ramene, 44 + 10 * ramene],
+        }),
         choses: [etoffe(contours(penche), prise)],
         teinte: nuitChezElle(0.2),
       });
