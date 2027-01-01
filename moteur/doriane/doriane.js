@@ -41,7 +41,8 @@ function Oriane(m, x, y) {
     voile: 1, // sait-elle se laisser porter par son ciré ? Un niveau peut le lui refuser, tant qu'elle ne l'a pas appris
     pan: 0, // les pans du ciré
     panv: 0,
-    leve: 0, // de combien elle lève la tête : un niveau le dit, quand il se passe quelque chose là-haut
+    voit: null, // [x, y] : ce qui attire son regard, tant que ça dure. Un niveau le dit : une lampe qui s'allume, des pas au-dessus d'elle
+    leve: 0, // de combien elle lève la tête pour le voir ; moins, elle la baisse
     sauf: [x, y], // le dernier endroit sûr
     tsauf: 0,
   };
@@ -120,6 +121,18 @@ function Oriane(m, x, y) {
     P.gourd = Math.max(P.gourd || 0, t);
     D.poser(P.x, P.y, pousse * 40, Math.min(P.vy, 10));
   };
+
+  /* ce qui attire son regard : dans son dos, le temps de s'en apercevoir, elle se retourne ; puis elle lève la tête d'autant qu'il faut. Tant qu'on la fait marcher, ou que ses mains sont prises, elle reste à ce qu'elle fait. */
+  const APERCOIT = 0.2, // en secondes
+    YEUX = 39; // à quelle hauteur elle voit
+  function regarder(c) {
+    const loin = P.voit ? (P.voit[0] - P.x) * P.f : 0,
+      debout = P.mode === 'libre' && P.sol && c.libre && !P.prise && !c.d;
+    P.averti = debout && loin < -6 ? (P.averti || 0) + c.dt : 0;
+    if (P.averti > APERCOIT) D.tourner(-P.f);
+    const haut = P.voit && loin >= -6 ? Math.atan2(P.y - YEUX - P.voit[1], Math.max(1, Math.abs(loin))) : 0;
+    P.leve += (cl(haut, -0.6, 1) - P.leve) * 0.06;
+  }
 
   /* les compteurs qui courent tout seuls */
   function vieillir(dt) {
@@ -229,6 +242,7 @@ function Oriane(m, x, y) {
     /* libre de ses gestes : rien ne l'occupe */
     c.libre = !geste && P.mode !== 'releve' && !P.arme && !P.lance;
     if (c.libre && c.I.ap) D.agir(c.I);
+    regarder(c);
     D.mouvement().pas(c);
   };
 

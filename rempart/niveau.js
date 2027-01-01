@@ -230,7 +230,7 @@ export function Rempart({ depart = null, suite = {} } = {}) {
     if (!depart && e.t < 8) ouvrir();
     monter(lampe.feu ? Math.max(lampe.y + GRAND.sous * K, py(PUITS.haut - PUITS.tirant)) : py(PUITS.repos));
     e.eau = (py(0) - plateau.y + plateau.h / 2) / K - PUITS.tirant;
-    P.leve += ((e.sort || depart ? 0 : 1) - P.leve) * 0.06;
+    P.voit = e.sort || depart ? null : [px(PUITS.a), py(SOL)]; // le bord, par où elle va sortir
     if (!e.dehors && P.y < py(SOL) + 2) e.dehors = dt;
     else if (e.dehors) e.dehors += dt;
     faire[il.quoi](dt);

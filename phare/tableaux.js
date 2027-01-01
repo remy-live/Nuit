@@ -271,7 +271,7 @@ export const ALLUMETTES = {
             R,
             d,
             temps: { part: -0.1, touche: 0.86 },
-            coude: [0.88, 0.12, 0.42],
+            epaule: [18, 30, 40],
             dessus: 1,
           }),
           choses: [
@@ -285,7 +285,7 @@ export const ALLUMETTES = {
           tons: {
             rouge: tons(['#d85f4a', '#8a3530']),
             papier: tons(['#ffeeda', '#c9ab90']),
-          fond: tons(['#b79a80', '#8d725d']),
+            fond: tons(['#b79a80', '#8d725d']),
             jaune: tons(['#ffcf3f', '#c98e1f']),
             table: tons(['#a8743a', '#5c4430']),
             fonte: ['#2c1f3c', '#170f26'],
@@ -351,7 +351,7 @@ export const CIRE = {
         placer(-TENU[0], -TENU[1], 1, 0, () => grandCire(serre, nuitChezElle(0.13))),
       );
       peindre(vue, {
-        main: VraieMain.geste(t, { prise: 'tissu', ...prise, temps: { part: -0.05, touche: PREND }, coude: [0.62, -0.5, 0.6] }),
+        main: VraieMain.geste(t, { prise: 'tissu', ...prise, temps: { part: -0.05, touche: PREND }, epaule: [14, -20, 44] }),
         choses: [etoffe(contours(penche), prise)],
         teinte: nuitChezElle(0.2),
       });
@@ -551,7 +551,7 @@ export const AMPOULE = {
           R: M3.mul(M3.ry(angle * 0.45), VraieMain.repere([0, 1, 0], [-0.62, 0, -0.78])),
           d: enVolume(BORD, ici, 4.8),
           temps: { part: -0.1, touche: 0.8, lache: 1.95, loin: 3.2 },
-          coude: [0.56, -0.5, 0.66],
+          epaule: [6, -26, 44],
         }),
         choses: [barreau, tige(ici - 24, 0, ici - 24, 4.8, 0.75), tige(ici + 24, 0, ici + 24, 4.8, 0.75)],
         cire: this.cire,

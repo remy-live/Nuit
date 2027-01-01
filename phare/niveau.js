@@ -242,7 +242,8 @@ export function Phare() {
       bois.feu = bois.brule > BRULE ? 0 : Math.min(1, (BRULE - bois.brule) / 2.5);
       if (!bois.feu) m.sons.push('eteint');
     }
-    /* la manette : la lampe hésite, rougit, et claque */
+    /* la manette : la lampe hésite, rougit, et claque. Elle se retourne pour la voir */
+    P.voit = e.essai?.t > 0.5 ? [LAMPE.x, LAMPE.y] : null;
     if (e.essai) {
       const t = (e.essai.t += dt);
       e.levier = doux(t, 0, 0.25);

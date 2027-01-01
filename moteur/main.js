@@ -91,11 +91,16 @@ const VraieMain = (() => {
     }
     return F;
   }
-  /* ── son bras ── la main, le poignet et la manche suivent une seule courbe : rien ne casse, et la manche couvre toujours le poignet.
-     { pose, R, d : où est sa main · coude : vers où est son coude } · manche : 'chemise' ou 'cire' · chair, ongles, plis, nom, dur : sa peau */
-  const AISE = rad(37), // un poignet ne plie pas davantage : au-delà, c'est le coude qui suit
+  /* ── son bras ── la main, le poignet, l'avant-bras, le coude et le bras suivent une seule courbe, et la manche avec eux. Chaque os a sa longueur, d'après celle de sa main : c'est le coude qui plie pour que sa main arrive où il faut.
+     { pose, R, d : où est sa main · epaule : où est son épaule } · manche : 'chemise' ou 'cire' · chair, ongles, plis, nom, dur : sa peau */
+  const AVANT_BRAS = 23.5, // du poignet au coude
+    BRAS = 29, // du coude à l'épaule
+    AISE = rad(37), // un poignet ne plie pas davantage : au-delà, c'est le coude qui suit
+    REPLI = rad(140), // ni un coude
     DEPART = 1.1, // là où la main finit, au-dessus du pli du poignet
-    COUDE = 6.5; // et la longueur sur laquelle le poignet plie
+    POIGNET = 6.5, // la longueur sur laquelle le poignet plie
+    COUDE = 6, // et celle du coude
+    OU_TOMBE = v3.n([0.9, -0.44, 0]); // un bras droit tendu devant soi : le coude tombe, et s’écarte
   const MANCHE = {
     /* u : le long du bras · de combien elle est large. Elle bâille un peu : le poignet s'y voit entrer. */
     chemise: {
@@ -113,10 +118,20 @@ const VraieMain = (() => {
         [8.6, 3.14],
         [10.2, 2.98],
         [13, 3.24],
-        [17, 3.4],
-        [23, 3.6],
-        [32, 3.9],
-        [62, 4.1],
+        [16.5, 3.4],
+        [18.6, 3.72],
+        [20.2, 3.5],
+        [21.8, 3.86],
+        [23.2, 3.62],
+        [24.6, 3.96],
+        [26, 3.7],
+        [28, 4.05],
+        [30.5, 3.95],
+        [37, 4.3],
+        [47, 4.7],
+        [50.5, 4.1],
+        [52.2, 2.4],
+        [52.4, 0.3],
       ],
     },
     cire: {
@@ -134,40 +149,74 @@ const VraieMain = (() => {
         [8.8, 3.52],
         [10.6, 3.3],
         [13.6, 3.66],
-        [17.5, 3.72],
-        [23, 4],
-        [32, 4.3],
-        [62, 4.5],
+        [16.5, 3.76],
+        [18.6, 4.14],
+        [20.2, 3.86],
+        [21.8, 4.3],
+        [23.2, 4],
+        [24.6, 4.4],
+        [26, 4.1],
+        [28, 4.5],
+        [30.5, 4.36],
+        [37, 4.7],
+        [47, 5.1],
+        [50.5, 4.5],
+        [52.2, 2.6],
+        [52.4, 0.3],
       ],
     },
   };
-  function courbe({ R, d, coude }) {
+  const angle = (a, b) => Math.acos(cl(v3.d(a, b), -1, 1));
+  /* où vont ses deux os, du poignet à l'épaule : [vers où part l'avant-bras, vers où part le bras]. Trop loin ou trop près, c'est son corps qui suit. */
+  function membre({ R, d, epaule }) {
     const bas = [-R[1], -R[4], -R[7]],
-      b = v3.n(coude),
-      A = Math.min(AISE, Math.acos(cl(v3.d(bas, b), -1, 1))),
-      n = v3.n(v3.x(bas, b)),
-      PAS = 0.5,
+      /* le poignet plie en son milieu */
+      W = v3.a(v3.a(M3.v(R, [0, DEPART, 0]), d), v3.m(bas, POIGNET / 2)),
+      a = AVANT_BRAS - POIGNET / 2,
+      b = BRAS,
+      vers = v3.s(epaule, W),
+      u = v3.n(vers),
+      D = cl(Math.hypot(...vers), Math.sqrt(a * a + b * b + 2 * a * b * Math.cos(REPLI)), (a + b) * 0.985),
+      c = (a * a + D * D - b * b) / (2 * a * D),
+      pend = v3.n(v3.s(OU_TOMBE, v3.m(u, v3.d(OU_TOMBE, u)))),
+      f = v3.a(v3.m(u, c), v3.m(pend, Math.sqrt(1 - c * c))),
+      plie = angle(bas, f),
+      avant = plie > AISE ? M3.v(autour(v3.n(v3.x(bas, f)), AISE, [0, 0, 0]).R, bas) : f;
+    return [avant, v3.n(v3.s(v3.a(W, v3.m(u, D)), v3.a(W, v3.m(avant, a))))];
+  }
+  /* son bras, tous les demi-centimètres : où l'on est, et le repère du bras à cet endroit. Rend de quoi le lire à u centimètres sous la main, et de quel côté pointe le coude. */
+  const PAS = 0.5;
+  function courbe(main) {
+    const { R, d } = main,
+      bas = [-R[1], -R[4], -R[7]],
+      [avant, haut] = membre(main),
+      pli = (x, y) => [v3.n(v3.x(x, y)), angle(x, y)],
+      [n, A] = pli(bas, avant),
+      [m, B] = pli(avant, haut),
       K = [];
     let c = v3.a(M3.v(R, [0, DEPART, 0]), d);
-    for (let i = 0; i <= 2 * COUDE; i++) {
-      const T = autour(n, A * ease(i / (2 * COUDE)), [0, 0, 0]).R;
-      K.push([c, M3.mul(T, R)]);
-      c = v3.a(c, v3.m(M3.v(T, bas), PAS));
+    for (let u = 0; u <= AVANT_BRAS + BRAS; u += PAS) {
+      const k = cl((u - AVANT_BRAS) / COUDE + 0.5, 0, 1),
+        T = autour(n, A * ease(Math.min(1, u / POIGNET)), [0, 0, 0]).R,
+        Q = M3.mul(M3.mul(autour(m, B * ease(k), [0, 0, 0]).R, T), R);
+      K.push([c, Q]);
+      c = v3.a(c, v3.m([-Q[1], -Q[4], -Q[7]], PAS));
     }
-    /* à u centimètres sous la main : où l'on est, et le repère du bras à cet endroit */
-    return u => {
-      const i = Math.min(K.length - 2, Math.floor(u / PAS)),
-        k = u / PAS - i,
-        [p, P] = K[i],
-        [q, Q] = K[i + 1];
-      if (k > 1) return [v3.a(q, v3.m([-Q[1], -Q[4], -Q[7]], (k - 1) * PAS)), Q];
-      return [v3.l(p, q, k), P.map((v, j) => v + (Q[j] - v) * k)];
+    return {
+      le(u) {
+        const i = Math.min(K.length - 2, Math.floor(u / PAS)),
+          k = u / PAS - i,
+          [p, P] = K[i],
+          [q, Q] = K[i + 1];
+        return [v3.l(p, q, k), P.map((v, j) => v + (Q[j] - v) * k)];
+      },
+      pointe: v3.m(v3.n(v3.s(avant, haut)), Math.sin(B / 2)),
     };
   }
   function bras(main, { manche = 'chemise', nom = 'lisse', dur, chair, ongles, plis } = {}) {
     const M = os(main.pose),
       { R, d } = main,
-      le = courbe(main),
+      { le, pointe } = courbe(main),
       poser = F => ({
         ...F,
         P: F.P.map(([x, y, z]) => {
@@ -184,12 +233,15 @@ const VraieMain = (() => {
           n = dur ? 9 : 18;
         L.forEach(([u, r], i) => {
           const [c, Q] = le(u),
-            o = [c[0], c[1] - (r - 2.15) * 0.55, c[2]];
+            o = [c[0], c[1] - (r - 2.15) * 0.55, c[2]],
+            /* plié, son coude pointe sous l'étoffe */
+            saillie = 1.5 * Math.exp(-(((u - AVANT_BRAS) / 2.4) ** 2));
           for (let k = 0; k < n; k++) {
             const a = ((k + (i % 2) * 0.5) / n) * TAU,
               X = Math.cos(a) * (r - serre),
-              Z = Math.sin(a) * (r - serre) * 0.84;
-            F.P.push(v3.a(o, [Q[0] * X + Q[2] * Z, Q[3] * X + Q[5] * Z, Q[6] * X + Q[8] * Z]));
+              Z = Math.sin(a) * (r - serre) * 0.84,
+              q = [Q[0] * X + Q[2] * Z, Q[3] * X + Q[5] * Z, Q[6] * X + Q[8] * Z];
+            F.P.push(v3.a(v3.a(o, q), v3.m(pointe, saillie * Math.max(0, v3.d(v3.n(q), pointe)))));
           }
           if (!i) return;
           for (let k = 0; k < n; k++) {
@@ -213,14 +265,14 @@ const VraieMain = (() => {
   }
 
   /* ── le geste ── où en est sa main à l'instant t, pour prendre un objet qui est en d, tourné de R.
-     temps : { part, touche, lache, loin } · coude : vers où est son coude · dessus : elle arrive par le dessus */
+     temps : { part, touche, lache, loin } · epaule : où est son épaule · dessus : elle arrive par le dessus */
   const DETENTE = { pouce: [8, -14, -6, 18, 22], doigts: [0, 1, 2, 3].map(i => [22 + i * 4, [-4, 0, 5, 11][i], 34 + i * 2, 20]) };
   const mele = (A, B, k) => ({
     pouce: A.pouce.map((v, i) => lp(v, B.pouce[i], k(4))),
     doigts: A.doigts.map((q, i) => q.map((v, j) => lp(v, B.doigts[i][j], k(i)))),
   });
   const pente = (t, a, b) => ease(cl((t - a) / (b - a), 0, 1));
-  function geste(t, { prise, R, d, temps, coude, dessus }) {
+  function geste(t, { prise, R, d, temps, epaule, dessus }) {
     const p = PRISES_DE_MAIN[prise],
       { part, touche, lache = 1e9, loin = 1e9 } = temps,
       dure = touche - part,
@@ -230,7 +282,7 @@ const VraieMain = (() => {
       /* l'approche, puis le retour : 0 au loin, 1 sur l'objet. Elle part vite, et ralentit en arrivant. */
       q = cl((t - part) / dure, 0, 1) ** 0.82,
       vient = t < lache ? q * q * q * (10 - 15 * q + 6 * q * q) : 1 - pente(t, lache + 0.16, loin) ** 1.15,
-      b = v3.n(coude),
+      b = v3.n(v3.s(epaule, dm)),
       /* d'abord jusqu'à l'objet ; puis, droit dessus, par le chemin où elle ne touche rien */
       ecart = 1 - cl(vient / 0.66, 0, 1),
       dedans = cl((vient - 0.42) / 0.58, 0, 1) ** 1.5,
@@ -256,7 +308,7 @@ const VraieMain = (() => {
       ),
       R: M3.mul(M3.mul(M3.rx(-0.35 * a), M3.rz(0.3 * a)), Rm),
       d: pos,
-      coude: v3.a(b, v3.m([0.1, -0.5, 0.1], 1 - vient)),
+      epaule,
     };
   }
   /* un repère dont x suit le premier, et y le second, du mieux qu'il peut */

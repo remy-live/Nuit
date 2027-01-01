@@ -337,7 +337,7 @@ export function Grotte({ x = 46.9, sens = 1, depart = null } = {}) {
     if (lac && lac.haut < py(EAU) - 2) m.vider(px(36), px(53.6), 0.002);
     if (!P.lampe && P.mode === 'releve') P.prendreLampe();
     appeler(dt);
-    P.leve += ((e.vient > 0.4 ? 1 : 0) - P.leve) * 0.06;
+    P.voit = e.vient > 0.4 ? [milieu, py(GRAND.trappe.y)] : null;
   };
   /* tant qu'elle tombe, elle ne peut rien ; quand on marche là-haut, elle vient sous la trappe, et elle écoute */
   const ecouter = () => (Math.abs(P.x - milieu) > 3 && P.mode === 'libre' ? { [P.x < milieu ? 'r' : 'l']: 1 } : 1);
