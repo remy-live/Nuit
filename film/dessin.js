@@ -286,13 +286,58 @@ export const lumiere = f => {
   dansLOmbre(0, f);
   g.restore();
 };
-/* un halo : des anneaux de plus en plus pâles, en paliers */
-export const halo = (c, x, y, r, a, n = 5, ky = 1) => {
-  if (horsDeVue([x - r, y - r * ky, x + r, y + r * ky])) return;
+/* un halo : des anneaux de plus en plus pâles, en paliers. De la lumière sur de la lumière ne fait jamais qu'une clarté de plus :
+   tous les anneaux d'un même halo se peignent une fois, sur du noir, et se posent d'un seul geste. Même image, et vingt fois moins de tracés. */
+const halos = new Map();
+const PLACE_DES_HALOS = 5e6; // ce qu'on en garde, en pixels ; les plus anciens s'en vont
+let place = 0;
+const anneaux = (c, x, y, r, a, n, ky) => {
   for (let i = 0; i < n; i++) {
     const k = 1 - i / n;
     rond(c, x, y, r * k, r * k * ky, (a / n) * (1.4 - k * 0.8));
   }
+};
+const unHalo = (c, a, n, R) => {
+  const cle = `${c} ${a} ${n} ${R}`;
+  let v = halos.get(cle);
+  if (v) halos.delete(cle);
+  else {
+    const { g, vue } = T,
+      l = 2 * R + 2;
+    v = document.createElement('canvas');
+    v.width = v.height = l;
+    T.g = v.getContext('2d');
+    T.vue = null;
+    T.g.setTransform(1, 0, 0, 1, R + 1, R + 1);
+    rond('#000000', 0, 0, R);
+    T.g.globalCompositeOperation = 'screen';
+    anneaux(c, 0, 0, R, a, n, 1);
+    [T.g, T.vue] = [g, vue];
+    place += l * l;
+    for (const [q, w] of halos) {
+      if (place <= PLACE_DES_HALOS) break;
+      place -= w.width * w.height;
+      w.width = w.height = 0;
+      halos.delete(q);
+    }
+  }
+  halos.set(cle, v);
+  return v;
+};
+export const halo = (c, x, y, r, a, n = 5, ky = 1) => {
+  if (horsDeVue([x - r, y - r * ky, x + r, y + r * ky])) return;
+  const { g } = T;
+  if (g.globalCompositeOperation !== 'screen' || typeof c !== 'string') return anneaux(c, x, y, r, a, n, ky);
+  const M = g.getTransform(),
+    force = Math.round(a * g.globalAlpha * 80) / 80,
+    R = Math.min(256, Math.ceil(2 ** (Math.ceil(Math.log2(Math.max(4, r * Math.hypot(M.a, M.b))) * 2) / 2)));
+  if (!force) return;
+  const v = unHalo(nocturne(c), force, n, R),
+    e = r * (1 + 1 / R),
+    avant = g.globalAlpha;
+  g.globalAlpha = 1;
+  g.drawImage(v, x - e, y - e * ky, 2 * e, 2 * e * ky);
+  g.globalAlpha = avant;
 };
 
 /* peindre à part, puis poser le tout d'un coup : un reflet, une image fantôme. La boîte est en unités du tableau. */

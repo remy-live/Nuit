@@ -3040,12 +3040,11 @@ function Rendu(cv) {
     g.restore();
     [g, G, cam, r.cx, r.cy, r.vw, r.vh] = avant;
   };
-  /* ce que ferait la touche action, quand il y a quelque chose à faire. r.grain : plus l'image est petite, plus le signe y est grand */
+  /* ce que ferait la touche action, quand il y a quelque chose à faire. r.grain : plus l'image est petite, plus le signe y est grand. decor.montre(x, y) : où ce lieu fait voir ce qui est là, s'il le montre ailleurs (dans un miroir) */
   function invite({ but }) {
     if (!but || but.discret || P.pousse > 0 || P.geste) return;
-    const { x, y } = but,
-      q = (2.3 + Math.sin(m.t * 5) * 0.5) * (r.grain || 1),
-      Y = y - 9;
+    const [x, Y] = m.sc.decor?.montre?.(but.x, but.y - 9) ?? [but.x, but.y - 9],
+      q = (2.3 + Math.sin(m.t * 5) * 0.5) * (r.grain || 1);
     poly('#fff3c4', [x, Y - q * 1.4, x + q * 0.8, Y, x, Y + q * 1.4, x - q * 0.8, Y], 0.9);
   }
   function dessous(L) {

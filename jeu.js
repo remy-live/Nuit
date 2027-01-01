@@ -39,7 +39,8 @@ const $ = q => document.querySelector(q),
     [1, 0.6],
     [0.8, 0.6],
     [0.65, 0.6],
-    [0.55, 0.6],
+    [0.5, 0.6],
+    [0.38, 0.6],
   ],
   REGARD = 0.8; // et, dans le phare, un tableau à remplacer sa chambre
 let scene = 'affiche', // affiche, film, jeu, fin
@@ -119,14 +120,17 @@ function dePres(P) {
     vh = 58;
   return { x: P.x + (cache * vh * W) / 400, y: P.y - 25, vh };
 }
+/* combien de pixels l'écran met dans un point. Une page qu'on ouvre dans une application l'apprend parfois après coup : on le redemande à chaque image */
+let grain = 0;
 /* le cadre : tout l'écran, ou des bandes noires quand il est trop haut ou trop long */
 function cadrerPage() {
+  grain = window.devicePixelRatio || 1;
   const l = page.clientWidth,
     haut = page.clientHeight;
   W = borne((200 * l) / haut, ...LARGE);
   const large = Math.min(l, (haut * W) / 200),
     [finesse, fond] = PALIERS[palier],
-    q = Math.min(window.devicePixelRatio || 1, 2400 / large) * finesse;
+    q = Math.min(grain, 2400 / large) * finesse;
   T.fond = fond * Math.min(1, NET / q);
   toile.width = Math.round(large * q);
   toile.height = Math.round(((large * 200) / W) * q);
@@ -171,6 +175,7 @@ function mesurer(dt, calcul, dessin) {
 function tic(m) {
   const dt = Math.min((m - avant) / 1000, 0.1);
   avant = m;
+  if (grain !== (window.devicePixelRatio || 1)) cadrerPage();
   if (marche || voile.a > 0) {
     voile.a = Math.max(0, voile.a - dt / voile.duree);
     const debut = performance.now();

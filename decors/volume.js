@@ -45,8 +45,8 @@ export const leFil = (a, b, w) => {
     [b[0] - x, b[1] - y, b[2]],
   ];
 };
-/* un objet : ses facettes, puis elles sont peintes de la plus lointaine à la plus proche. z : son rang parmi les autres ; ligne : posé sur l'eau, on ne voit rien de lui plus bas que cela */
-export const objet = (z, faire, { ligne } = {}) => {
+/* un objet : ses facettes, puis elles sont peintes de la plus lointaine à la plus proche. z : son rang parmi les autres ; ligne : posé sur l'eau, on ne voit rien de lui plus bas que cela ; pres : assez près pour qu'on le voie tourner quand on marche : on le peint toujours, jamais son image */
+export const objet = (z, faire, { ligne, pres } = {}) => {
   let boite = null; // la place qu'il prend, en mètres : [x, y, z] le plus petit, [x, y, z] le plus grand
   const dresser = (oe, l, t) => {
     const v = Volume(oe, l);
@@ -62,7 +62,7 @@ export const objet = (z, faire, { ligne } = {}) => {
   const moi = {
     z,
     dessin(oe, l, t) {
-      if (boite && estLoin(oe.S((boite[0][2] + boite[1][2]) / 2)) && image(oe, l, t)) return;
+      if (!pres && boite && estLoin(oe.S((boite[0][2] + boite[1][2]) / 2)) && image(oe, l, t)) return;
       dresser(oe, l, t).peindre();
     },
   };
@@ -99,6 +99,7 @@ function Volume(oe, l) {
       },
       /* beaucoup de petites, d'une même couleur, côte à côte : une seule lumière, un seul geste */
       faces(c, L, o = {}) {
+        if (!L.length) return;
         const P = L.flat();
         F.push({ c, P, L, o, z: moyenne(P, 2) - (o.avant || 0) });
       },

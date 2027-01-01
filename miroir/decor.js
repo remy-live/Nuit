@@ -26,7 +26,7 @@ import { aLHorizon, dansLeCadre, droit, laLune, voute } from '../monde/paysage.j
 import { K } from '../monde/plan.js';
 import { viser } from '../monde/vue.js';
 import { deux, piedDuMat } from './flotte.js';
-import { Place, caisse, carcasse, mat, planches, poupe, rocher, sable } from './obstacles.js';
+import { Place, barque, caisse, carcasse, mat, poupe, rocher, sable } from './obstacles.js';
 import {
   BALEINES,
   CAISSE,
@@ -35,6 +35,7 @@ import {
   FIN,
   FLOTTE,
   LARGE,
+  MARE,
   NAVIRES,
   OBSTACLES,
   OEIL,
@@ -186,52 +187,64 @@ export function Decor(N) {
 
   /* ── ce qui est sur la route ── à la profondeur où elle marche */
   const mats = new Map(OBSTACLES.filter(q => q.quoi === 'mat').map(q => [q, FLOTTE.find(s => s[2].cle === 20 + q.cle)]));
-  /* peindre, sur la route, ce qu'on voit : f(de quoi poser quelque chose en u, du côté cote) */
+  /* peindre, sur la route, ce qu'on voit. poser(u, cote, [large, profond], faire) : une chose en u, du côté cote ; de combien elle s'étend de côté, et vers le large. De loin, on voit plus large : ce qui est profond entre dans l'image avant ce qui est au bord du chemin */
   const surLaRoute = (r, f) =>
     redresser(r, oe => {
       const z0 = (FOYER * droit(r).vh) / 200 / K,
-        net = nettete(oe),
-        loin = T.W / 2 / oe.S(z0);
-      f((u, cote, large, faire) => {
-        if (Math.abs(u - oe.x) < loin + large) faire(Place(oe, z0, u, cote !== debout(r), net), z0);
+        net = nettete(oe);
+      f((u, cote, [large, profond], faire) => {
+        if (Math.abs(u - oe.x) < T.W / 2 / oe.S(z0 + profond) + large) faire(Place(oe, z0, u, cote !== debout(r), net), z0);
       });
     });
-  /* la caisse : neuve de l'autre côté ; ici, quatre planches */
-  const laCaisse = (poser, cote) =>
-    poser(N.caisse.x / K + LARGE[0], cote, 3, v =>
-      cote === EPAVES ? planches(v, { c: CAISSE.cote }) : caisse(v, { haut: -N.caisse.y / K - CAISSE.cote / 2, c: CAISSE.cote }),
-    );
   /* ce qui barre la route, d'un côté. avant : ce qui passe devant elle ; sinon, ce qui est derrière */
   const obstacle = (poser, q, cote, avant) => {
     if (q.quoi === 'poupe')
-      return poser(q.u, cote, 9, v => (cote === EPAVES ? carcasse : poupe)(v, { cle: q.cle, avant, t: m.t }));
-    if (cote !== EPAVES) return;
+      poser(q.u, cote, [6, 23], v => (cote === EPAVES ? carcasse : poupe)(v, { cle: q.cle, avant, t: m.t }));
+    if (q.quoi === 'barque') poser(q.u, cote, [3, 1], v => barque(v, { avant, neuve: cote === NAVIRES }));
+    if (q.quoi !== 'mat' || cote !== EPAVES) return;
     const pied = piedDuMat(mats.get(q));
-    poser(q.u, cote, 12, (v, z0) => mat(v, { cle: q.cle, pied: [pied[0] - q.u, pied[1], pied[2] - z0] }));
+    poser(q.u, cote, [10, 16], (v, z0) => mat(v, { cle: q.cle, pied: [pied[0] - q.u, pied[1], pied[2] - z0] }));
   };
-  const auSec = q => q.u > SABLE[0] && q.u < SABLE[1];
+  const SEC = (SABLE[0] + SABLE[1]) / 2,
+    auSec = q => q.u > SABLE[0] && q.u < SABLE[1],
+    ROC = (ROCHER[0][0] + ROCHER.at(-1)[0]) / 2,
+    profil = ROCHER.map(([u, h]) => [u - ROC, h]);
+  const leSable = (poser, r, avant) =>
+    poser(SEC, debout(r), [12, 9], v => sable(v, { lieu: SABLE.map(u => u - SEC), mare: MARE.map(u => u - SEC), avant }));
+  const leRocher = (poser, cote) => poser(ROC, cote, [8, 3], v => rocher(v, profil));
+  /* la caisse : debout, là où elle est ; et dans l'eau, celle qu'on y voit. pied : seulement ce qui en est plus près de nous que le chemin, par-dessus le sable */
+  const laCaisse = (poser, cote, debout, pied) => {
+    const { x, y, a } = N.caisse;
+    if (debout && !N.caisseEst(cote)) return;
+    poser(x / K + LARGE[0], cote, [3, 1], v => {
+      const peindre = () => caisse(v, { haut: -y / K, c: CAISSE.cote, a: -a, usee: cote === EPAVES }),
+        [X, Y] = v.P([0, 0, 0]);
+      if (pied) dans([X - 200, Y, X + 200, Y, X + 200, Y + 200, X - 200, Y + 200], peindre);
+      else peindre();
+    });
+  };
   /* derrière elle : ce que l'eau montre, le sable, puis ce qui est debout */
   const derriereElle = r =>
     surLaRoute(r, poser => {
       const d = debout(r);
+      laCaisse(poser, 1 - d, 0, 0);
       for (const q of OBSTACLES) obstacle(poser, q, 1 - d, 0);
-      poser(126, 1 - d, 9, v => rocher(v, ROCHER_ICI));
-      poser((SABLE[0] + SABLE[1]) / 2, d, 12, v => sable(v, SABLE_ICI));
-      poser(126, d, 9, v => rocher(v, ROCHER_ICI));
-      for (const q of OBSTACLES) if (q.quoi === 'poupe') obstacle(poser, q, d, 0);
-      laCaisse(poser, d);
+      leRocher(poser, 1 - d);
+      leSable(poser, r, 0);
+      leRocher(poser, d);
+      for (const q of OBSTACLES) if (q.quoi !== 'mat') obstacle(poser, q, d, 0);
+      laCaisse(poser, d, 1, 0);
     });
-  /* devant elle : ce que l'eau montre, et qui cache son reflet ; le sable, où rien ne se voit ; puis ce qui est debout */
+  /* devant elle : ce que l'eau montre, et qui cache son reflet ; le sable, où rien ne se voit, sauf dans la mare ; puis ce qui est debout */
   const devantElle = r =>
     surLaRoute(r, poser => {
       const d = debout(r);
+      laCaisse(poser, 1 - d, 0, 1);
       for (const q of OBSTACLES) if (!auSec(q)) obstacle(poser, q, 1 - d, 1);
-      laCaisse(poser, 1 - d);
-      poser((SABLE[0] + SABLE[1]) / 2, d, 12, v => sable(v, SABLE_ICI, 1));
+      leSable(poser, r, 1);
       for (const q of OBSTACLES) obstacle(poser, q, d, 1);
+      laCaisse(poser, d, 1, 1);
     });
-  const SABLE_ICI = [(SABLE[0] - SABLE[1]) / 2, (SABLE[1] - SABLE[0]) / 2],
-    ROCHER_ICI = ROCHER.map(([u, h]) => [u - 126, h]);
 
   /* un rond qui s'élargit : épais sur les côtés, presque rien devant et derrière */
   const rond = (r, { x, age, force }, plat) => {
@@ -258,7 +271,7 @@ export function Decor(N) {
   const reflete = () => 1 - doux(ici(), SANS - 1, SANS + 2);
   const reflet = (r, k) => {
     const a = k * reflete();
-    if (a < 0.004) return;
+    if (a < 0.004 || N.couverte()) return;
     aPart(P.x - 50, 2 * EAU - P.y - 30, 100, 110, a, 'source-over', () =>
       renverser(EAU, () => {
         r.lanterne(T.g);
@@ -367,6 +380,8 @@ export function Decor(N) {
       if (e.efface) poserLe(r, g, -1, e.efface);
     },
     teinte: peau,
+    /* de l'autre côté, c'est son image dans l'eau qu'on voit debout, et celle de tout ce qu'elle touche */
+    montre: (x, y) => [x, e.cote === EPAVES ? y : 2 * EAU - y],
     cadrer(r, P, m, k) {
       const aspect = r.vw0 / r.vh0,
         { scene, depuis } = e,

@@ -1,7 +1,7 @@
 /* ═════════════ LE MIROIR, CE QUI BARRE LA ROUTE ═════════════
    Tout est dans l'espace : x de côté, y en hauteur, z en profondeur depuis le plan où elle marche (derrière elle : z > 0).
    Chaque chose a ses deux visages, celui des épaves et celui des navires. L'un est debout, l'autre dans l'eau, exactement dessous. */
-import { borne, entre, halo, hasard, lumiere, melange, poly, trait } from '../film/dessin.js';
+import { borne, entre, gonfler, halo, hasard, lumiere, melange, poly, trait } from '../film/dessin.js';
 import { BOIS, TOILE } from './flotte.js';
 
 const { sin, PI } = Math;
@@ -13,9 +13,14 @@ export const Place = (oe, z0, u, sous, net = 1) => {
     ton = c => (sous ? melange(c, SOMBRE, 0.24 * net) : c);
   return {
     ...{ P, sous },
-    gauche: oe.x < u, // de quel côté on la regarde
     S: z => oe.S(z0 + z),
-    face: (c, L, a) => poly(ton(c), L.flatMap(P), a),
+    /* a : transparente ; sinon elle déborde d'un rien sur ses voisines, et il n'y a pas de jour entre elles */
+    face: (c, L, a) => poly(ton(c), a ? L.flatMap(P) : gonfler(L.flatMap(P), 0.07), a),
+    /* une face d'un volume fermé : on ne la peint que si elle nous regarde. Ses points tournent comme les aiguilles d'une montre, vus de dehors */
+    vue(L) {
+      const p = L.slice(0, 3).map(P);
+      return ((p[1][0] - p[0][0]) * (p[2][1] - p[0][1]) - (p[1][1] - p[0][1]) * (p[2][0] - p[0][0])) * s > 0;
+    },
     /* un bois rond : son ombre, puis le jour sur son dos */
     barre(c, clair, a, b, ra, rb = ra) {
       const [A, B] = [P(a), P(b)],
@@ -139,31 +144,34 @@ function corps(v) {
       });
     for (const j of [0.58, 1]) v.barre('#4a3450', '#8a6058', S(0, j), S(n, j), 0.09);
   }
-  /* le flanc qu'on voit */
-  const c = v.gauche ? -1 : 1,
-    rangs = [0, 0.9, 2, 3.3, 4.6, 5.9];
-  for (const [z1, z0] of [
-    [LONG, 9],
-    [9, AR],
-  ])
-    rangs.forEach((y, i) => {
-      const h = rangs[i + 1] ?? 7.1,
-        p = (y, z) => [c * large(y) * affine(z), y - 0.06 * Math.max(0, z) * (y > 4 ? 1 : 0), z];
-      v.face([t5, t5, t4, t4, t3, t3][i], [p(y, z0), p(h, z0), p(h, z1), p(y, z1)]);
-    });
-  /* ses lisses, et ses sabords allumés */
-  const long = (ton, y, h, z0, z1, x = 1.01) => {
-    const p = (y, z) => [c * large(y) * affine(z) * x, y, z];
-    v.face(ton, [p(y, z0), p(y + h, z0), p(y + h, z1), p(y, z1)]);
-  };
-  for (const [z0, z1] of [
-    [9, LONG],
-    [AR, 9],
-  ]) {
-    long(or, 3.12, 0.22, z0, z1);
-    long(t2, 5.1, 0.2, z0, z1);
+  /* ses deux flancs, avec leurs lisses et leurs sabords allumés ; on ne peint que ce qui nous regarde */
+  const rangs = [0, 0.9, 2, 3.3, 4.6, 5.9];
+  for (const c of [-1, 1]) {
+    const bande = (ton, y, h, z0, z1, x = 1) => {
+      const p = (y, z) => [c * large(y) * affine(z) * x, y - 0.06 * Math.max(0, z) * borne((y - 3.4) / 2, 0, 1), z],
+        L = [p(y, z0), p(h, z0), p(h, z1), p(y, z1)];
+      if (c < 0) L.reverse();
+      if (v.vue(L)) v.face(ton, L);
+    };
+    for (const [z0, z1] of [
+      [16, LONG],
+      [9, 16],
+      [AR, 9],
+    ]) {
+      rangs.forEach((y, i) => bande([t5, t5, t4, t4, t3, t3][i], y, rangs[i + 1] ?? 7.1, z0, z1));
+      bande(or, 3.12, 3.34, z0, z1, 1.01);
+      bande(t2, 5.1, 5.3, z0, z1, 1.01);
+    }
+    for (let k = 0; k < 7; k++) bande('#ffcf86', 3.9, 4.52, 0.6 + k * 2.1, 1.35 + k * 2.1, 1.02);
   }
-  for (let i = 0; i < 7; i++) long('#ffcf86', 3.9, 0.62, 0.6 + i * 2.1, 1.35 + i * 2.1, 1.02);
+  /* dans l'eau, on le voit par-dessous : son fond */
+  if (v.sous) {
+    const Z = [AR, 3, 9, 12, 15, 18, LONG],
+      bord = (c, k) => Z.map(z => [c * k * large(0) * affine(z), 0, z]);
+    v.face(t5, [...bord(-1, 1), ...bord(1, 1).reverse()]);
+    v.face(melange(t5, '#2a1c38', 0.4), [...bord(-1, 0.62), ...bord(1, 0.62).reverse()]);
+    v.face(t5, [...bord(-1, 0.07), ...bord(1, 0.07).reverse()]);
+  }
 }
 export function poupe(v, { t, cle, avant }) {
   const [t0, t1, t2, t3, t4, t5] = BOIS.navire,
@@ -288,8 +296,8 @@ export function carcasse(v, { cle, avant }) {
         dedans = Y.map((y, j) => [s * (large(y) * k - entre(0.42, 0.24, j / n)), y - (j === n ? 0.28 : 0), z]),
         chant = Y.map((y, j) => [s * (large(y) * k - entre(0.42, 0.24, j / n)), y - (j === n ? 0.28 : 0), z + 0.34]);
       v.face(t5, [...dedans, ...chant.slice().reverse()]);
-      v.face(s > 0 === v.gauche ? t3 : t4, [...dehors, ...dedans.slice().reverse()]);
-      v.face(s > 0 === v.gauche ? t1 : t3, [
+      v.face(s > 0 ? t4 : t3, [...dehors, ...dedans.slice().reverse()]);
+      v.face(s > 0 ? t3 : t1, [
         ...dehors,
         ...dehors
           .map(([x, y, w]) => [x - s * 0.1, y, w])
@@ -426,110 +434,181 @@ export function rocher(v, profil) {
   }
 }
 
-/* ── la caisse ── neuve : des planches, un cadre, une écharpe. En épave : quatre planches à plat */
-export function caisse(v, { haut, c }) {
+/* ── la caisse ── un cadre, des planches, une écharpe, sur toutes ses faces. haut : à quelle hauteur est son milieu ; a : de combien elle penche ; usee : du côté des épaves, le bois a vieilli */
+export function caisse(v, { haut, c, a = 0, usee }) {
   const d = c / 2,
-    [t0, t1, t2, t3, t4] = ['#d09a70', '#bd865f', '#a87353', '#8d5d4a', '#6f4742'],
-    F = (ton, L, z = -d) =>
-      v.face(
-        ton,
-        L.map(([x, y]) => [x * d, haut + d + y * d, z]),
-      );
-  const s = v.gauche ? -1 : 1;
-  v.face(t4, [
-    [s * d, haut, -d],
-    [s * d, haut + c, -d],
-    [s * d, haut + c, d],
-    [s * d, haut, d],
-  ]);
-  v.face(t0, [
-    [-d, haut + c, -d],
-    [d, haut + c, -d],
-    [d, haut + c, d],
-    [-d, haut + c, d],
-  ]);
-  for (let i = 0; i < 4; i++)
-    F([t2, t1, t2, t1][i], [
-      [-1, -1 + i / 2],
-      [1, -1 + i / 2],
-      [1, -0.5 + i / 2],
-      [-1, -0.5 + i / 2],
-    ]);
-  F(
-    t3,
-    [
-      [-0.72, -0.72],
-      [-0.44, -0.72],
-      [0.72, 0.72],
-      [0.44, 0.72],
-    ],
-    -d - 0.03,
-  );
-  for (const e of [-1, 1]) {
-    F(
-      t0,
-      [
-        [e, -1],
-        [e, 1],
-        [e * 0.72, 1],
-        [e * 0.72, -1],
-      ],
-      -d - 0.04,
-    );
-    F(
-      t1,
-      [
-        [-0.72, e],
-        [0.72, e],
-        [0.72, e * 0.72],
-        [-0.72, e * 0.72],
-      ],
-      -d - 0.04,
-    );
-  }
-}
-export function planches(v, { c }) {
-  const [, t1, t2, t3, t4] = BOIS.epave;
-  for (const [x, z, l, a, ton] of [
-    [0.1, 0.5, 0.8, 0.12, t4],
-    [-0.35, 0.16, 0.62, -0.3, t3],
-    [0.3, -0.16, 0.74, 0.22, t2],
-    [-0.1, -0.5, 0.66, -0.1, t1],
-  ]) {
-    const e = 0.11,
-      p = (i, j, y) => [x + i * l * c * 0.8, y, z + i * a + j * e];
-    v.face(t4, [p(-1, -1, 0), p(1, -1, 0), p(1, -1, 0.09), p(-1, -1, 0.09)]);
-    v.face(ton, [p(-1, -1, 0.09), p(1, -1, 0.09), p(1, 1, 0.09), p(-1, 1, 0.09)]);
-  }
+    tons = usee
+      ? ['#a17c72', '#8f6b66', '#7e5b5b', '#664a52', '#4f3a48']
+      : ['#d09a70', '#bd865f', '#a87353', '#8d5d4a', '#6f4742'],
+    [ca, sa] = [Math.cos(a), sin(a)],
+    /* un point de la caisse, de -1 à 1 sur chaque axe */
+    p = (x, y, z) => [(x * ca - y * sa) * d, haut + (x * sa + y * ca) * d, z * d],
+    /* une face : (i, j) de -1 à 1, de gauche à droite et de bas en haut quand on la regarde ; ombre : ses tons sont plus sombres de tant */
+    cote = (Q, ombre, echarpe) => {
+      const F = (ton, L) =>
+        v.face(
+          melange(tons[ton], '#2a1c38', ombre),
+          L.map(([i, j]) => Q(i, j)),
+        );
+      if (!v.vue([Q(-1, -1), Q(-1, 1), Q(1, 1), Q(1, -1)])) return;
+      for (let k = 0; k < 4; k++) {
+        const [y0, y1] = [-1 + k / 2, -0.5 + k / 2];
+        F(1 + (k % 2), [
+          [-1, y0],
+          [-1, y1],
+          [1, y1],
+          [1, y0],
+        ]);
+      }
+      if (echarpe)
+        F(3, [
+          [-0.72, -0.72],
+          [0.44, 0.72],
+          [0.72, 0.72],
+          [-0.44, -0.72],
+        ]);
+      for (const e of [-1, 1]) {
+        F(0, [
+          [e, -1],
+          [e, 1],
+          [e * 0.72, 1],
+          [e * 0.72, -1],
+        ]);
+        F(1, [
+          [-0.72, e],
+          [0.72, e],
+          [0.72, e * 0.72],
+          [-0.72, e * 0.72],
+        ]);
+      }
+    };
+  cote((i, j) => p(-1, j, -i), 0.34, 1);
+  cote((i, j) => p(1, j, i), 0.34, 1);
+  cote((i, j) => p(i, 1, j), -0.06);
+  cote((i, j) => p(i, -1, -j), 0.5);
+  cote((i, j) => p(i, j, -1), 0, 1);
 }
 
-/* ── une langue de sable sec ── de, a : d'où à où, là où elle marche. avant : seulement ce qui est devant elle, et qui cache ce que l'eau montrerait */
-const SABLES = ['#41375c', '#54486f', '#62557f'];
-export function sable(v, [de, a], avant) {
-  const Z = avant ? [0, -1.4, -2.8, -4.2, -5.6, -7] : [9, 6.6, 4.4, 2.4, 0.8, 0, -1.4, -2.8, -4.2, -5.6, -7],
+/* ── une barque tirée au sec ── de l'autre côté, elle attend, ses avirons dedans. Ici, il n'en reste que quelques couples et une planche, de part et d'autre du chemin. avant : ce qui est devant elle */
+const L_BARQUE = 2.05;
+export function barque(v, { avant, neuve }) {
+  const [t0, t1, t2, t3] = neuve ? ['#e4d3bb', '#3f7d86', '#2f6470', '#234c58'] : ['#8a7472', '#5d5468', '#4d4659', '#3d384b'],
+    N = 10,
+    /* sa forme, vue de dessus et de côté : u de -1 (la poupe) à 1 */
+    plat = u => 0.82 * Math.sqrt(Math.max(0, 1 - Math.abs(u) ** 2.6)) * (u < 0 ? 1 : 1 - 0.25 * u),
+    livet = u => 0.98 + 0.3 * u * u + (u > 0 ? 0.1 * u : 0),
+    P = (u, k, c) => [
+      u * L_BARQUE * entre(0.8, 1, k),
+      entre(0.04 + 0.2 * u * u, livet(u), k),
+      c * plat(u) * entre(0.45, 1, k ** 0.6),
+    ],
+    U = Array.from({ length: N + 1 }, (_, i) => (i / N) * 2 - 1),
+    virure = (ton, a, b, c) => v.face(ton, [...U.map(u => P(u, a, c)), ...U.map(u => P(u, b, c)).reverse()]);
+  const c = avant ? -1 : 1;
+  if (!neuve) {
+    for (const [u, h] of avant
+      ? [
+          [-0.5, 0.34],
+          [0.34, 0.5],
+        ]
+      : [
+          [-0.66, 0.62],
+          [-0.2, 0.85],
+          [0.22, 0.5],
+          [0.62, 0.8],
+        ])
+      v.barre(t3, t1, P(u, 0, c), P(u, h, c), 0.06, 0.04);
+    v.face(
+      t2,
+      avant
+        ? [
+            [-1.1, 0.02, -1.05],
+            [0.5, 0.02, -0.9],
+            [0.5, 0.14, -0.9],
+            [-1.1, 0.16, -1.05],
+          ]
+        : [P(-0.9, 0, 1), P(0.4, 0.05, 1), P(0.4, 0.3, 1), P(-0.9, 0.26, 1)],
+    );
+    return;
+  }
+  if (!avant) {
+    /* dedans : le bord d'en face, les bancs, les avirons */
+    virure(t3, 0, 0.9, c);
+    for (const u of [-0.45, 0.15])
+      v.face('#b08a68', [
+        [u * 2 - 0.16, 0.74, 0.7],
+        [u * 2 + 0.16, 0.74, 0.7],
+        [u * 2 + 0.16, 0.74, -0.7],
+        [u * 2 - 0.16, 0.74, -0.7],
+      ]);
+    v.barre('#8f6b4e', '#d0a67e', [-1.5, 0.95, 0.35], [1.35, 0.9, 0.5], 0.035);
+    virure(t0, 0.9, 1.02, c);
+    return;
+  }
+  virure(t3, 0, 0.24, c);
+  virure(t2, 0.22, 0.48, c);
+  virure(t1, 0.46, 0.72, c);
+  virure(t2, 0.7, 0.9, c);
+  virure(t0, 0.88, 1.03, c);
+}
+
+/* ── du sable sec ── [de, a] : d'où à où, là où elle marche ; mare : la place de l'eau qui y est restée. avant : seulement ce qui est devant elle, et qui cache ce que l'eau montrerait */
+const SABLES = ['#41375c', '#54486f', '#62557f'],
+  MOUILLE = '#463b5f';
+export function sable(v, { lieu: [de, a], mare: [m0, m1], avant }) {
+  const loin = avant ? [] : [9, 6.6, 4.4, 2.4, 0.8],
+    Z = [...loin, 0, -1.4, -2.8, -4.2, -5.6, -7],
     /* son bord, à telle profondeur ; il se resserre en pointe vers le large */
     bord = (s, z, e) => {
       const k = z > 0 ? Math.sqrt(Math.max(0, 1 - (z / 9) ** 2)) : 1 + 0.05 * -z,
         m = (de + a) / 2;
       return [m + s * ((a - de) / 2 - e) * k + 0.5 * sin(z * 1.1 + s * 2) * (z > 7 ? 0 : 1), 0, z];
-    };
+    },
+    /* la mare : longue, vers nous, assez pour qu'une caisse s'y voie entière. e : de combien on s'écarte de son bord */
+    [fond, pres] = [1.1, -4.3],
+    rive = (s, e) => {
+      const L = [];
+      for (let i = 0; i <= 12; i++) {
+        const t = (i / 12) * PI,
+          z = entre(fond + e * 1.6, pres - e * 1.6, (1 - Math.cos(t)) / 2);
+        L.push([(m0 + m1) / 2 + s * ((m1 - m0) / 2 + e) * sin(t) ** 0.42 + 0.12 * sin(z * 2.3 + s) * sin(t), 0, z]);
+      }
+      return L;
+    },
+    /* ce qui en est devant elle commence juste à ses pieds */
+    coupe = L =>
+      avant
+        ? [[entre(L[L.findIndex(p => p[2] < 0) - 1][0], L.find(p => p[2] < 0)[0], 0.5), 0, 0], ...L.filter(p => p[2] < 0)]
+        : L;
   SABLES.forEach((c, i) => {
-    const e = [0, 0.35, 1.3][i];
-    v.face(c, [...Z.map(z => bord(-1, z, e)), ...Z.map(z => bord(1, z, e)).reverse()]);
+    const e = [0, 0.35, 1.3][i],
+      [g, d] = [Z.map(z => bord(-1, z, e)), Z.map(z => bord(1, z, e)).reverse()];
+    /* le contour, en faisant le tour de la mare */
+    const [mg, md] = [coupe(rive(-1, 0)), coupe(rive(1, 0))];
+    v.face(c, avant ? [...g, ...d, ...md, ...mg.reverse()] : [...g, ...d, d.at(-1), ...md, ...mg.reverse(), g[0]], 1);
   });
+  /* le sable est mouillé tout autour */
+  const [g0, g1, d0, d1] = [coupe(rive(-1, 0)), coupe(rive(-1, 0.28)), coupe(rive(1, 0)), coupe(rive(1, 0.28))];
+  v.face(MOUILLE, [...g0, ...g1.reverse()], 1);
+  v.face(MOUILLE, [...d0, ...d1.reverse()], 1);
   /* les rides que la mer y a laissées */
-  for (let i = 0; i < 26; i++) {
+  for (let i = 0; i < 34; i++) {
     const z = entre(6.5, -5, hasard(i, 41) ** 0.8);
     if (avant && z > -0.2) continue;
-    const [g, d] = [bord(-1, z, 2)[0], bord(1, z, 2)[0]],
+    const [g, d] = [bord(-1, z, 1.7)[0], bord(1, z, 1.7)[0]],
       l = 0.5 + 1.1 * hasard(i, 43),
       x = entre(g + l, d - l, hasard(i, 42)),
       e = 0.05 + 0.05 * hasard(i, 44);
-    v.face(i % 3 ? '#7a6c96' : '#4b3f66', [
-      [x - l, 0, z + 0.1],
-      [x - 0.1 * l, 0, z + e * 2],
-      [x + l, 0, z - 0.1],
-      [x + 0.1 * l, 0, z - e * 2],
-    ]);
+    if (x + l > m0 - 0.6 && x - l < m1 + 0.6 && z < fond + 0.6 && z > pres - 0.6) continue;
+    v.face(
+      i % 3 ? '#7a6c96' : '#4b3f66',
+      [
+        [x - l, 0, z + 0.1],
+        [x - 0.1 * l, 0, z + e * 2],
+        [x + l, 0, z - 0.1],
+        [x + 0.1 * l, 0, z - e * 2],
+      ],
+      1,
+    );
   }
 }

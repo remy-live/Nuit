@@ -86,7 +86,8 @@ export const feu = (x, y, z, f = 1) => ({
 });
 /* une coque : de longues planches, de l'arrière à l'étrave. Elle est posée en (x, y, z), couchée de gite, piquée de tangage, tournée de cap.
    L, l, h : longueur, largeur, creux ; tons : du plat-bord à la quille ; chateau : de combien l'arrière est surélevé ;
-   breches : [[bord, u0, u1, k0, k1]…] là où les planches ont cédé ; nue : il ne reste que les couples, et casse la part de ceux qui sont brisés */
+   breches : [[bord, u0, u1, k0, k1]…] là où les planches ont cédé ; nue : il ne reste que les couples, et casse la part de ceux qui sont brisés ;
+   lot : combien de morceaux d'une même planche prennent la même lumière, et se peignent d'un seul geste ; alors ses bois ronds se peignent à plat */
 export const coque = (
   v,
   {
@@ -109,6 +110,7 @@ export const coque = (
     n = 14,
     m = 6,
     cle = 1,
+    lot = 1,
     o = {},
   },
 ) => {
@@ -159,18 +161,18 @@ export const coque = (
           const N = Math.max(1, Math.round((u1 - u0) * n)),
             U = i => entre(u0, u1, i / N),
             biais = i => (i === 0 && u0 > 0 ? 0.012 : i === N && u1 < 1 ? -0.012 : 0) * (j % 2 ? 1 : -1);
-          for (let i = 0; i < N; i++) {
-            v.face(
+          const morceau = i => [
+            P(U(i) + biais(i), a, s),
+            P(U(i + 1) + biais(i + 1), a, s),
+            P(U(i + 1) - biais(i + 1), b, s),
+            P(U(i) - biais(i), b, s),
+          ];
+          for (let i = 0; i < N; i += lot)
+            v.faces(
               c,
-              [
-                P(U(i) + biais(i), a, s),
-                P(U(i + 1) + biais(i + 1), a, s),
-                P(U(i + 1) - biais(i + 1), b, s),
-                P(U(i) - biais(i), b, s),
-              ],
+              Array.from({ length: Math.min(lot, N - i) }, (_, q) => morceau(i + q)),
               o,
             );
-          }
           /* le jour entre deux planches, d'un bout à l'autre */
           if (j)
             v.faces(
@@ -194,7 +196,19 @@ export const coque = (
         o,
       );
   /* les membrures, le plat-bord, la quille */
-  const cote = (u, s) => chemin(5, k => P(u, 0.02 + k * 0.97, s * 0.97));
+  const cote = (u, s) => chemin(5, k => P(u, 0.02 + k * 0.97, s * 0.97)),
+    /* un bois rond, le long de L ; à plat, c'est un ruban tourné vers nous */
+    long = (c, L, r, o) => {
+      if (lot === 1) return v.tube(c, L, r, { cotes: 4, ...o });
+      for (let i = 0; i < L.length - 1; i += lot * 2)
+        v.faces(
+          c,
+          L.slice(i, i + lot * 2 + 1)
+            .slice(0, -1)
+            .map((p, k) => leFil(p, L[i + k + 1], r)),
+          o,
+        );
+    };
   if (nue) {
     for (let i = 0; i <= n; i++)
       for (const s of bords)
@@ -218,14 +232,13 @@ export const coque = (
         { nu: 1, avant: -0.6, ...o },
       );
     for (const [s, u0, u1] of breches)
-      for (let u = u0 - 0.02; u <= u1 + 0.02; u += 0.026)
-        v.tube('#6b4238', cote(u, s), l * 0.018, { cotes: 4, avant: -0.3, ...o });
+      for (let u = u0 - 0.02; u <= u1 + 0.02; u += 0.026) long('#6b4238', cote(u, s), l * 0.018, { avant: -0.3, ...o });
     for (const s of bords)
-      v.tube(
+      long(
         '#d8a884',
         chemin(n, u => P(u, 0, s)),
         l * 0.022,
-        { cotes: 4, avant: 0.05, ...o },
+        { avant: lot > 1 ? 0.6 : 0.05, ...o },
       );
   }
   v.tube(

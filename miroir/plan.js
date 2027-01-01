@@ -2,6 +2,7 @@
    Une épaisseur de doigt d'eau, à perte de vue. Tout se dit en mètres, depuis l'endroit où elle y entre ; zéro est la surface.
    Il y a deux côtés. Ici, les épaves. Dans le reflet, la mer est encore là, et chaque épave est un beau navire, à la même place, au même aplomb.
    Une seule règle : là où sa lanterne a un reflet, la poser sur lui retourne le monde, et elle passe de son côté. Sur du sable, ou quand il y a quelque chose de l'autre côté, il n'y a pas de reflet.
+   Une caisse a un reflet, elle aussi : elle est donc des deux côtés. Mais si on la pousse sur le sable, il n'y en a plus qu'une.
    Ce qui barre la route ici ne la barre pas là-bas. Et tout au bout, son reflet, c'est elle, tombée au pied du navire (voile/) : elle la réveille. */
 import { doux } from '../film/dessin.js';
 import { K } from '../monde/plan.js';
@@ -14,31 +15,34 @@ export const px = u => (u - LARGE[0]) * K;
 export const EPAVES = 0,
   NAVIRES = 1; // les deux côtés de l'eau
 
-/* ── ce qui barre la route ── de, a : d'où à où ; cote : de quel côté de l'eau */
+/* ── ce qui barre la route ── de, a : d'où à où ; cote : de quel côté de l'eau ; haut : sa hauteur, si elle peut monter dessus */
 /* un grand mât tombé en travers, avec sa voile. Dans le reflet, il est encore debout sur son navire, juste derrière */
 const mat = (u, cle) => ({ quoi: 'mat', u, cle, de: u - 2, a: u + 2.1, cote: EPAVES });
 /* un navire en travers de la route, vu de la poupe. Ici, il n'en reste que les membrures : on passe entre elles */
 const poupe = (u, cle) => ({ quoi: 'poupe', u, cle, de: u - 3.3, a: u + 3.3, cote: NAVIRES });
-export const OBSTACLES = [mat(48, 1), poupe(78, 2), mat(108, 3), mat(163, 4), poupe(198, 5)];
+/* une barque tirée au sec. Elle l'enjambe ; une caisse, non. Ici, il n'en reste rien qui dépasse */
+const barque = u => ({ quoi: 'barque', u, de: u - 1.9, a: u + 1.9, cote: NAVIRES, haut: 0.86 });
+export const OBSTACLES = [mat(48, 1), poupe(78, 2), barque(102.3), mat(114.6, 3), mat(160, 4), poupe(195, 5)];
 /* un rocher ne change pas : il est des deux côtés. Trop haut pour elle ; elle redescend par l'autre versant. [u, hauteur]… */
 export const ROCHER = [
-  [120.7, 0],
-  [121, 3.56],
-  [122.6, 3.7],
-  [125.4, 3.62],
-  [127, 2.7],
-  [129, 1.5],
-  [131.2, 0],
+  [113.5, 0],
+  [113.8, 3.56],
+  [115.4, 3.7],
+  [118.2, 3.62],
+  [119.8, 2.7],
+  [121.8, 1.5],
+  [124, 0],
 ];
-/* une caisse, neuve d'un côté ; de l'autre, quatre planches */
-export const CAISSE = { u: 95, cote: 1.28 };
-/* une langue de sable sec : rien ne s'y reflète */
-export const SABLE = [102, 114];
+/* du sable sec : rien ne s'y reflète. Sauf dans la mare qui est restée là : juste assez grande pour une caisse. Après elle, encore un peu de sable : qui pousse la caisse droit devant la traverse, et voit son reflet venir, puis s'en aller */
+export const SABLE = [99.8, 115];
+export const MARE = [107.5, 109.8];
+/* une caisse. Ce qui a un reflet est des deux côtés de l'eau ; au sec, elle n'est que du côté où on l'a poussée. Là-bas, la barque l'arrête ; ici, le rocher est derrière le mât : il faut donc la laisser dans la mare, et faire le tour */
+export const CAISSE = { u: 92, cote: 1.28 };
 
 /* ── au bout ── */
-export const FIN = 226; // là, dans l'eau, elle dort
+export const FIN = 223; // là, dans l'eau, elle dort
 export const COQUE = FIN + 6.4; // le navire d'où elle est tombée barre la route
-export const SANS = 200; // passé là, elle n'a plus de reflet
+export const SANS = 197; // passé là, elle n'a plus de reflet
 export const VEILLE = 24; // à tant de mètres d'elle, l'eau commence à montrer ce qui est vrai
 /* le demi-tour, en secondes depuis que la lanterne touche l'eau ; passe : quand elle est de l'autre côté */
 export const TOUR = { debut: 0.25, passe: 1.7, fin: 3.1 };
