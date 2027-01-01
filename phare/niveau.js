@@ -5,7 +5,7 @@ import { T, doux, poly, trait } from '../film/dessin.js';
 import { HAUT, PORTE } from '../monde/plan.js';
 import { lieu, mur } from '../monde/niveau.js';
 import { CHA, ECHELLES, ENT, ETAGES, LAMPE, LAN, MANETTE, cadrer, derriere, devant, enJeu } from './decor.js';
-import { AMPOULE, GALERIE } from './tableaux.js';
+import { AMPOULE, CIRE, GALERIE } from './tableaux.js';
 
 const trappe = (e, y0, y1, x0, x1) => [mur(x0, y0, e.x - 7.6, y1), mur(e.x + 7.6, y0, x1, y1)];
 const HAUTE = LAN.y1; // le plancher de la lanterne
@@ -184,11 +184,12 @@ export function Phare() {
       x: enJeu(75, 0)[0],
       y: enJeu(0, 100)[1],
       r: 11,
-      duree: 1,
+      duree: 0.4,
       quand: () => !P.cire,
+      /* elle tend la main : on la voit le prendre, et elle l'a sur elle */
       fais() {
+        montrer({ ...CIRE, feu: l.feu }, () => (P.geste = null));
         P.cire = 1;
-        m.sons.push('tissu');
       },
     },
     {

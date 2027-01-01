@@ -5,7 +5,6 @@ import { T, borne, dans, doux, entre, halo, lumiere, placer, poly, rond, trait }
 import { couches, flammes, murDuGrandPuits } from '../grotte/coupe.js';
 import { GRAND, MASSES, SOUS, VIDE } from '../grotte/plan.js';
 import { FENTES, Trappe, cadrerLaTrappe } from '../grotte/trappe.js';
-import { marin } from '../marin/marin.js';
 import { carteDeLaLanterne, dansLeCadre, horizon } from '../monde/paysage.js';
 import { K, PLAN } from '../monde/plan.js';
 import { viser } from '../monde/vue.js';
@@ -92,20 +91,15 @@ export function Decor(N, { px, py, DX }) {
   const lui = () => {
     const { il } = N.e;
     if (il.quoi === 'parti') return;
-    if (il.quoi === 'cache') return;
-    /* il sort de la brume, elle le reprend plus loin ; au bord du vide, elle n'est plus là */
-    const sort = il.quoi === 'court' ? 1 - doux(il.t, 0, 0.4) : 0,
-      pris = Math.max(sort, 0.95 * doux(il.x, 104, 109) * (1 - doux(il.x, 112, 119)));
-    marin(px(il.x) - (il.quoi === 'file' ? 1.5 : 0), py(il.y), 0.7, {
-      c: trappe.ombre(pris),
-      ...{
-        sens: il.sens,
-        phase: il.pas,
-        debout: il.debout,
+    if (il.quoi === 'ouvre') return trappe.homme({ ...il, lampe: lampe.feu ? null : il.lampe }, 0.1);
+    /* la brume le reprend plus loin ; au bord du vide, elle n'est plus là */
+    trappe.homme(
+      {
+        ...{ x: il.x - (il.quoi === 'file' ? 0.06 : 0), y: il.y, sens: il.sens, phase: il.pas, debout: il.debout },
         corde: il.quoi === 'file' || (il.quoi === 'saute' && il.t > 0.5) ? 1 : 0,
-        t: m.t,
       },
-    });
+      Math.max(0.1, 0.95 * doux(il.x, 104, 109) * (1 - doux(il.x, 112, 119))),
+    );
   };
   const ici = f => (g, r) => dansLeCadre(g, r, () => f(r));
   /* sa lampe est posée devant tout : la brume ne la voile pas */
@@ -134,9 +128,8 @@ export function Decor(N, { px, py, DX }) {
     }),
     roches: ici(roche),
     devant: ici(r => {
-      const { gestes } = N.e,
-        k = brouillard(),
-        chaud = lampe.feu ? doux(N.e.t, 3.6, 4.6) : 0;
+      const k = brouillard(),
+        chaud = lampe.feu ? doux(N.e.t, 3.45, 4.2) : 0;
       if (m.lampe.lum > 0.02) lumiere(() => halo('#ffb454', m.lampe.x, m.lampe.y, 44, 0.26 * m.lampe.lum, 5));
       trappe.noir(r, ouverte(), noir(), { bas: Math.min(PUITS.y, (py(0) - P.y) / K), chaud });
       if (N.e.t < 2) trappe.fumee(m.lampe, N.e.t + 0.7);
@@ -148,20 +141,12 @@ export function Decor(N, { px, py, DX }) {
           fanal({ ...lampe, pied: null })(T.g);
         });
       }
-      if (gestes) {
-        const [main] = gestes.mains,
-          loin = 1 - gestes.k,
-          { epaule } = gestes;
-        if (gestes.deux)
-          trappe.bras([main[0] + 0.03, main[1] + 0.05], [epaule[0] + 0.06, epaule[1] + 0.07], { clair: Math.max(0.34, loin) });
-        trappe.bras(main, epaule, { clair: Math.max(0.06, loin), doigts: gestes.deux ? [40, 62, 40] : [64, 84, 50] });
-      }
       if (r.vh > 500) carteDeLaLanterne(r, m.lampe);
     }),
     teinte: teinte(m, jour),
     cadrer(r, P, m, k) {
       const { t, dehors } = N.e;
-      if (!dehors) return cadrerLaTrappe(r, k, { px, py }, (py(0) - P.y) / K, doux(t, 0.6, 1.8) * (1 - doux(t, 2.7, 3.7)));
+      if (!dehors) return cadrerLaTrappe(r, k, { px, py }, (py(0) - P.y) / K, doux(t, 0.9, 1.9) * (1 - doux(t, 3.4, 4.6)));
       const vite = borne((Math.abs(P.vy) - 120) / 260, 0, 1),
         /* près du bord, on voit le vide ; à la corde, elle est au milieu */
         bord = borne((P.x - px(113)) / (7 * K), 0, 1),

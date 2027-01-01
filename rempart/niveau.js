@@ -1,5 +1,5 @@
 /* ═════════════ LE BOUT DE LA VILLE ═════════════
-   On arrive dans le noir : plus une flamme sous la rue, l'eau du puits redescend, et elle avec. Là-haut, deux bras sortent du brouillard et tirent la trappe. Quelqu'un pose sa lampe au bord du trou, et s'enfuit. L'eau monte vers cette lampe, et porte Doriane jusqu'à la rue.
+   On arrive dans le noir : plus une flamme sous la rue, l'eau du puits redescend, et elle avec. Là-haut, une ombre dans le brouillard pose sa lampe, soulève la trappe et la tire de côté. Il allume la lampe, regarde en bas un instant, et s'enfuit. L'eau monte vers cette flamme, et porte Doriane jusqu'à la rue.
    Il court vers le bout de la ville. Au bord du vide, il se retourne ; quand sa lumière approche, il saute à la corde de la potence, et la nuit le prend.
    Il n'y a pas d'autre chemin : elle descend par où il est parti. */
 import { borne, doux, entre } from '../film/dessin.js';
@@ -9,7 +9,7 @@ import { lieu } from '../monde/niveau.js';
 import { X, Y } from '../quartier/plan.js';
 import { Montee } from '../grotte/montee.js';
 import { GRAND, PLATEAU_HAUT } from '../grotte/plan.js';
-import { bordDeLaTrappe } from '../grotte/trappe.js';
+import { bordDeLaTrappe, deLui, lampePortee } from '../grotte/trappe.js';
 import { Decor } from './decor.js';
 import { BOUT, CHAMBRE, CORDE, FOND, LAMPE, LARGE, PAROI, PUITS, SOL } from './plan.js';
 
@@ -18,38 +18,48 @@ const DX = 80 - enX(X + LARGE[0]), // le moteur compte depuis le bord du monde
   py = v => enY(-(Y + v)),
   points = p => p.map((v, k) => (k % 2 ? py(v) : px(v)));
 /* le marin : où il est quand il s'enfuit, où il attend, ses vitesses en mètres par seconde */
-const DEPART = PUITS.a + 1,
-  GUET = 122.9,
+const GUET = 122.9,
   COURSE = 6.4,
   PEUR = [4, 7.5]; // à cette distance d'elle, il saute : de plus loin, si sa lanterne est allumée
-/* ce qu'il fait là-haut, en secondes : ses mains prennent le bord, lèvent, tirent ; elles reviennent poser une lampe ; il s'en va */
-const PREND = [0.5, 1.1],
-  LEVE = [1.3, 2.3],
-  TIRE = [2.35, 3.2],
-  LACHE = [2.6, 3.1],
-  POSE = [3.4, 4.3],
-  REPART = [4.5, 4.9],
-  FUIT = 4.8,
+/* ce qu'il fait là-haut, en secondes : il descend des planches, pose sa lampe, prend le bord, lève, tire ; il allume, il regarde en bas, il s'en va */
+const DESCEND = [0.15, 0.9],
+  DEPOSE = [0.8, 1.2],
+  PREND = [1.25, 1.55],
+  LEVE = [1.65, 2.45],
+  TIRE = [2.5, 3.2],
+  LACHE = [2.62, 2.85],
+  ALLUME = [3.1, 3.45],
+  REGARDE = [3.55, 3.9],
+  FUIT = 4.5,
   ANGLE = 0.34,
-  GLISSE = 1.8;
-const vers = ([a, b], [c, d], k) => [entre(a, c, k), entre(b, d, k)];
-/* ses mains au temps t : où elles sont, et l'épaule d'où elles viennent ; rien quand la brume les cache. lampe : ce qu'il tient */
-const gestes = t => {
-  const brume = [PUITS.a + 1.5, SOL + 0.9];
-  if (t < LACHE[1]) {
-    const k = doux(t, ...PREND) * (1 - doux(t, ...LACHE)),
-      leve = doux(t, ...LEVE),
-      bord = bordDeLaTrappe(ANGLE * leve * (1 - doux(t, ...TIRE)), GLISSE * 0.3 * doux(t, TIRE[0], LACHE[0] + 0.2)),
-      epaule = [bord[0] + entre(0.34, 0.52, leve), bord[1] + entre(0.54, 0.34, leve)];
-    return k > 0.02
-      ? { mains: [vers(brume, bord, k)], epaule: vers([brume[0] + 0.5, brume[1] + 0.3], epaule, k), deux: 1, k }
-      : null;
-  }
-  const k = doux(t, ...POSE) * (1 - doux(t, ...REPART)),
-    haut = [LAMPE[0], LAMPE[1] + 0.27];
-  return k > 0.02
-    ? { mains: [vers(brume, haut, k)], epaule: vers([brume[0] + 0.5, brume[1] + 0.3], [haut[0] + 0.42, haut[1] + 0.46], k), k }
-    : null;
+  GLISSE = 1.8,
+  POSTE = PUITS.a + 0.65, // d'où il l'ouvre
+  ANSE = [LAMPE[0], LAMPE[1] + 0.47];
+/* où en est la trappe */
+const levee = t => ANGLE * doux(t, ...LEVE) * (1 - doux(t, ...TIRE)),
+  tiree = t => GLISSE * doux(t, ...TIRE);
+/* lui, au temps t */
+const ouvre = t => {
+  const marche = doux(t, ...DESCEND),
+    /* il pousse, et avance d'un pas ; puis il recule */
+    x = entre((PUITS.de + PUITS.a) / 2, POSTE, marche) - 0.28 * doux(t, 2.5, 2.85) * (1 - doux(t, 2.9, 3.2)),
+    sens = t < 0.15 || (t > PREND[0] && t < ALLUME[0]) || (t > REGARDE[0] && t < FUIT) ? -1 : 1,
+    il = { x, y: SOL, sens, phase: 1.3 * marche + 0.5, debout: 1 - 0.5 * doux(t, 0.15, 0.3) * (1 - doux(t, 0.75, 0.95)) },
+    la = p => deLui(il, p);
+  il.bas = entre(doux(t, ...DEPOSE), 0.3, doux(t, ...LEVE));
+  if (t > TIRE[0]) il.bas = entre(entre(0.3, 0.62, doux(t, ...TIRE)), 1, doux(t, ...ALLUME)) * (1 - doux(t, ...REGARDE));
+  il.baisse = 0.3 + 0.2 * doux(t, ...REGARDE);
+  /* la lampe : dans sa main, puis par terre, éteinte, jusqu'à ce qu'il l'allume */
+  const pose = doux(t, ...DEPOSE),
+    tenue = lampePortee(il);
+  il.lampe = [entre(tenue[0], LAMPE[0], pose), entre(tenue[1], LAMPE[1], pose)];
+  const anse = la([il.lampe[0], il.lampe[1] + 0.47]);
+  if (t < PREND[0]) Object.assign(il, { mains: [anse, null], tient: 1 - 0.6 * doux(t, DEPOSE[1] - 0.05, PREND[0]) });
+  else if (t < ALLUME[0]) {
+    const bord = la(bordDeLaTrappe(levee(t), Math.min(tiree(t), tiree(LACHE[0]))));
+    Object.assign(il, { mains: [bord, [bord[0] - 1.6, bord[1] - 0.6]], tient: doux(t, ...PREND) * (1 - doux(t, ...LACHE)) });
+  } else Object.assign(il, { mains: [la(ANSE), null], tient: doux(t, ...ALLUME) * (1 - doux(t, ...REGARDE)) });
+  return il;
 };
 
 /* depart : 'corde', au bord du vide, quand on commence plus loin ; suite : ce qu'on reprend de la grotte, l'heure et sa place à elle */
@@ -114,8 +124,8 @@ export function Rempart({ depart = null, suite = {} } = {}) {
       ...{ prendre: q => q, rendre: () => {} },
     }),
     /* lui : x, y en mètres ; quoi : ce qu'il fait ; depuis quand ; pas : où il en est de sa foulée */
-    il = { x: DEPART, y: SOL, quoi: depart ? 'parti' : 'cache', t: 0, pas: 0, v: 0, sens: 1, debout: 0 },
-    /* t : depuis qu'on est là ; leve, tire : la trappe ; gestes : ses mains ; dehors : depuis qu'elle est sortie du trou */
+    il = { x: 0, y: SOL, quoi: depart ? 'parti' : 'ouvre', t: 0, pas: 0, v: 0, sens: 1, debout: 0 },
+    /* t : depuis qu'on est là ; leve, tire : la trappe ; dehors : depuis qu'elle est sortie du trou */
     e = (N.e = {
       t: 0,
       fin: 0,
@@ -123,7 +133,6 @@ export function Rempart({ depart = null, suite = {} } = {}) {
       il,
       leve: 0,
       tire: depart ? GLISSE : 0,
-      gestes: null,
       eau: 0,
       sort: 0,
       dehors: depart ? 9 : 0,
@@ -139,7 +148,7 @@ export function Rempart({ depart = null, suite = {} } = {}) {
 
   const changer = quoi => Object.assign(il, { quoi, t: 0 });
   const faire = {
-    cache() {},
+    ouvre() {},
     /* il court, et ralentit au bord */
     court(dt) {
       const reste = GUET - il.x;
@@ -193,26 +202,26 @@ export function Rempart({ depart = null, suite = {} } = {}) {
     },
     parti() {},
   };
-  /* là-haut : la trappe, ses mains, la lampe qu'il laisse ; puis il court */
+  /* là-haut : la trappe, la lampe qu'il laisse ; puis il court */
   const ouvrir = () => {
     const { t } = e;
-    e.leve = ANGLE * doux(t, ...LEVE) * (1 - doux(t, ...TIRE));
-    e.tire = GLISSE * doux(t, ...TIRE);
-    e.gestes = gestes(t);
+    e.leve = levee(t);
+    e.tire = tiree(t);
+    if (il.quoi === 'ouvre') Object.assign(il, ouvre(t));
+    for (const q of [0.5, 0.88]) if (passe(q)) m.sons.push(['choc', 0.25, q < 0.6 ? 'bois' : 'pierre']);
+    if (passe(DEPOSE[1])) m.sons.push(['choc', 0.2, 'fer']);
     if (passe(LEVE[0])) m.sons.push(['choc', 0.4, 'bois']);
     if (passe(TIRE[0])) (m.sons.push(['choc', 0.55, 'pierre']), m.retire(trappe));
     if (passe(TIRE[1])) m.sons.push(['choc', 0.3, 'bois']);
-    /* sa lampe brûle déjà quand elle sort de la brume ; elle éclaire le trou, et l'eau la voit */
-    if (t > POSE[0] && t < REPART[1] && e.gestes) {
-      const [[x, y]] = e.gestes.mains,
-        k = doux(t, POSE[1] - 0.1, POSE[1]);
-      lampe.x = px(entre(x, LAMPE[0], k));
-      lampe.y = py(entre(y - 0.27, LAMPE[1], k));
-      if (!lampe.feu) m.sons.push('feu');
+    /* elle éclaire le trou, et l'eau la voit */
+    if (passe(ALLUME[1])) {
       lampe.feu = 1;
+      m.sons.push('feu');
     }
-    if (passe(POSE[1])) m.sons.push(['choc', 0.2, 'fer']);
-    if (passe(FUIT)) changer('court');
+    if (passe(FUIT)) {
+      Object.assign(il, { sens: 1, bas: 0, mains: null, tient: 0, baisse: 0, lampe: null });
+      changer('court');
+    }
   };
   const passe = quand => e.t >= quand && e.t - 1 / 60 < quand;
   N.vivre = dt => {

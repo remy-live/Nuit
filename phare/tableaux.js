@@ -1,4 +1,4 @@
-/* ═════════════ DEUX TABLEAUX DU PHARE ═════════════ ce qu'elle voit de la galerie, et l'ampoule crevée. Mêmes règles que le film : une fonction du temps, sans mémoire. */
+/* ═════════════ TROIS TABLEAUX DU PHARE ═════════════ ce qu'elle voit de la galerie, l'ampoule crevée, le ciré qu'elle décroche. Mêmes règles que le film : une fonction du temps, sans mémoire. */
 import { HEURES, Oeil, ciel, etoiles, mer, nuages } from '../film/ciel.js';
 import {
   T,
@@ -19,6 +19,7 @@ import {
 } from '../film/dessin.js';
 import { voilier } from '../film/phare.js';
 import { deDos, deSaTete, mainAPlat } from '../film/doriane.js';
+import { chambre } from '../film/chambre.js';
 import { relief } from '../monde/plan.js';
 
 /* ── DE LA GALERIE ── La mer n'est plus là. Au loin, un bateau couché ; et de ce bateau, une fusée rouge. Tout le but du jeu tient dans cette image. */
@@ -141,6 +142,159 @@ function auVent(x, y, s, t, feu, cire) {
     );
 }
 
+/* son bras droit, vu de ses yeux : il vient de notre droite, il s'élargit en venant vers nous. (x, y) : son poignet ; a : comme il penche ; serre : sa main est refermée */
+function sonBras(x, y, a, { cire, serre, teinte }) {
+  const [clair, sombre, pli] = (cire ? ['#ffdd66', '#bb8833', '#e0ae44'] : ['#4488aa', '#2f6688', '#3a7698']).map(teinte),
+    /* un point de sa manche : l le long du bras, e en travers */
+    bras = (l, e) => [x - Math.sin(a) * l + Math.cos(a) * e, y + Math.cos(a) * l + Math.sin(a) * e],
+    bord = [...bras(76, -12.3), ...bras(104, -15.4), ...bras(150, -20.5), ...bras(240, -27)],
+    autre = [...bras(240, 29), ...bras(150, 22.5), ...bras(104, 16), ...bras(76, 12.3)];
+  poly(clair, [...bord, ...autre]);
+  poly(sombre, [...bord, ...bras(240, -12), ...bras(150, -10), ...bras(104, -8.4), ...bras(76, -7)]);
+  /* la toile se plisse au poignet et à la saignée */
+  poly(pli, [...bras(84, 12.9), ...bras(90, 2), ...bras(96, -4), ...bras(94, 3.6), ...bras(92, 14)]);
+  poly(pli, [...bras(118, 18), ...bras(130, 4), ...bras(140, -9), ...bras(138, 6), ...bras(134, 20)]);
+  for (const L of [bord, autre])
+    for (let i = 0; i + 3 < L.length; i += 2) trait('#0d0b22', L[i], L[i + 1], 0.35, L[i + 2], L[i + 3], 0.35);
+  mainAPlat(x, y, 2.5, { serre, tenue: cire ? 'cire' : 'chemise', sens: 1, a, soleil: [-0.5, 0.62, 0.6], teinte });
+}
+
+/* ── LE CIRÉ ── Il pend à son crochet, sous le suroît. Sa main le prend au col, le décroche, l'emporte : c'est tout. L'instant d'après, elle l'a sur elle. */
+const CROCHET = { x: 75, y: 84, zoom: 4.3 }; // dans la chambre
+export const CIRE = {
+  cle: 'cire',
+  net: 1,
+  duree: 1.9,
+  bruits: [
+    [0.72, 'tissu'],
+    [1.05, 'choc', 0.18, 'fer'],
+    [1.4, 'tissu'],
+  ],
+  dessine(t) {
+    const { W } = T,
+      { x: u, y: v, zoom } = CROCHET,
+      X = W * 0.43,
+      Y = 42,
+      nuit = q => c => mix16(c, '#1f3c5c', q),
+      vient = doux(t, 0, 0.66),
+      tire = doux(t, 0.66, 0.95),
+      leve = doux(t, 0.88, 1.12),
+      part = doux(t, 1.06, 1.95) ** 1.4,
+      z = 1 + 0.02 * t;
+    placer(X * (1 - z), 100 * (1 - z), z, 0, () => {
+      /* le mur de la chambre, de tout près */
+      placer(X - u * zoom, Y - v * zoom, zoom, 0, () =>
+        chambre({
+          ...{
+            t,
+            h: HEURES.nuit,
+            eau: -40,
+            sec: 1,
+            etoiles: 0.95,
+            poissons: [],
+            clair: 0.6,
+            jour: '#8fb4cc',
+            reflets: 0,
+            lampe: 0,
+            nuit: 0,
+          },
+          ...{ braise: 0.95, sansElle: 1, sansLanterne: 1, sansBaton: 1, sansBottes: 1, sansCire: 1 },
+        }),
+      );
+      crochet(X, Y);
+      if (this.feu) lumiere(() => halo('#ffb454', W * 0.84, 216, 210, 0.34 * (0.96 + 0.04 * Math.sin(t * 11)), 8));
+      /* là où elle le tient : au col ; tout part de là */
+      const l = CIRE_GRAND,
+        [px, py] = [X + 6.5 * l + 16 * tire + 54 * part, Y + 13 * l + 5 * tire - 13 * leve + 236 * part],
+        k = 1 + 0.3 * part,
+        r = 0.05 * tire + 0.34 * part;
+      placer(px, py, l * k, r, () => placer(-6.5, -13, 1, 0, () => grandCire(tire, nuit(0.13))));
+      sonBras(px + 3 + 46 * (1 - vient), py + 10 + 150 * (1 - vient), entre(-0.5, -0.3, vient) + 0.3 * part, {
+        serre: t > 0.64,
+        teinte: nuit(0.2),
+      });
+    });
+  },
+};
+/* la barre de bronze et son crochet */
+function crochet(x, y) {
+  rect('#0d1626', x - 42, y + 2.4, 84, 4, 0.5);
+  rect('#8d6a34', x - 42, y - 2.4, 84, 4.8);
+  rect('#d9a04a', x - 42, y - 2.4, 84, 1.5);
+  for (const u of [-36, 36]) rond('#f0bd62', x + u, y, 1.7, 1.7, 1, 8);
+  poly('#8d6a34', [
+    x - 3,
+    y - 4,
+    x + 3,
+    y - 4,
+    x + 2.4,
+    y + 9,
+    x + 4.6,
+    y + 12,
+    x + 4.6,
+    y + 8,
+    x + 7.4,
+    y + 8,
+    x + 7.4,
+    y + 14,
+    x + 3.4,
+    y + 17,
+    x - 1.4,
+    y + 15,
+    x - 3,
+    y + 9,
+  ]);
+  poly('#f0bd62', [x - 3, y - 4, x - 1.2, y - 4, x - 1.2, y + 9.4, x + 1.4, y + 14, x - 1.4, y + 15, x - 3, y + 9]);
+}
+/* le ciré et le suroît, les mêmes que dans la chambre, de près : le crochet est en (0, 0). tire : de combien sa main en fronce le col */
+const CIRE_GRAND = 3.5;
+function grandCire(tire, teinte) {
+  const p = (c, ...q) => poly(teinte(c), q),
+    [J1, J2, J3, J4, J5] = ['#ffe07a', '#ffcf3f', '#e6ad30', '#c98e1f', '#8f611a'];
+  /* les manches, le long du corps */
+  p(J4, -8, 13, -10.6, 17, -12.6, 31, -12.2, 38.6, -8, 39, -7.4, 22);
+  p(J5, -8, 13, -9.4, 16, -9.6, 38.8, -8, 39, -7.4, 22);
+  p(J2, 8, 13, 10.8, 17, 12.8, 31, 12.4, 38.6, 8.2, 39, 7.4, 22);
+  p(J3, 8, 13, 9, 15, 9.4, 38.8, 8.2, 39, 7.4, 22);
+  p(J4, 8.2, 36.4, 12.5, 36, 12.4, 38.6, 8.2, 39);
+  /* le corps, puis ses plis */
+  p(J2, -5, 10, 5, 10, 8.4, 13.4, 9.4, 22, 10.6, 47, 4.4, 49.6, -3.6, 48.2, -10.4, 49, -9.2, 22, -8.4, 13.4);
+  p(J4, -5, 10, -1.6, 10, -2.4, 24, -3.6, 48.2, -10.4, 49, -9.2, 22, -8.4, 13.4);
+  p(J5, -5.4, 20, -4.6, 20, -5, 48.5, -7.2, 48.7);
+  p(J3, -1.6, 10, 0, 10, -0.2, 48.6, -3.6, 48.2, -2.4, 24);
+  p(J4, 4.2, 22, 5, 21, 6.4, 48.8, 4.4, 49.6);
+  p(J1, 6, 17, 7.4, 16, 9.2, 46, 7.8, 47.8);
+  /* la patte, et ses boutons */
+  p(J3, 0.4, 11, 3, 11, 3.2, 49, 0.4, 48.7);
+  p(J1, 2.4, 11, 3, 11, 3.2, 49, 2.6, 48.9);
+  /* sa main le fronce : les plis courent vers elle */
+  if (tire > 0.02)
+    for (const [a, b, c, d] of [
+      [-6, 17.6, -4.6, 18.8],
+      [-1.4, 25, 0.2, 25.4],
+      [5, 27, 6.2, 26.6],
+      [8.9, 21, 9.1, 19.4],
+    ])
+      poly(teinte(J4), [6.5, 12.4, a, b, c, d, 7, 13.6], 0.85 * tire);
+  for (let y = 19; y < 47; y += 7.4)
+    p('#33222c', 1, y - 0.8, 1.9, y - 1.1, 2.5, y - 0.3, 2.3, y + 0.7, 1.3, y + 0.9, 0.8, y + 0.2);
+  /* le rabat d'une poche */
+  p(J3, 4.6, 30, 9.2, 29.4, 9.4, 32.6, 4.8, 33.4);
+  p(J5, 4.8, 33.4, 9.4, 32.6, 9.4, 33.2, 4.8, 34);
+  /* le col, debout */
+  p(J4, -5.4, 11.6, -4.6, 7.6, 0.4, 9, -0.6, 13.6);
+  p(J3, 0.4, 9, 4.8, 7.4, 6, 11.4, 1.4, 14);
+  p(J1, 3.4, 7.9, 4.8, 7.4, 6, 11.4, 5, 11.9);
+  /* le suroît, posé dessus : la calotte, son ruban, le bord */
+  p(J2, -5.6, 5.4, -4.8, 0.6, -2.4, -1.6, 2, -1.8, 4.8, -0.2, 5.8, 5.4);
+  p(J4, -5.6, 5.4, -4.8, 0.6, -2.4, -1.6, -2.2, 5.4);
+  p(J1, 2, -1.8, 4.8, -0.2, 5.8, 5.4, 3.6, 5.4);
+  p(J5, -5.8, 4.7, 6, 4.7, 6.2, 5.8, -6, 5.8);
+  p(J2, -10.2, 9, -6, 5.6, 6.2, 5.6, 10.4, 8.8, 6.4, 10.2, 0, 10.8, -6.2, 10.3);
+  p(J4, -10.2, 9, -6, 5.6, -2, 5.6, -2.6, 10.6, -6.2, 10.3);
+  p(J1, 4.4, 5.6, 6.2, 5.6, 10.4, 8.8, 8.2, 9.5);
+}
+
 /* ── L'AMPOULE ── Un des panneaux de l'optique est une porte. Elle l'ouvre : la fumée sort, et derrière le verre taillé, l'ampoule a crevé. Elle est grosse comme sa tête, c'est celle d'un phare. */
 const PANNEAU = { x: 74, l: 138, haut: -14, bas: 196, poignee: 122 }; // depuis le milieu de l'ampoule : ses gonds à droite, sa largeur
 export const AMPOULE = {
@@ -227,27 +381,8 @@ export const AMPOULE = {
         part = doux(t, 2.5, 3.5),
         x = px + 2 + 26 * (1 - vient) + 46 * part,
         y = py + 9 + 80 * (1 - vient) + 96 * part,
-        a = entre(-0.42, -0.2, ouvre),
-        [clair, sombre, pli] = this.cire ? ['#ffdd66', '#bb8833', '#e0ae44'] : ['#4488aa', '#2f6688', '#3a7698'],
-        /* un point de sa manche : l le long du bras, e en travers. C'est son bras droit : il vient de notre droite, et il s'élargit en venant vers nous. */
-        bras = (l, e) => [x - Math.sin(a) * l + Math.cos(a) * e, y + Math.cos(a) * l + Math.sin(a) * e],
-        bord = [...bras(76, -12.3), ...bras(104, -15.4), ...bras(150, -20.5), ...bras(240, -27)],
-        autre = [...bras(240, 29), ...bras(150, 22.5), ...bras(104, 16), ...bras(76, 12.3)];
-      poly(nuit(clair), [...bord, ...autre]);
-      poly(nuit(sombre), [...bord, ...bras(240, -12), ...bras(150, -10), ...bras(104, -8.4), ...bras(76, -7)]);
-      /* la toile se plisse au poignet et à la saignée */
-      poly(nuit(pli), [...bras(84, 12.9), ...bras(90, 2), ...bras(96, -4), ...bras(94, 3.6), ...bras(92, 14)]);
-      poly(nuit(pli), [...bras(118, 18), ...bras(130, 4), ...bras(140, -9), ...bras(138, 6), ...bras(134, 20)]);
-      for (const L of [bord, autre])
-        for (let i = 0; i + 3 < L.length; i += 2) trait('#0d0b22', L[i], L[i + 1], 0.35, L[i + 2], L[i + 3], 0.35);
-      mainAPlat(x, y, 2.5, {
-        serre: t > 0.68 && t < 2.62,
-        tenue: this.cire ? 'cire' : 'chemise',
-        sens: 1,
-        a,
-        soleil: [-0.5, 0.62, 0.6],
-        teinte: nuit,
-      });
+        a = entre(-0.42, -0.2, ouvre);
+      sonBras(x, y, a, { cire: this.cire, serre: t > 0.68 && t < 2.62, teinte: nuit });
     });
   },
 };

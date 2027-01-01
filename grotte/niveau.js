@@ -13,6 +13,7 @@ import { QUAI, X, Y } from '../quartier/plan.js';
 import { Rempart } from '../rempart/niveau.js';
 import { Decor } from './decor.js';
 import { Montee } from './montee.js';
+import { PAS_LOURDS } from './trappe.js';
 import {
   BALANCE,
   BLOC,
@@ -268,14 +269,9 @@ export function Grotte({ x = 46.9, sens = 1, depart = null } = {}) {
     milieu = px(milieuDuTrou),
     derniere = lampesDesNiches.at(-1),
     plateau = m.corps.filter(b => b.rails).at(-1),
-    /* [quand, où], et d'où l'eau tombe ; de l'un à l'autre, il approche */
-    PAS_LOURDS = [
-      [0.35, 104.4],
-      [0.95, 103.1],
-      [1.55, GRAND.a - 0.75, 2.8],
-      [2.15, GRAND.trappe.a - 0.2, GRAND.trappe.y - GRAND.trappe.e - 0.1],
-      [2.75, milieuDuTrou, GRAND.trappe.y - GRAND.trappe.e - 0.1],
-    ];
+    /* l'eau tombe de la voûte, puis des planches */
+    SOUS_LE_PAS = [null, null, 2.8, GRAND.trappe.y - GRAND.trappe.e - 0.1, GRAND.trappe.y - GRAND.trappe.e - 0.1],
+    sousLaVoute = GRAND.a - 0.75;
   const surLePlateau = () =>
     derniere.feu &&
     P.mode === 'libre' &&
@@ -290,7 +286,8 @@ export function Grotte({ x = 46.9, sens = 1, depart = null } = {}) {
     }
     const avant = e.vient;
     e.vient += dt;
-    for (const [k, [quand, u, v]] of PAS_LOURDS.entries()) {
+    for (const [k, [quand]] of PAS_LOURDS.entries()) {
+      const v = SOUS_LE_PAS[k];
       if (avant < quand && e.vient >= quand) {
         m.sons.push(['choc', 0.16 + 0.07 * k, v > 3 ? 'bois' : 'pierre']);
         m.secousse = Math.max(m.secousse, 0.2);
@@ -302,7 +299,7 @@ export function Grotte({ x = 46.9, sens = 1, depart = null } = {}) {
       /* des planches, elle goutte sur toute la largeur du trou ; de la voûte, juste sous son pied */
       const [large, gouttes] = v > 3 ? [0.74, 3] : [0.2, 2];
       for (let i = 0; i < gouttes; i++)
-        m.verse(px((v > 3 ? milieuDuTrou : u) + (Math.random() * 2 - 1) * large), py(v), 0, 0, 0.9);
+        m.verse(px((v > 3 ? milieuDuTrou : sousLaVoute) + (Math.random() * 2 - 1) * large), py(v), 0, 105, 0.9);
     }
     /* plus une flamme : le temps que l'œil s'y fasse, et on est de l'autre côté */
     e.lueur += (derniere.feu - e.lueur) * 0.15;

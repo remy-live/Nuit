@@ -9,7 +9,7 @@ export const SOL = QUAI + 0.1,
   /* le haut du grand puits. y : où est le plateau quand on arrive ; haut : jusqu'où il monte, la voûte se resserre ; tirant : de combien il dépasse de l'eau ; repos : où l'eau dormait */
   PUITS = { ...GRAND.trappe, y: 0.5, haut: 2.3, tirant: 0.35, fond: -4.2, repos: GRAND.eau },
   /* la lampe que quelqu'un pose au bord, et laisse là */
-  LAMPE = [GRAND.trappe.a + 0.42, SOL + 0.3],
+  LAMPE = [GRAND.trappe.a + 1.15, SOL + 0.14],
   POTENCE = { x: 122.4, haut: 8.1, bras: 127.3 },
   CORDE = { x: 127, haut: 7.8, bas: -47 },
   /* passé là, sur la corde, on recule */

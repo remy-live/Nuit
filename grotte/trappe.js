@@ -1,7 +1,8 @@
 /* ═════════════ LA TRAPPE, CE QU'ON EN VOIT ═════════════
    Au-dessus, la ville dans le brouillard ; dessous, le noir. Entre les deux, des planches. La grotte et le bout de la ville dessinent la même : on passe de l'une à l'autre dans l'obscurité.
-   Tout est à l'échelle : le trou fait 1,60 m, un bras 0,68 m du creux de la main à l'épaule. */
-import { T, borne, doux, entre, halo, lumiere, melange, placer, poly, rond } from '../film/dessin.js';
+   Là-haut, un homme, dont on ne voit que l'ombre. Il vient, il ouvre, il laisse une lampe, il s'enfuit. */
+import { T, aPart, borne, doux, entre, halo, lumiere, melange, poly, trait } from '../film/dessin.js';
+import { marin } from '../marin/marin.js';
 import { K } from '../monde/plan.js';
 import { viser } from '../monde/vue.js';
 import { GRAND } from './plan.js';
@@ -13,8 +14,7 @@ const { de, a, y: SOL } = GRAND.trappe,
   AVALE = '#7d92b6', // la couleur de ce que le brouillard a pris
   PLANCHES = 6,
   LONG = a - de + 0.3, // elles dépassent un peu de chaque côté
-  BRAS = 0.32,
-  AVANT = 0.36; // du coude au creux de la main
+  TAILLE = 0.7; // il fait 62 de haut, debout : 1,85 m
 /* la nuit passe entre les planches : [de, à] */
 export const FENTES = Array.from({ length: PLANCHES - 1 }, (_, i) => {
   const u = de - 0.15 + ((i + 1) * LONG) / PLANCHES - 0.035;
@@ -22,10 +22,36 @@ export const FENTES = Array.from({ length: PLANCHES - 1 }, (_, i) => {
 });
 /* le bord droit de la trappe, soulevée d'un angle et tirée de côté : là où l'on met les mains */
 export const bordDeLaTrappe = (leve, tire) => [de - 0.15 - tire + LONG * Math.cos(leve), SOL + 0.05 + LONG * Math.sin(leve)];
+/* un point de la rue, [x, y], vu de lui : depuis ses pieds, dans ses mesures */
+export const deLui = ({ x, sens }, [u, v]) => [((u - x) * sens * K) / TAILLE, (-(v - SOL) * K) / TAILLE];
+/* où pend sa lampe, quand il la porte */
+const PORTEE = [11, -30];
+export const lampePortee = ({ x, sens }) => [x + (sens * PORTEE[0] * TAILLE) / K, SOL + (-PORTEE[1] * TAILLE - 11) / K];
+/* il vient : ses pas, [quand, où]. De l'un à l'autre, une demi-foulée ; le dernier est sur les planches */
+export const PAS_LOURDS = [
+  [0.35, 104.4],
+  [0.95, 103.1],
+  [1.55, 101.9],
+  [2.15, 101],
+  [2.75, MILIEU],
+];
+export const venir = t => {
+  const L = [[-0.25, 105.7], ...PAS_LOURDS, [3.2, MILIEU]],
+    i = borne(L.findIndex(q => q[0] > t) - 1, 0, L.length - 2),
+    k = t >= L.at(-1)[0] ? 1 : borne((t - L[i][0]) / (L[i + 1][0] - L[i][0]), 0, 1),
+    il = {
+      x: t >= L.at(-1)[0] ? MILIEU : entre(L[i][1], L[i + 1][1], k),
+      y: SOL,
+      sens: -1,
+      phase: (i + k) / 2,
+      debout: entre(0.35, 1, doux(t, 1.9, 3.1)),
+    };
+  return { ...il, mains: [PORTEE, null], tient: 1, baisse: 0.4 * doux(t, 2.6, 3.2), lampe: lampePortee(il) };
+};
 /* le cadre : toute la hauteur, d'un homme debout dans la rue jusqu'à ses pieds à elle. pres : on s'approche des planches. */
 export function cadrerLaTrappe(r, k, { px, py }, pieds, pres = 0) {
-  const haut = SOL + entre(1.95, 1.5, pres),
-    vh = Math.max(128, (haut - pieds + 0.5) * K) * entre(1, 0.74, pres);
+  const haut = SOL + 2.15,
+    vh = Math.max(128, (haut - pieds + 0.5) * K) * entre(1, 0.9, pres);
   viser(r, k, { x: px(MILIEU + 0.7), y: py(haut) + vh / 2, vh, vif: 0.05 });
 }
 
@@ -137,53 +163,35 @@ export function Trappe(m, { px, py }) {
             poly(ton, pinceau(q, e * large(q), fond), o * fort * k);
       });
     },
-    /* un bras d'homme : la main est au point main, l'épaule se perd dans la brume. L'avant-bras et les doigts sont ceux du modèle. clair : de combien le brouillard l'a déjà pris. */
-    bras(main, epaule, { clair = 0, doigts = [40, 62, 40] } = {}) {
-      const [dx, dy] = [main[0] - epaule[0], main[1] - epaule[1]],
-        l = borne(Math.hypot(dx, dy), 0.1, BRAS + AVANT - 0.005),
-        vise = Math.atan2(dy, dx),
-        plie = Math.acos(borne((BRAS * BRAS + l * l - AVANT * AVANT) / (2 * BRAS * l), -1, 1)),
-        /* le coude tombe */
-        coude = [epaule[0] + BRAS * Math.cos(vise + plie), epaule[1] + BRAS * Math.sin(vise + plie)],
-        sens = Math.atan2(epaule[1] + l * Math.sin(vise) - coude[1], epaule[0] + l * Math.cos(vise) - coude[0]),
-        paume = [coude[0] + AVANT * Math.cos(sens), coude[1] + AVANT * Math.sin(sens)],
-        TON = { '#4488aa': '#2b3b63', '#2f6688': '#1b2748', '#9cc7d3': '#40537f', '#6f9aaa': '#26355c' },
-        hexa = c => '#' + c.map(v => Math.round(v).toString(16).padStart(2, '0')).join(''),
-        ton = c => hexa(melange(TON[c] || melange(c, '#2c3d6a', 0.46), AVALE, clair)),
-        [u, v] = [(epaule[1] - coude[1]) / BRAS, (coude[0] - epaule[0]) / BRAS],
-        n = 7;
-      /* le haut du bras s'efface, pan par pan */
-      for (let i = 0; i < n; i++) {
-        const P = (q, z) => {
-          const w = z * entre(0.07, 0.09, q);
-          return [entre(coude[0], epaule[0], q) + w * u, entre(coude[1], epaule[1], q) + w * v];
-        };
-        aplat(
-          melange(ton('#2f6688'), AVALE, (i / (n - 1)) ** 1.2),
-          [...P(i / n, 1), ...P((i + 1) / n, 1), ...P((i + 1) / n, -1), ...P(i / n, -1)],
-          borne((n - i) / 2, 0, 1),
-        );
-      }
-      rond(ton('#2f6688'), px(coude[0]), py(coude[1]), 0.07 * K, 0.07 * K, 1, 10);
-      /* une main fait 0,19 m, du poignet au bout des doigts */
-      placer(px(paume[0]), py(paume[1]), (0.19 * K) / 15.5, Math.PI / 2 - sens, () => {
-        T.g.scale(-1, 1);
-        uneMain(T.g, {
-          ...{ cle: `trappe ${doigts} ${clair}`, x: 0, y: 0, s: 1, R: M3.ry(Math.PI / 2), tenue: 'chemise', teinte: ton },
-          soleil: [-0.2, 0.8, 0.5],
-          pose: {
-            s: 0,
-            doigts: [7, 2.4, -2.4, -7].map((e, i) => {
-              const p = [doigts[0] + i * 3, doigts[1] + i * 2, doigts[2]];
-              return [p, p, e];
-            }),
-            pouce: { d: [0.62, 0.78, 0.12], n: [-0.72, 0.42, 0.55], ouvert: [0, 6, 3], serre: [6, 20, 16] },
-          },
-        });
-      });
+    /* lui : une ombre dans le brouillard, qui l'a pris de k, de 0 à 1 ; a : on le devine à peine, à 0, il n'est pas là. Tant qu'elle est éteinte, sa lampe n'est qu'une ombre aussi. il : { x, y, lampe : [x, y], et ce que marin() demande } */
+    homme({ x, y, lampe, ...il }, k, r, a = 1) {
+      if (a < 1) return aPart(r.cx, r.cy, r.vw, r.vh, a, 'source-over', () => this.homme({ x, y, lampe, ...il }, k));
+      const c = melange('#2e3f68', AVALE, k);
+      marin(px(x), py(y), TAILLE, { ...il, t: m.t, c });
+      if (!lampe) return;
+      const [u, v] = [px(lampe[0]), py(lampe[1])];
+      trait(c, u, v - 11, 0.5, u, v - 7, 0.5);
+      poly(c, [
+        u - 2.6,
+        v - 5,
+        u,
+        v - 7.8,
+        u + 2.6,
+        v - 5,
+        u + 2.3,
+        v + 1.8,
+        u + 2.9,
+        v + 1.8,
+        u + 2.9,
+        v + 3.3,
+        u - 2.9,
+        v + 3.3,
+        u - 2.9,
+        v + 1.8,
+        u - 2.3,
+        v + 1.8,
+      ]);
     },
-    /* une ombre qui court : le brouillard la prend, k, de 0 à 1 */
-    ombre: k => melange('#2e3f68', AVALE, k),
     /* une flamme qui vient de mourir : un filet de fumée, qui monte et se défait. t : depuis quand */
     fumee({ x, y }, t) {
       const k = doux(t, 0.05, 0.4) * (1 - doux(t, 1.6, 3.2));

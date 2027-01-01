@@ -8,7 +8,7 @@ import { viser } from '../monde/vue.js';
 import { QUAI } from '../quartier/plan.js';
 import { LOINTAINS, rue } from '../quartier/decor.js';
 import { PANS, couches, flammes, murDuGrandPuits } from './coupe.js';
-import { FENTES, Trappe, cadrerLaTrappe } from './trappe.js';
+import { FENTES, Trappe, cadrerLaTrappe, venir } from './trappe.js';
 import {
   BALANCE,
   BLOC,
@@ -86,6 +86,11 @@ export function Decor(N, { px, py, DX }) {
     );
     trappe.ville(r, pres());
     if (r.cx + r.vw > px(GRAND.trappe.de)) trappe.couvercle();
+    /* quelqu'un vient : il sort du brouillard */
+    if (e.vient) {
+      const il = venir(e.vient);
+      trappe.homme(il, 0.35 - 0.25 * doux(il.x, 105, 101.6), r, doux(il.x, 105.7, 103.4));
+    }
     eclairer(0.8, true);
   };
   /* ce que les flammes ravivent : le fanal, et sa lanterne */
