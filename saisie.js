@@ -7,12 +7,17 @@ const OEIL = 120; // on regarde d'un peu plus loin que son bras : rien ne gonfle
 export const loupe = z => OEIL / Math.max(30, OEIL - z);
 
 /* une étoffe peinte ailleurs, que ses doigts pincent par le bord, en d : ici, elle cache ce qui est derrière. contours : [à droite, en haut…], depuis d.
-   Passé le bord pincé, elle retombe par-dessus ses doigts : elle vient vers nous, d'autant plus qu'on va à droite. */
+   Elle couvre juste ce qui est peint ; on ne dit que sa profondeur. Elle passe entre le pouce et les doigts, à plat ; passé le bord pincé, elle retombe par-dessus ses doigts, et vient vers nous. */
 const RETOMBE = 1.2,
   BORD = 0.35;
 export function etoffe(contours, { R, d }) {
   const F = { mat: 'vide', id: 40, P: [], T: [] },
-    poser = ([x, y]) => F.P.push(v3.a(M3.v(R, [y, -RETOMBE * Math.max(0, x - BORD), -x]), d)) - 1,
+    face = loupe(d[2]),
+    poser = ([x, y]) => {
+      const z = d[2] - (R[1] * x + R[4] * y) / R[7] + RETOMBE * Math.max(0, x - BORD),
+        k = face / loupe(z);
+      return F.P.push([(d[0] + x) * k, (d[1] + y) * k, z]) - 1;
+    },
     milieu = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2],
     /* en petits morceaux là où elle plie ; d'un seul tenant ailleurs */
     couper = (a, b, c, n) => {
