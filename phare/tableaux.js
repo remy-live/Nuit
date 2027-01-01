@@ -21,7 +21,7 @@ import { voilier } from '../film/phare.js';
 import { deDos, deSaTete } from '../film/doriane.js';
 import { chambre } from '../film/chambre.js';
 import { relief } from '../monde/plan.js';
-import { etoffe, loupe, saisie, sonBras } from '../saisie.js';
+import { etoffe, loupe, peindre } from '../saisie.js';
 
 /* ── DE LA GALERIE ── La mer n'est plus là. Au loin, un bateau couché ; et de ce bateau, une fusée rouge. Tout le but du jeu tient dans cette image. */
 /* le bateau qui appelle est loin, presque à l'horizon : on ne voit de lui que sa fusée */
@@ -164,49 +164,157 @@ const saChambre = (t, o) =>
   });
 const nuitChezElle = q => c => mix16(c, '#1f3c5c', q);
 
-/* ── LA BOÎTE D'ALLUMETTES ── Elle l'a prise sur la table et la lève devant ses yeux. Son pouce pousse le tiroir : il n'y a plus rien dedans. */
-const SUR_LA_TABLE = { x: 15, y: 147, zoom: 5.2 }; // dans la chambre
+/* ── LA BOÎTE D'ALLUMETTES ── Elle la prend sur la table, la lève devant ses yeux, et la penche : le tiroir glisse, rien ne tombe. Elle est vide. */
+const BOITE = [2.6, 1.75, 0.72], // sa demi-longueur, sa demi-largeur, sa demi-épaisseur
+  TABLE = -12.5; // le dessus de la table
+/* tournée pour que son grand côté aille vers x, et que son étiquette nous regarde depuis l'opposé de z */
+const tenue = (x, z) => {
+  const X = v3.n(x),
+    Y = v3.n(v3.x(z, X));
+  return M3.col(X, Y, v3.x(X, Y));
+};
+const POSEE = tenue([0.12, 0.3, 0.95], [0, -0.95, 0.3]),
+  LEVEE = tenue([0.5, 0.34, 0.8], [-0.1, -0.86, -0.5]),
+  PENCHEE = tenue([0.34, -0.74, 0.58], [0, -0.58, -0.81]);
+/* la boîte, dans son repère : un étui ouvert aux deux bouts, et un tiroir, sorti de l centimètres */
+function boite(l) {
+  const [a, b, c] = BOITE,
+    e = 0.06,
+    p = (mat, x, y, z, u, v, w, id) => pave(mat, [x, y, z], [1, 0, 0], [0, 1, 0], [0, 0, 1], u, v, w, { id, e: 0.03 });
+  return [
+    p('rouge', 0, 0, -c, a, b, e, 41),
+    p('rouge', 0, 0, c, a, b, e, 41),
+    p('rouge', 0, -b, 0, a, e, c, 41),
+    p('rouge', 0, b, 0, a, e, c, 41),
+    p('papier', 0, 0, -c - e, 1.6, 1.15, 0.03, 43),
+    p('jaune', 0, 0, -c - e - 0.05, 0.55, 0.7, 0.03, 44),
+    p('fond', l, 0, c - 0.16, a - 0.05, b - 0.12, e, 42),
+    p('papier', l, 0.12 - b, 0, a - 0.05, e, c - 0.12, 42),
+    p('papier', l, b - 0.12, 0, a - 0.05, e, c - 0.12, 42),
+    p('papier', l + a - 0.1, 0, 0, e, b - 0.12, c - 0.12, 42),
+    p('papier', l - a + 0.1, 0, 0, e, b - 0.12, c - 0.12, 42),
+  ];
+}
+/* sa lanterne, éteinte, posée en (x, y, z) */
+function lanterneEteinte(x, y, z) {
+  const q = (mat, a, b, r0, r1, id, n = 10) =>
+    tuyau(
+      mat,
+      [
+        [x, y + a, z],
+        [x, y + b, z],
+      ],
+      [r0, r1],
+      { n, id, tw: 0.5 },
+    );
+  return [
+    q('fonte', 0, 1.8, 5.4, 4.9, 50),
+    q('verre', 1.8, 12.6, 3.9, 3.9, 51),
+    q('fonte', 12.6, 14.4, 5.2, 3.2, 52),
+    q('fonte', 14.4, 15.6, 2, 0.9, 53),
+    ...[0, 1, 2, 3, 4, 5].map(i => {
+      const a = i * 1.047 + 0.2,
+        [u, w] = [x + Math.cos(a) * 4.3, z + Math.sin(a) * 4.3];
+      return tuyau(
+        'fonte',
+        [
+          [u, y + 1.6, w],
+          [u, y + 12.8, w],
+        ],
+        [0.3, 0.3],
+        { n: 5, id: 54 },
+      );
+    }),
+    tuyau(
+      'fonte',
+      [
+        [x - 4.6, y + 13, z],
+        [x - 4.9, y + 17, z],
+        [x - 3, y + 21, z],
+        [x + 3, y + 21, z],
+        [x + 4.9, y + 17, z],
+        [x + 4.6, y + 13, z],
+      ],
+      Array(6).fill(0.34),
+      { n: 7, id: 55 },
+    ),
+  ];
+}
 export const ALLUMETTES = {
   cle: 'allumettes',
   net: 1,
-  duree: 2.9,
-  bruits: [[0.95, 'choc', 0.12, 'bois']],
+  duree: 3.2,
+  bruits: [
+    [0.86, 'choc', 0.08, 'bois'],
+    [2.12, 'choc', 0.14, 'bois'],
+  ],
   dessine(t) {
     const { W } = T,
-      { x: u, y: v, zoom } = SUR_LA_TABLE,
-      monte = 1 - Math.exp(-5.2 * t) * (Math.cos(5 * t) + Math.sin(5 * t)),
-      /* vide : elle la penche encore un peu, pour mieux voir */
-      voit = doux(t, 1.35, 1.95),
-      R = M3.mul(M3.rz(entre(0.95, 0.5, monte) - 0.1 * voit), M3.mul(M3.rx(entre(-1.1, -0.55, monte) + 0.3 * voit), M3.ry(0.3))),
-      pousse = doux(t, 0.86, 1.02),
-      file = 1 - (1 - borne((t - 0.97) / 0.34, 0, 1)) ** 2.4;
-    placer(W * 0.3 - u * zoom, 118 - v * zoom, zoom, 0, () =>
-      saChambre(t, { sansBoite: 1, sansLanterne: this.lanterne ? 0 : 1 }),
-    );
-    sonBras(
-      { x: W / 2, y: 100, s: 4, oeil: 62 },
-      {
-        prise: 'boite',
-        ou: [entre(13, 1, monte), entre(-34, 4, monte), 21],
-        pouce: M3.v(R, [1, 0, 0]),
-        vers: M3.v(R, [0, 1, 0]),
-        serre: 1,
-      },
-      { tenu: boiteDAllumettes(pousse, file), teinte: nuitChezElle(0.24), cire: this.cire },
-    );
+      leve = doux(t, 0.98, 1.55),
+      penche = doux(t, 1.6, 2.05),
+      R = tourner(tourner(POSEE, LEVEE, leve), PENCHEE, penche),
+      d = [1.5 * leve - 1 * penche, TABLE + 1.55 + 16 * leve - 1.5 * penche, 6 * leve],
+      /* il glisse de son propre poids, et bute */
+      sorti = 2.9 * Math.min(1, (Math.max(0, t - 1.84) / 0.28) ** 2),
+      nuit = nuitChezElle(0.3),
+      tons = L => L.map(nuit);
+    /* on s'approche, pour voir dedans */
+    const pres = 1 + 0.75 * doux(t, 1.05, 1.95),
+      [cx, cy] = [W * 0.46, 92 - 4 * 5.4];
+    placer(cx - cx * pres, (1 - pres) * cy + 10 * (pres - 1), pres, 0, () => {
+      placer(W * 0.5 - 20 * 6, 96 - 124 * 6, 6, 0, () => saChambre(t, { sansBoite: 1, sansLanterne: 1 }));
+      peindre(
+        { x: W * 0.46, y: 92, s: 5.4 },
+        {
+          main: VraieMain.geste(t, {
+            prise: 'boite',
+            R,
+            d,
+            temps: { part: -0.1, touche: 0.86 },
+            coude: [0.88, 0.12, 0.42],
+            dessus: 1,
+          }),
+          choses: [
+            /* la table, vue d'un peu haut : elle penche vers nous */
+            ...boite(sorti).map(F => ({ ...F, P: F.P.map(p => v3.a(M3.v(R, p), d)) })),
+            pave('table', [-6, TABLE - 1.2, -2], [1, 0, 0], [0, 0.95, 0.3], [0, -0.3, 0.95], 25, 1, 13, { id: 45, e: 0.1 }),
+            ...(this.lanterne ? lanterneEteinte(-15, TABLE + 1, -5) : []),
+          ],
+          cire: this.cire,
+          teinte: nuit,
+          tons: {
+            rouge: tons(['#d85f4a', '#8a3530']),
+            papier: tons(['#ffeeda', '#c9ab90']),
+          fond: tons(['#b79a80', '#8d725d']),
+            jaune: tons(['#ffcf3f', '#c98e1f']),
+            table: tons(['#a8743a', '#5c4430']),
+            fonte: ['#2c1f3c', '#170f26'],
+            verre: ['#7f93bd', '#50618a'],
+          },
+        },
+      );
+    });
   },
 };
+/* d'une orientation à l'autre, par le plus court */
+function tourner(A, B, k) {
+  if (k <= 0) return A;
+  const D = M3.mul(B, M3.t(A)),
+    a = Math.acos(borne((D[0] + D[4] + D[8] - 1) / 2, -1, 1));
+  if (a < 1e-3) return B;
+  return M3.mul(VraieMain.autour(v3.n([D[7] - D[5], D[2] - D[6], D[3] - D[1]]), a * k), A);
+}
 
 /* ── LE CIRÉ ── Il pend à son crochet, sous le suroît. Ses doigts passent derrière l'épaule du manteau, le pouce devant ; elle serre, le décroche, et le ramène à elle. L'instant d'après, elle l'a sur elle. */
-const CROCHET = { x: 75, y: 84, zoom: 4.3 }, // dans la chambre
-  TENU = [8, 18], // par où elle le tient, dans le repère du ciré
-  CIRE_GRAND = 4.2, // points par unité du ciré
-  CM = 3.2, // points par centimètre
-  PREND = 0.72; // l'instant où sa main se ferme
+const CROCHET = { x: 75, y: 84, zoom: 5.6 }, // dans la chambre
+  TENU = [9.5, 16], // par où elle le tient, dans le repère du ciré : au bord de l'épaule
+  CIRE_GRAND = 6, // points par unité du ciré
+  CM = 4.7, // points par centimètre
+  PREND = 0.84; // l'instant où sa main se ferme
 export const CIRE = {
   cle: 'cire',
   net: 1,
-  duree: 2.15,
+  duree: 2.35,
   bruits: [
     [PREND, 'tissu'],
     [PREND + 0.34, 'choc', 0.18, 'fer'],
@@ -215,49 +323,50 @@ export const CIRE = {
   dessine(t) {
     const { W } = T,
       { x: u, y: v, zoom } = CROCHET,
-      X = W * 0.42,
-      Y = 34,
-      vue = { x: W / 2, y: 100, s: CM, oeil: 62 },
+      X = W * 0.4,
+      Y = 17,
+      vue = { x: W / 2, y: 100, s: CM },
       serre = doux(t, PREND, PREND + 0.16),
-      leve = doux(t, PREND + 0.14, PREND + 0.44),
-      ramene = doux(t, PREND + 0.34, 2.2) ** 1.5,
+      leve = doux(t, PREND + 0.14, PREND + 0.46),
+      ramene = doux(t, PREND + 0.36, 2.45) ** 1.5,
       /* où elle le tient, en centimètres : elle le lève hors du crochet, puis le ramène à elle */
-      prise = [
-        (X + TENU[0] * CIRE_GRAND - vue.x) / CM + 1.5 * leve + 5 * ramene,
-        (vue.y - Y - TENU[1] * CIRE_GRAND) / CM + 6.5 * leve - 36 * ramene,
-        1.5 * serre + 5 * leve + 23 * ramene,
+      d = [
+        (X + TENU[0] * CIRE_GRAND - vue.x) / CM + 1.5 * leve + 3 * ramene,
+        (vue.y - Y - TENU[1] * CIRE_GRAND) / CM + 5 * leve - 36 * ramene,
+        1.2 * serre + 4 * leve + 24 * ramene,
       ],
-      k = loupe(vue.oeil, prise[2]),
+      k = loupe(d[2]),
       /* décroché, il pend de là où elle le tient, et se balance */
-      libre = Math.max(0, t - PREND - 0.3),
-      penche = -0.33 * (1 - Math.exp(-3.2 * libre) * (Math.cos(6.4 * libre) + 0.5 * Math.sin(6.4 * libre))),
+      libre = Math.max(0, t - PREND - 0.32),
+      penche = -0.46 * (1 - Math.exp(-3.2 * libre) * (Math.cos(6.2 * libre) + 0.5 * Math.sin(6.2 * libre))),
+      /* l'étoffe fait face, ses doigts s'y glissent par le côté */
+      prise = { R: VraieMain.repere([0.06, 1, 0], [-0.3, 0, -0.95]), d },
       z = 1 + 0.02 * t;
     placer(X * (1 - z), 100 * (1 - z), z, 0, () => {
       /* le mur de la chambre, de tout près */
       placer(X - u * zoom, Y - v * zoom, zoom, 0, () => saChambre(t, { sansBottes: 1, sansCire: 1, sansLanterne: 1 }));
       crochet(X, Y);
       if (this.feu) lumiere(() => halo('#ffb454', W * 0.84, 216, 210, 0.34 * (0.96 + 0.04 * Math.sin(t * 11)), 8));
-      placer(vue.x + prise[0] * k * CM, vue.y - prise[1] * k * CM, CIRE_GRAND * k, penche, () =>
+      placer(vue.x + d[0] * k * CM, vue.y - d[1] * k * CM, CIRE_GRAND * k, penche, () =>
         placer(-TENU[0], -TENU[1], 1, 0, () => grandCire(serre, nuitChezElle(0.13))),
       );
-      const main = saisie(t, {
-        prise: 'tissu',
-        vient: [0, PREND],
-        cible: () => ({ ou: prise, vers: [-0.9, 0.36, -0.14], pouce: [0.36, 0.9, 0.3] }),
+      peindre(vue, {
+        main: VraieMain.geste(t, { prise: 'tissu', ...prise, temps: { part: -0.05, touche: PREND }, coude: [0.62, -0.5, 0.6] }),
+        choses: [etoffe(contours(penche), prise)],
+        teinte: nuitChezElle(0.2),
       });
-      sonBras(vue, main, { choses: [etoffe(contours(prise, penche), prise[2])], teinte: nuitChezElle(0.2) });
     });
   },
 };
-/* ses contours, là où elle le tient, en centimètres */
-function contours([x, y], penche) {
+/* ses contours depuis là où elle le tient, en centimètres : [à droite, en haut…] */
+function contours(penche) {
   const q = CIRE_GRAND / CM,
     [c, s] = [Math.cos(penche) * q, Math.sin(penche) * q];
   return [CORPS, MANCHE, BORD_DU_SUROIT].map(L => {
     const R = [];
     for (let i = 0; i < L.length; i += 2) {
       const [a, b] = [L[i] - TENU[0], L[i + 1] - TENU[1]];
-      R.push(x + a * c - b * s, y - a * s - b * c);
+      R.push(a * c - b * s, -a * s - b * c);
     }
     return R;
   });
@@ -318,12 +427,12 @@ function grandCire(tire, teinte) {
   /* sa main le fronce : les plis courent vers elle */
   if (tire > 0.02)
     for (const [a, b, c, d] of [
-      [-2.6, 19.6, -2.2, 20.7],
-      [0.6, 26.4, 1.5, 27],
-      [5.6, 30, 6.4, 29.8],
-      [4.4, 13, 5.2, 12.4],
+      [1.6, 17.8, 1.9, 18.9],
+      [4.4, 24.4, 5.2, 25],
+      [8.6, 27.4, 9.3, 27.2],
+      [5.6, 11.6, 6.3, 11.2],
     ])
-      poly(teinte(J4), [TENU[0] - 0.5, TENU[1] - 1, a, b, c, d, TENU[0] + 0.5, TENU[1] + 0.8], 0.85 * tire);
+      poly(teinte(J4), [TENU[0] - 0.5, TENU[1] - 1, a, b, c, d, TENU[0] + 0.5, TENU[1] + 0.8], 0.45 * tire);
   for (let y = 19; y < 47; y += 7.4)
     p('#33222c', 1, y - 0.8, 1.9, y - 1.1, 2.5, y - 0.3, 2.3, y + 0.7, 1.3, y + 0.9, 0.8, y + 0.2);
   /* le rabat d'une poche */
@@ -410,17 +519,17 @@ export const AMPOULE = {
         rect('#4a3620', x, -10, 7, 220);
         rect('#8d6a34', x, -10, 2.2, 220);
       }
-      /* elle recule d'autant que la porte vient à elle. Un point de la porte : u de son bord libre (0) à ses gonds (1), v en hauteur, e en avant du panneau ; en centimètres, puis dans l'image. */
+      /* un point de la porte : u de son bord libre (0) à ses gonds (1), v en hauteur, e en avant du panneau ; en centimètres, puis dans l'image */
       const c = Math.cos(angle),
         s = Math.sin(angle),
-        vue = { x: X, y: 91, s: CM_OPTIQUE, oeil: 66 + 34 * ouvre },
+        vue = { x: X, y: 91, s: CM_OPTIQUE },
         enVolume = (u, v, e = 0) => {
           const l = ((1 - u) * PANNEAU.l) / CM_OPTIQUE;
           return [PANNEAU.x / CM_OPTIQUE - l * c + e * s, (91 - v) / CM_OPTIQUE, l * s + e * c];
         },
         P = (u, v) => {
           const [x, y, z] = enVolume(u, v),
-            k = loupe(vue.oeil, z) * vue.s;
+            k = loupe(z) * vue.s;
           return [vue.x + x * k, vue.y - y * k];
         };
       verreTaille(P, 0.94);
@@ -436,18 +545,18 @@ export const AMPOULE = {
       const ici = PANNEAU.poignee,
         tige = (v0, e0, v1, e1, r) => tuyau('bronze', [enVolume(BORD, v0, e0), enVolume(BORD, v1, e1)], [r, r], { n: 8, id: 41 }),
         barreau = tige(ici - 28, 4.8, ici + 28, 4.8, 1);
-      barreau.touche = 1;
-      const main = saisie(t, {
-        prise: 'poignee',
-        vient: [0, 0.78],
-        lache: 1.95,
-        cible: () => ({ ou: enVolume(BORD, ici, 4.8), vers: [-0.84, 0.25, -0.42 + 0.3 * ouvre], pouce: [0.1, 1, 0.1] }),
-      });
-      sonBras(vue, main, {
+      peindre(vue, {
+        main: VraieMain.geste(t, {
+          prise: 'poignee',
+          R: M3.mul(M3.ry(angle * 0.45), VraieMain.repere([0, 1, 0], [-0.62, 0, -0.78])),
+          d: enVolume(BORD, ici, 4.8),
+          temps: { part: -0.1, touche: 0.8, lache: 1.95, loin: 3.2 },
+          coude: [0.56, -0.5, 0.66],
+        }),
         choses: [barreau, tige(ici - 24, 0, ici - 24, 4.8, 0.75), tige(ici + 24, 0, ici + 24, 4.8, 0.75)],
         cire: this.cire,
         teinte: nuit,
-        tons: { bronze: ['#d9a04a', '#d9a04a', '#8d6a34'] },
+        tons: { bronze: ['#d9a04a', '#8d6a34'] },
       });
     });
   },
