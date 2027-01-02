@@ -1,6 +1,9 @@
 /* ═════════════ LA MUSIQUE ═════════════
-   Dix morceaux, et le lieu ou le moment de chacun : tout se choisit ici. Un morceau se joue une fois, puis se tait : on entend la mer, le vent et les accords du jeu ; il revient plus tard.
+   Une douzaine de morceaux, et le lieu ou le moment de chacun : tout se choisit ici. Un morceau se joue une fois, puis se tait : on entend la mer, le vent et les accords du jeu ; il revient plus tard.
    Quitté en route, il reprend là où il en était. Tant qu'il n'est pas chargé, ou s'il manque, le jeu garde ses accords. */
+
+import { cloche } from './film/dessin.js';
+import { NAVIRES, TOUR } from './miroir/plan.js';
 
 /* fichier : dans musique/ ; force : pour qu'ils s'entendent tous pareil ; entree, sortie : le temps d'arriver et de partir, en secondes */
 export const MORCEAUX = {
@@ -14,6 +17,20 @@ export const MORCEAUX = {
   algues: { nom: 'Weightless Descent', fichier: 'algues', force: 0.8, entree: 4, sortie: 5 },
   vagues: { nom: 'A Minor Nocturnal', fichier: 'vagues', force: 0.85, entree: 2, sortie: 4 },
   reflet: { nom: 'Lagging Reflection', fichier: 'reflet', force: 0.7, entree: 4, sortie: 6 },
+  /* le miroir : un seul air, des deux côtés. À l'endroit chez les navires, il danse ; côté épaves, il va à l'envers, plus lent et plus grave. double : l'autre face ; allure : sa vitesse à elle ; debut : où il commence la première fois, pour qu'on entende d'abord son plus beau thème */
+  lanternes: {
+    nom: 'Lanterns over the Sea',
+    fichier: 'lanternes',
+    force: 0.85,
+    entree: 4,
+    sortie: 5,
+    repos: 3,
+    double: 'envers',
+  },
+  envers: {
+    ...{ nom: 'Lanterns over the Sea, à l’envers', fichier: 'lanternes-envers', force: 0.85, entree: 4, sortie: 5, repos: 3 },
+    ...{ double: 'lanternes', allure: 0.84, debut: 92 },
+  },
   /* pris juste avant son sommet : on découvre tout le chemin parcouru */
   sommet: { nom: 'The Final Note', fichier: 'finale', force: 0.85, entree: 3, sortie: 3, repos: Infinity },
 };
@@ -22,7 +39,7 @@ const REPOS = 75, // le silence avant qu'un morceau revienne
   COUPURE = 211.9, // l'instant où tout s'arrête dans le grand final, avant sa dernière note
   LEVEE = 14; // on recule pendant quatorze secondes : quand l'image s'arrête, la musique aussi
 
-/* ce qui se joue en ce moment : [morceau, où il doit en être]. Le deuxième ne sert que si l'image le commande. */
+/* ce qui se joue en ce moment : [morceau, où il doit en être, étouffé]. Le deuxième ne sert que si l'image le commande ; le troisième, de 0 à 1 : de combien on l'entend à travers l'eau. */
 const LIEUX = {
   /* la peur, dans le noir ; puis le piano, dès qu'elle a sa lumière */
   'Le phare': N => [N.m.lampe.feu ? 'piano' : 'harmonie'],
@@ -42,7 +59,12 @@ const LIEUX = {
   'Le cimetière des bateaux': () => ['harmonie'],
   /* elle tombe, et le morceau s'arrête ; au réveil, rien ; puis le piano, quand elle a repris sa lanterne */
   'La lune et la voile': ({ e }) => [e.scene === 'suite' ? 'piano' : e.tombee ? null : 'harmonie'],
-  'Le miroir': ({ e }) => [e.scene === 'eveil' ? null : 'reflet'],
+  /* le monde se retourne, et la musique avec lui. Le temps du demi-tour, on passe à travers l'eau */
+  'Le miroir': ({ e }) => [
+    e.scene === 'eveil' ? null : e.cote === NAVIRES ? 'lanternes' : 'envers',
+    null,
+    e.scene === 'tour' ? cloche(e.depuis, TOUR.debut, TOUR.passe - 0.2, TOUR.passe + 0.2, TOUR.fin) : 0,
+  ],
   'La forêt d’algues': () => ['algues'],
   'Le jardin de corail': () => ['lagon'],
   'La mémoire de l’eau': () => ['reflet'],
@@ -71,14 +93,21 @@ export function charger(quoi) {
   return charges.get(fichier);
 }
 
+/* ce qu'on entend encore à travers l'eau, en hertz ; et tout, quand rien n'étouffe */
+const [SOURD, CLAIR] = [320, 18000],
+  VIRE = 0.7; // le temps qu'il faut à un air pour passer d'une face à l'autre
 /* deux platines : pendant que l'une s'efface, l'autre arrive */
 export function Musique(ac, sortie) {
+  const eau = ac.createBiquadFilter();
+  eau.type = 'lowpass';
+  eau.frequency.value = CLAIR;
+  eau.connect(sortie);
   const reprises = new Map(), // morceau → où il en était
     platines = [0, 1].map(() => {
       const son = new Audio(RIEN),
         g = ac.createGain();
       g.gain.value = 0;
-      ac.createMediaElementSource(son).connect(g).connect(sortie);
+      ac.createMediaElementSource(son).connect(g).connect(eau);
       son.play().catch(() => {});
       const p = { son, g, morceau: null, part: 0 };
       son.addEventListener('ended', () => son.ended && finir(p));
@@ -100,15 +129,14 @@ export function Musique(ac, sortie) {
     ici = null;
     pasAvant = ac.currentTime + repos;
   }
-  function quitter(p) {
-    const t = ac.currentTime,
-      { sortie: s } = MORCEAUX[p.morceau];
+  function quitter(p, s = MORCEAUX[p.morceau].sortie) {
+    const t = ac.currentTime;
     p.g.gain.cancelScheduledValues(t);
     p.g.gain.setTargetAtTime(0, t, s / 4);
     p.part = t + s * 1.5;
   }
-  function lancer(quoi, ou) {
-    const { force, entree } = MORCEAUX[quoi],
+  function lancer(quoi, ou, entree = MORCEAUX[quoi].entree) {
+    const { force, debut = 0, double } = MORCEAUX[quoi],
       t = ac.currentTime,
       encore = platines.find(q => q.morceau === quoi); // il s'effaçait à peine : il remonte
     ici = encore || platines.find(q => !q.morceau) || platines.find(q => q !== derniere);
@@ -116,19 +144,26 @@ export function Musique(ac, sortie) {
     ici.g.gain.cancelScheduledValues(t);
     if (!encore) {
       ici.son.src = charger(quoi);
-      ici.son.currentTime = ou ?? reprises.get(quoi) ?? 0;
+      ici.son.currentTime = ou ?? reprises.get(quoi) ?? debut;
       ici.morceau = quoi;
       ici.g.gain.setValueAtTime(0, t);
     }
     ici.part = 0;
     ici.g.gain.setTargetAtTime(force, t, entree / 3);
+    if (double) charger(double); // pour pouvoir le retourner à tout instant
+  }
+  /* où en est, sur l'autre face, ce qu'on entend en ce moment : le même instant, vu de l'autre bout */
+  function auDos({ son, morceau }, quoi) {
+    const [a, b] = [morceau, quoi].map(q => MORCEAUX[q].allure ?? 1);
+    return Math.max(0, ((son.duration - son.currentTime) * a) / b) || 0;
   }
   const tourner = p => p.son.paused && !p.son.ended && p.son.play().catch(() => {});
   const suspendre = () => platines.forEach(p => p.son.pause());
 
   /* à chaque image. quoi : le morceau, ou null ; ou : l'endroit exact, quand l'image le commande. Rend vrai quand la musique mène : le jeu lui laisse alors les notes. */
-  function suivre([quoi, ou = null], marche) {
+  function suivre([quoi, ou = null, etouffe = 0], marche) {
     const t = ac.currentTime;
+    eau.frequency.setTargetAtTime(CLAIR * (SOURD / CLAIR) ** etouffe, t, 0.05);
     if (!marche) {
       /* le temps que le son s'efface, puis on arrête les platines */
       arret ||= t + 0.8;
@@ -141,8 +176,11 @@ export function Musique(ac, sortie) {
     if (quoi !== voulu && adresse !== undefined) {
       voulu = quoi;
       pasAvant = 0;
-      if (ici) quitter(ici);
+      const vire = ici && quoi && MORCEAUX[ici.morceau].double === quoi,
+        la = vire ? auDos(ici, quoi) : null;
+      if (ici) quitter(ici, vire ? VIRE : undefined);
       ici = null;
+      if (vire && adresse) lancer(quoi, la, VIRE);
     }
     for (const p of platines)
       if (p.part && t > p.part) {
