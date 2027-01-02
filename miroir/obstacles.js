@@ -1,7 +1,7 @@
 /* ═════════════ LE MIROIR, CE QUI BARRE LA ROUTE ═════════════
    Tout est dans l'espace : x de côté, y en hauteur, z en profondeur depuis le plan où elle marche (derrière elle : z > 0).
    Chaque chose a ses deux visages, celui des épaves et celui des navires. L'un est debout, l'autre dans l'eau, exactement dessous. */
-import { borne, entre, gonfler, halo, hasard, lumiere, melange, poly, trait } from '../film/dessin.js';
+import { borne, entre, gonfler, halo, hasard, lumiere, melange, poly, polys, trait } from '../film/dessin.js';
 import { BOIS, TOILE } from './flotte.js';
 import { BARQUE } from './plan.js';
 
@@ -17,6 +17,12 @@ export const Place = (oe, z0, u, sous, net = 1) => {
     S: z => oe.S(z0 + z),
     /* a : transparente ; sinon elle déborde d'un rien sur ses voisines, et il n'y a pas de jour entre elles */
     face: (c, L, a) => poly(ton(c), a ? L.flatMap(P) : gonfler(L.flatMap(P), 0.07), a),
+    /* beaucoup de petites faces de la même couleur, d'un seul geste */
+    faces: (c, LL) =>
+      polys(
+        ton(c),
+        LL.map(L => L.flatMap(P)),
+      ),
     /* une face d'un volume fermé : on ne la peint que si elle nous regarde. Ses points tournent comme les aiguilles d'une montre, vus de dehors */
     vue(L) {
       const p = L.slice(0, 3).map(P);
@@ -397,41 +403,6 @@ export function carcasse(v, { cle, avant }) {
     const k = affine(z0),
       b = hasard(cle + i, 4) > 0.45 ? 1 : -0.1;
     if (i % 2 === 0) v.barre(t5, t3, [-large(3.9) * k, 3.9, z0], [large(3.9) * k * b, b < 0 ? 3.1 : 3.9, z0], 0.13);
-  }
-}
-
-/* ── un rocher ── le même des deux côtés. profil : [u, hauteur]…, là où elle marche */
-const PIERRE = ['#4c5478', '#5a6389', '#434a6c', '#667096', '#394060', '#525b81'];
-export function rocher(v, profil) {
-  const n = profil.length,
-    H = (i, j) => hasard(i + 31, j) - 0.5,
-    fond = profil.map(([x, y], i) => [x + 0.4 * H(i, 1), y * (1.04 + 0.16 * hasard(i, 2)), 2.6]),
-    bord = profil.map(([x, y]) => [x, y, 0]),
-    arete = profil.map(([x, y], i) => [
-      x + 0.5 * H(i, 3),
-      y * (0.9 + 0.06 * H(i, 4)),
-      -0.9 - 0.4 * hasard(i, 5) * (y > 0 ? 1 : 0),
-    ]),
-    pied = profil.map(([x], i) => [entre(x, 0, i === 1 ? 0.02 : 0.06) + 0.5 * H(i, 6), 0, -2 - 0.7 * hasard(i, 7)]);
-  /* les flancs, puis le dessus, puis la face */
-  v.face(PIERRE[4], [fond[0], fond[1], bord[1], arete[1], pied[1], bord[0]]);
-  for (let i = 1; i < n - 1; i++) {
-    v.face(melange(PIERRE[(i * 2) % 6], '#a9b6cf', 0.3), [fond[i], fond[i + 1], bord[i + 1], bord[i]]);
-    v.face(melange(PIERRE[(i * 2 + 1) % 6], '#a9b6cf', 0.18), [bord[i], bord[i + 1], arete[i + 1], arete[i]]);
-  }
-  for (let i = 1; i < n - 1; i++) {
-    const c = milieu(
-      milieu(arete[i], arete[i + 1], 0.35 + 0.3 * hasard(i, 8)),
-      milieu(pied[i], pied[i + 1], 0.5),
-      0.45 + 0.2 * H(i, 9),
-    );
-    for (const [k, [a, b]] of [
-      [arete[i], arete[i + 1]],
-      [arete[i + 1], pied[i + 1]],
-      [pied[i + 1], pied[i]],
-      [pied[i], arete[i]],
-    ].entries())
-      v.face(PIERRE[(i * 3 + k * 2 + (k > 1 ? 1 : 0)) % 6], [a, b, c]);
   }
 }
 

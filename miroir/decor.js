@@ -31,7 +31,8 @@ import { K } from '../monde/plan.js';
 import { viser } from '../monde/vue.js';
 import { grains, recu } from './don.js';
 import { deux, piedDuMat } from './flotte.js';
-import { Place, barque, caisse, carcasse, mat, poupe, rocher, sable } from './obstacles.js';
+import { Place, barque, caisse, carcasse, mat, poupe, sable } from './obstacles.js';
+import { ROC, rocher } from './rocher.js';
 import {
   AUPRES,
   BALEINES,
@@ -45,7 +46,6 @@ import {
   NAVIRES,
   OBSTACLES,
   OEIL,
-  ROCHER,
   SABLE,
   SANS,
   VUE,
@@ -212,20 +212,24 @@ export function Decor(N) {
     poser(q.u, cote, [10, 16], (v, z0) => mat(v, { cle: q.cle, pied: [pied[0] - q.u, pied[1], pied[2] - z0] }));
   };
   const SEC = (SABLE[0] + SABLE[1]) / 2,
-    auSec = q => q.u > SABLE[0] && q.u < SABLE[1],
-    ROC = (ROCHER[0][0] + ROCHER.at(-1)[0]) / 2,
-    profil = ROCHER.map(([u, h]) => [u - ROC, h]);
+    auSec = q => q.u > SABLE[0] && q.u < SABLE[1];
   const leSable = (poser, r, avant) =>
     poser(SEC, debout(r), [12, 9], v => sable(v, { lieu: SABLE.map(u => u - SEC), mare: MARE.map(u => u - SEC), avant }));
-  const leRocher = (poser, cote) => poser(ROC, cote, [8, 3], v => rocher(v, profil));
+  const leRocher = (poser, cote) => poser(ROC, cote, [8, 3], v => rocher(v));
+  /* ce qui est plus près de nous que le chemin : on ne peint que sous lui */
+  const plusPres = (v, peindre) => {
+    const [X, Y] = v.P([0, 0, 0]);
+    dans([X - 400, Y, X + 400, Y, X + 400, Y + 200, X - 400, Y + 200], peindre);
+  };
+  /* son pied, par-dessus le sable */
+  const piedDuRocher = (poser, cote) => poser(ROC, cote, [8, 3], v => plusPres(v, () => rocher(v, SABLE[1] - ROC + 1)));
   /* la caisse : debout, là où elle est ; et dans l'eau, celle qu'on y voit. pied : seulement ce qui en est plus près de nous que le chemin, par-dessus le sable */
   const laCaisse = (poser, cote, debout, pied) => {
     const { x, y, a } = N.caisse;
     if (debout && !N.caisseEst(cote)) return;
     poser(x / K + LARGE[0], cote, [3, 1], v => {
-      const peindre = () => caisse(v, { haut: -y / K, c: CAISSE.cote, a: -a, usee: cote === EPAVES }),
-        [X, Y] = v.P([0, 0, 0]);
-      if (pied) dans([X - 200, Y, X + 200, Y, X + 200, Y + 200, X - 200, Y + 200], peindre);
+      const peindre = () => caisse(v, { haut: -y / K, c: CAISSE.cote, a: -a, usee: cote === EPAVES });
+      if (pied) plusPres(v, peindre);
       else peindre();
     });
   };
@@ -248,6 +252,7 @@ export function Decor(N) {
       laCaisse(poser, 1 - d, 0, 1);
       for (const q of OBSTACLES) if (!auSec(q)) obstacle(poser, q, 1 - d, 1);
       leSable(poser, r, 1);
+      piedDuRocher(poser, d);
       for (const q of OBSTACLES) obstacle(poser, q, d, 1);
       laCaisse(poser, d, 1, 1);
     });

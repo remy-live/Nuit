@@ -50,10 +50,11 @@ function contreforts(ton) {
     couleurs = [...PANS.map(q => q[0]), '#2a1a40'].map(c => rvb(ton(c)));
   placer(-X0 / K, -Y0 / K, 1 / K, 0, () => {
     g.globalAlpha *= 0.62;
-    falaise(CADRE, 1, 0.5, f => {
+    const peindre = f => {
       const c = couleurs.at((f.pan ??= panDe(f.x, f.y)));
       return facetteEclairee(f.haut ? blanchir(c, 0.3) : c, f.n, f.x, f.y);
-    });
+    };
+    falaise(CADRE, 1, 0.5, peindre, 1);
   });
 }
 /* la montagne sous le phare. Le même dessin quel que soit le niveau de l'eau : c'est elle qui la cache ou la montre. (Autour de l'axe du phare, en mètres.) */

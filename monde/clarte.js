@@ -14,12 +14,18 @@ export const lueur = (l, x, y, z = 0) =>
 export const eclaire = (c, k) => rvb(c).map((v, i) => Math.min(255, v * (0.6 + 0.62 * CHAUD[i] * k) + FLAMME[i] * 0.06 * k));
 /* tournée vers le ciel, la pierre blanchit un peu */
 export const blanchir = (c, k) => c.map((v, q) => entre(v, LUNE[q], k));
-/* une facette de cette couleur, tournée vers n, à cet endroit. l : la lanterne, s'il y en a une ; dedans : la lune n'y entre pas ; ombre, part : ce qu'elle garde dans l'ombre, ce que la lune y ajoute ; large : un grand pan, que la lanterne n'éclaire pas tout entier ; loin : à quelle distance derrière la lanterne elle est */
-export function facette(c, [nx, ny, nz], x, y, { l = null, dedans = 0, ombre = 0.34, part = 0.8, large = 0, loin = 0 } = {}) {
+/* une facette de cette couleur, tournée vers n, à cet endroit. l : la lanterne, s'il y en a une ; dedans : la lune n'y entre pas ; ombre, part : ce qu'elle garde dans l'ombre, ce que la lune y ajoute ; large : un grand pan, que la lanterne n'éclaire pas tout entier ; plafond : ce qu'elle peut lui donner au plus ; loin : à quelle distance derrière la lanterne elle est */
+export function facette(
+  c,
+  [nx, ny, nz],
+  x,
+  y,
+  { l = null, dedans = 0, ombre = 0.34, part = 0.8, large = 0, plafond = large ? 0.16 : 0.62, loin = 0 } = {},
+) {
   const lune = -0.5 * nx - 0.55 * ny + 0.67 * nz,
     f = dedans ? 0.4 + 0.12 * lune : Math.max(0.4, ombre + part * lune);
   let k = 0;
-  const e = Math.min(large ? 0.16 : 0.62, lueur(l, x, y, loin));
+  const e = Math.min(plafond, lueur(l, x, y, loin));
   if (e > 0) {
     const [dx, dy, dz] = [l.x - x, l.y - y, 30 + loin],
       d = Math.hypot(dx, dy, dz);

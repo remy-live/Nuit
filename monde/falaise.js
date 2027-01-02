@@ -1,5 +1,6 @@
 /* ═════════════ LA FALAISE ═════════════ de près, la montagne est bâtie : de grandes dalles, dressées l'une devant l'autre, et des éclats dans leurs creux.
-   Chaque bloc est un volume : une tablette où la lune se pose, une arête, une joue claire et une joue sombre ; il fait de l'ombre à ceux qui sont derrière. La paroi est calme : de grands pans, par endroits rompus en dalles plus petites, et quelques pierres tombées, qui dorment sur les tablettes.
+   Chaque bloc est un volume : une tablette où la lune se pose, une arête, une joue claire et une joue sombre ; il fait de l'ombre à ceux qui sont derrière. La paroi est calme : de grands pans, par endroits rompus en dalles plus petites.
+   Longtemps, tout cela était sous la mer : elle a usé les angles. Seul le film montre encore la pierre vive.
    peindre(face, i, j) : la couleur d'une face. Elle dit où elle est (x, y), vers où elle regarde (n), et si c'est une tablette (haut). */
 import { T, entre, gonfler, hasard, horsDeVue, poly } from '../film/dessin.js';
 
@@ -22,6 +23,41 @@ const plier = ([x, y, z]) => [
   y + 64 * (doucement(x / 300, y / 520, 360) - 0.5),
   z,
 ];
+/* ses faces : les deux joues, de haut en bas, puis la tablette. Le premier nombre : est-elle tournée vers le ciel ? puis ses sommets */
+const FACES = [
+  [0, 3, 4, 7, 6],
+  [0, 6, 7, 10, 9],
+  [0, 4, 5, 8, 7],
+  [0, 7, 8, 11, 10],
+  [1, 0, 1, 4, 3],
+  [1, 1, 2, 5, 4],
+];
+/* ── l'usure ── le contour d'un bloc, sommet après sommet ; chaque coin y est coupé en deux facettes : on reste dans la pierre taillée. Les faces qui se touchent là se le partagent, chacune la sienne : ni jour, ni recouvrement */
+const TOUR = [0, 1, 2, 5, 8, 11, 10, 9, 6, 3];
+const arrondis = (P, W) =>
+  new Map(
+    TOUR.map((k, q) => {
+      const [avant, apres] = [TOUR.at(q - 1), TOUR[(q + 1) % TOUR.length]],
+        v = P[k],
+        vers = ([x, y]) => {
+          const d = Math.hypot(x - v[0], y - v[1]) || 1,
+            e = Math.min(0.3 * d, 0.13 * W) / d;
+          return [entre(v[0], x, e), entre(v[1], y, e)];
+        },
+        [a, b] = [vers(P[avant]), vers(P[apres])],
+        milieu = [0, 1].map(i => (a[i] + 2 * v[i] + b[i]) / 4);
+      return [k, { avant, apres, arc: [a, milieu, b] }];
+    }),
+  );
+/* le contour d'une face, ses coins usés. q : ses sommets */
+const faceUsee = (q, P, ronds) =>
+  q.flatMap((k, i) => {
+    const coin = ronds.get(k);
+    if (!coin) return [P[k][0], P[k][1]];
+    const bout = (voisin, c = coin) => (voisin === c.avant ? 0 : voisin === c.apres ? 2 : 1),
+      [de, a] = [bout(q.at(i - 1)), bout(q[(i + 1) % q.length])];
+    return (de <= a ? coin.arc.slice(de, a + 1) : coin.arc.slice(a, de + 1).reverse()).flat();
+  });
 const blocs = new Map();
 function bloc(n, i, j) {
   const cle = (n * 2048 + i + 1024) * 4096 + j + 2048;
@@ -72,58 +108,34 @@ function bloc(n, i, j) {
         large: !n,
       };
     };
-    /* une pierre, tombée là : elle est posée sur la tablette, au bord ou contre la paroi */
-    const caillou = q => {
-      const c = s(50 + q) < 0.5 ? 0 : 1,
-        u = 0.15 + 0.7 * s(54 + q),
-        r = 3 + 6 * s(58 + q) ** 2,
-        sol = k => entre(entre(P[c][k], P[c + 1][k], u), entre(P[3 + c][k], P[4 + c][k], u), 0.3 + 0.5 * s(62 + q)),
-        [x, y] = [sol(0), sol(1)],
-        f = 0.75 + 0.7 * s(66 + q),
-        [g, d, a, t] = [x - r * f, x + r * f, x + r * (s(70 + q) - 0.5), y - r * (0.9 + 0.5 * s(74 + q))],
-        pan = (haut, n, ...p) => ({ p, n, x, y, haut });
-      return [
-        pan(0, [-0.55, -0.1, 0.83], g, y, g + r * 0.25, t + r * 0.45, a, t + r * 0.42, a + r * 0.15, y + r * 0.2),
-        pan(0, [0.7, 0.05, 0.71], a + r * 0.15, y + r * 0.2, a, t + r * 0.42, d - r * 0.2, t + r * 0.55, d, y),
-        pan(
-          1,
-          [-0.1, -0.85, 0.5],
-          g + r * 0.25,
-          t + r * 0.45,
-          a - r * 0.2,
-          t,
-          d - r * 0.35,
-          t + r * 0.12,
-          d - r * 0.2,
-          t + r * 0.55,
-          a,
-          t + r * 0.42,
-        ),
-      ];
-    };
-    b = {
-      y: Math.min(...P.map(p => p[1])),
-      gauche: Math.min(...P.map(p => p[0])),
-      droite: Math.max(...P.map(p => p[0])) + Z,
-      bas: Math.max(...P.map(p => p[1])) + Z,
-      faces: [
-        face(0, 3, 4, 7, 6),
-        face(0, 6, 7, 10, 9),
-        face(0, 4, 5, 8, 7),
-        face(0, 7, 8, 11, 10),
-        face(1, 0, 1, 4, 3),
-        face(1, 1, 2, 5, 4),
-      ],
-      ombre: [0, 1, 2, 5, 8, 11, 10, 9, 6, 3].flatMap(k => [P[k][0] + Z * 0.42, P[k][1] + Z * 0.5]),
-      /* ses couches : des marches minces, qui font le tour de l'arête. En partie seulement, et jamais régulières. */
-      couches: [0, 1, 2, 3].flatMap(q => {
+    const ronds = arrondis(P, W),
+      porte = L => L.flatMap(([x, y]) => [x + Z * 0.42, y + Z * 0.5]),
+      vives = FACES.map(([haut, ...q], rang) => ({ ...face(haut, ...q), rang }));
+    /* le bord de la tablette, usé, est plus clair et plus épais ; il mord un peu sur les joues */
+    const bord = [ronds.get(3).arc[1], P[4], ronds.get(5).arc[1]],
+      mord = [
+        [0, 0.04, 0.2],
+        [0, 0.3, 0.9],
+        [0, 0.66, 1.2],
+        [1, 0, 1.3],
+        [1, 0.35, 1],
+        [1, 0.7, 0.8],
+        [1, 0.96, 0.2],
+      ].map(([c, u, k], q) => [
+        entre(bord[c][0], bord[c + 1][0], u),
+        entre(bord[c][1], bord[c + 1][1], u) + (0.7 + 0.013 * W) * k * (0.7 + 0.6 * s(90 + q)),
+      ]),
+      usure = { ...vives[4], p: [...bord, ...mord.reverse()].flatMap(([x, y]) => [x, y]) };
+    /* ses couches : des marches minces, qui font le tour de l'arête. En partie seulement, et jamais régulières. retrait : de combien elles s'arrêtent avant le bord */
+    const couches = retrait =>
+      [0, 1, 2, 3].flatMap(q => {
         if (s(30 + q) > (n > 1 ? 0.35 : 0.8)) return [];
         const u = (q + 0.35 + 0.5 * s(34 + q)) / 4,
           de = (k, l, v) => [entre(P[k][0], P[l][0], v), entre(P[k][1], P[l][1], v)],
           sur = c => (u < 0.5 ? de(3 + c, 6 + c, u * 2) : de(6 + c, 9 + c, u * 2 - 1)),
           [a, b, c] = [sur(0), sur(1), sur(2)],
-          f = s(38 + q) * 0.55,
-          g = s(42 + q) * 0.6,
+          f = Math.max(retrait, s(38 + q) * 0.55),
+          g = Math.max(retrait, s(42 + q) * 0.6),
           ep = (0.9 + 2.1 * s(80 + q)) * (n ? 1 : 2.2),
           deb = [entre(a[0], b[0], f), entre(a[1], b[1], f)],
           fin = [entre(c[0], b[0], g), entre(c[1], b[1], g)];
@@ -131,8 +143,18 @@ function bloc(n, i, j) {
           { clair: 1, p: [...deb, ...b, b[0], b[1] + ep, entre(deb[0], b[0], 0.3), entre(deb[1], b[1], 0.3) + ep * 0.8] },
           { clair: 0, p: [...b, ...fin, entre(fin[0], b[0], 0.35), entre(fin[1], b[1], 0.35) + ep, b[0], b[1] + ep * 1.4] },
         ];
-      }),
-      cailloux: n ? [0, 1, 2].flatMap(q => (s(46 + q) < 0.34 ? caillou(q) : [])) : [],
+      });
+    b = {
+      y: Math.min(...P.map(p => p[1])),
+      gauche: Math.min(...P.map(p => p[0])),
+      droite: Math.max(...P.map(p => p[0])) + Z,
+      bas: Math.max(...P.map(p => p[1])) + Z,
+      vives: { faces: vives, couches: couches(0), ombre: porte(TOUR.map(k => P[k])) },
+      usees: {
+        faces: [...vives.map((f, q) => ({ ...f, p: faceUsee(FACES[q].slice(1), P, ronds) })), usure],
+        couches: couches(0.08),
+        ombre: porte(TOUR.flatMap(k => ronds.get(k).arc)),
+      },
       /* une fente, sur la joue claire ou la joue sombre */
       fente:
         s(20) < 0.5
@@ -153,8 +175,8 @@ function bloc(n, i, j) {
   return b;
 }
 
-/* fin : combien de tailles on voit d'ici ; fort : de combien la lune y touche les couches */
-export function falaise([x0, y0, x1, y1], fin, fort, peindre) {
+/* fin : combien de tailles on voit d'ici ; fort : de combien la lune y touche les couches ; vive : la pierre du film, que rien n'a usée */
+export function falaise([x0, y0, x1, y1], fin, fort, peindre, vive = 0) {
   const { g } = T;
   const facette = (f, i, j) => {
     if (horsDeVue(f.p)) return;
@@ -177,11 +199,11 @@ export function falaise([x0, y0, x1, y1], fin, fort, peindre) {
     /* celui du dessous est devant : on voit sa tablette */
     L.sort((a, b) => a[0].y - b[0].y);
     for (const [b, i, j] of L) {
-      poly('#0b0718', b.ombre, 0.2);
-      b.faces.forEach((f, q) => facette(f, i * 6 + q, j));
-      for (const c of b.couches) poly(c.clair ? '#cdb3cb' : '#0b0718', c.p, c.clair ? 0.13 * fort : 0.22);
+      const { faces, couches, ombre } = vive ? b.vives : b.usees;
+      poly('#0b0718', ombre, 0.2);
+      for (const f of faces) facette(f, i * 6 + f.rang, j);
+      for (const c of couches) poly(c.clair ? '#cdb3cb' : '#0b0718', c.p, c.clair ? 0.13 * fort : 0.22);
       if (b.fente) poly('#0b0718', b.fente, 0.3);
     }
-    if (fin > 2) for (const [b, i, j] of L) b.cailloux.forEach(f => facette(f, i * 6 + 4, j));
   }
 }
