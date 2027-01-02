@@ -30,16 +30,19 @@ import { K } from '../monde/plan.js';
 import { viser } from '../monde/vue.js';
 import { grains, recu } from './don.js';
 import { bercer, danserBaleines, frappe, lampions, poissons } from './fete.js';
+import { amarre, echelles, flottante, grandeLanterne, jetee, tonneau } from './flottants.js';
 import { deux, piedDuMat } from './flotte.js';
-import { Place, barque, caisse, carcasse, mat, poupe, sable } from './obstacles.js';
+import { Place, arriere, barque, caisse, carcasse, contreElle, mat, poupe, sable } from './obstacles.js';
 import { ROC, rocher } from './rocher.js';
 import {
   AUPRES,
-  CAISSE,
+  COTE,
+  ECHELLES,
   EPAVES,
   EVEIL,
   FIN,
   FLOTTE,
+  LANTERNE,
   LARGE,
   MARE,
   NAVIRES,
@@ -47,6 +50,7 @@ import {
   OEIL,
   SABLE,
   SANS,
+  TONNEAU,
   VUE,
   px,
   vivant,
@@ -162,19 +166,21 @@ export function Decor(N) {
   const peindreLesMondes = (oe, reve) => {
     const u = ici(),
       net = nettete(oe),
-      nage = doux(u, 24, 44) * (1 - doux(u, 196, 212)),
-      [G, D] = [-10, T.W + 10];
+      nage = doux(u, 24, 44) * (1 - doux(u, FIN - 27, FIN - 11)),
+      [G, D] = [-10, T.W + 10],
+      /* ceux qu'on voit : un navire fait vingt mètres de part et d'autre de son milieu */
+      enVue = flotte.filter(s => Math.abs(s.x - oe.x) < T.W / 2 / oe.S(s.z + 8) + 24);
     ciel(oe, reve, nage);
     dans([G, HZ, D, HZ, D, 420, G, 420], () => {
       renverser(HZ, () => ciel(oe, !reve, nage * entre(1, 0.72, net)));
       rect('#0c1a33', G, HZ, D - G, 320, 0.2 * net);
       chemin(oe, net);
-      for (const s of flotte) renverser(oe.Y(0, s.z), () => flotter(oe, s, !reve, u));
+      for (const s of enVue) renverser(oe.Y(0, s.z), () => flotter(oe, s, !reve, u));
       poissons(oe, e.air, nage, 1);
       poly('#8fb6c6', [G, HZ - 0.3, D, HZ - 0.3, D, HZ + 0.35, G, HZ + 0.35], 0.6);
       rider(oe, net);
     });
-    for (const s of flotte) flotter(oe, s, reve, u);
+    for (const s of enVue) flotter(oe, s, reve, u);
     if (reve) poissons(oe, e.air, nage, 0);
   };
 
@@ -191,12 +197,28 @@ export function Decor(N) {
     });
   /* ce qui barre la route, d'un côté. avant : ce qui passe devant elle ; sinon, ce qui est derrière */
   const obstacle = (poser, q, cote, avant) => {
-    if (q.quoi === 'poupe')
-      poser(q.u, cote, [6, 23], v => (cote === EPAVES ? carcasse : poupe)(v, { cle: q.cle, avant, t: m.t, air: e.air }));
+    if (q.quoi === 'poupe' && !(q.mort && cote === EPAVES))
+      poser(q.u, cote, [6, 24], v => {
+        (cote === EPAVES ? carcasse : poupe)(q.mort ? contreElle(v) : v, { cle: q.cle, avant, t: m.t, air: e.air });
+        if (q.echelles && !avant) echelles(v, pendues);
+      });
+    if (q.quoi === 'arriere' && cote === EPAVES) poser(q.u, cote, [6, 24], v => arriere(contreElle(v), { ...q, avant }));
+    if (q.quoi === 'jetee' && cote === EPAVES) poser(q.u, cote, [q.long + 1, 2], v => jetee(v, q, avant));
     if (q.quoi === 'barque') poser(q.u, cote, [3, 1], v => barque(v, { avant, neuve: cote === NAVIRES }));
     if (q.quoi !== 'mat' || cote !== EPAVES) return;
     const pied = piedDuMat(mats.get(q));
     poser(q.u, cote, [10, 16], (v, z0) => mat(v, { cle: q.cle, pied: [pied[0] - q.u, pied[1], pied[2] - z0] }));
+  };
+  const pendues = ECHELLES.map(q => ({ ...q, x: q.u - OBSTACLES.find(p => p.echelles).u }));
+  /* ce qui bouge (mobiles.js). Il n'y a de lanterne que là-bas */
+  const mobiles = (poser, cote, avant) => {
+    const { barque: b, tonneau: t, grande: g } = N,
+      neuf = cote === NAVIRES;
+    poser(b.u, cote, [3, 1], v => flottante(v, { avant, neuve: neuf }));
+    if (!avant) poser(TONNEAU.u, cote, [2, 1.5], v => tonneau(v, { haut: neuf ? TONNEAU.long - t.h : t.h, neuf }));
+    if (!neuf) return;
+    if (!avant) poser(LANTERNE.u, cote, [3, 1], v => amarre(v, { h: g.h, libre: g.vol > 0 }));
+    poser(g.u, cote, [5, 4], v => grandeLanterne(v, { h: g.h, avant, feu: g.feu, battre: e.air }));
   };
   const SEC = (SABLE[0] + SABLE[1]) / 2,
     auSec = q => q.u > SABLE[0] && q.u < SABLE[1];
@@ -210,38 +232,45 @@ export function Decor(N) {
   };
   /* son pied, par-dessus le sable */
   const piedDuRocher = (poser, cote) => poser(ROC, cote, [8, 3], v => plusPres(v, () => rocher(v, SABLE[1] - ROC + 1)));
-  /* la caisse : debout, là où elle est ; et dans l'eau, celle qu'on y voit. pied : seulement ce qui en est plus près de nous que le chemin, par-dessus le sable */
-  const laCaisse = (poser, cote, debout, pied) => {
-    const { x, y, a } = N.caisse;
-    if (debout && !N.caisseEst(cote)) return;
-    poser(x / K + LARGE[0], cote, [3, 1], v => {
-      const peindre = () => caisse(v, { haut: -y / K, c: CAISSE.cote, a: -a, usee: cote === EPAVES });
-      if (pied) plusPres(v, peindre);
-      else peindre();
-    });
+  /* les caisses : debout, là où elles sont ; et dans l'eau, celles qu'on y voit. Perchée, une caisse n'a pas de reflet : elle n'est que d'un côté. pied : seulement ce qui en est plus près de nous que le chemin, par-dessus le sable */
+  const lesCaisses = (poser, cote, debout, pied) => {
+    for (const q of N.caisses) {
+      const { x, y, h, a } = q,
+        perchee = y + h / 2 < -3;
+      if ((debout || perchee) && !N.caisseEst(q, cote)) continue;
+      poser(x / K + LARGE[0], cote, [3, 1], v => {
+        const peindre = () => caisse(v, { haut: -y / K, c: COTE, a: -a, usee: cote === EPAVES });
+        if (pied) plusPres(v, peindre);
+        else peindre();
+      });
+    }
   };
   /* derrière elle : ce que l'eau montre, le sable, puis ce qui est debout */
   const derriereElle = r =>
     surLaRoute(r, poser => {
       const d = debout(r);
-      laCaisse(poser, 1 - d, 0, 0);
       for (const q of OBSTACLES) obstacle(poser, q, 1 - d, 0);
+      mobiles(poser, 1 - d, 0);
+      lesCaisses(poser, 1 - d, 0, 0);
       leRocher(poser, 1 - d);
       leSable(poser, r, 0);
       leRocher(poser, d);
       for (const q of OBSTACLES) if (q.quoi !== 'mat') obstacle(poser, q, d, 0);
-      laCaisse(poser, d, 1, 0);
+      mobiles(poser, d, 0);
+      lesCaisses(poser, d, 1, 0);
     });
   /* devant elle : ce que l'eau montre, et qui cache son reflet ; le sable, où rien ne se voit, sauf dans la mare ; puis ce qui est debout */
   const devantElle = r =>
     surLaRoute(r, poser => {
       const d = debout(r);
-      laCaisse(poser, 1 - d, 0, 1);
+      lesCaisses(poser, 1 - d, 0, 1);
+      mobiles(poser, 1 - d, 1);
       for (const q of OBSTACLES) if (!auSec(q)) obstacle(poser, q, 1 - d, 1);
       leSable(poser, r, 1);
       piedDuRocher(poser, d);
+      mobiles(poser, d, 1);
       for (const q of OBSTACLES) obstacle(poser, q, d, 1);
-      laCaisse(poser, d, 1, 1);
+      lesCaisses(poser, d, 1, 1);
     });
 
   /* un rond qui s'élargit : épais sur les côtés, presque rien devant et derrière */
@@ -269,7 +298,7 @@ export function Decor(N) {
      Dans l'eau, ce qui est devant elle la cache (devantElle). Et au bout, ce n'est plus son reflet qu'on y voit */
   const reflete = () => 1 - doux(ici(), SANS - 1, SANS + 2);
   const reflet = (r, k) => {
-    const a = k * reflete(),
+    const a = k * reflete() * (debout(r) === EPAVES ? e.image : 1),
       peinte = () =>
         renverser(EAU, () => {
           r.lanterne(T.g);
@@ -278,6 +307,12 @@ export function Decor(N) {
     if (a < 0.004) return;
     if (a > 0.996) peinte();
     else aPart(P.x - 70, 2 * EAU - P.y - 80, 140, 200, a, 'source-over', peinte);
+  };
+  /* et de l'autre côté, celle que l'eau montre, c'est elle : le moteur la peint, sauf quand elle s'efface */
+  const efface = () => e.cote === NAVIRES && e.image < 1;
+  const sEffacer = r => {
+    if (efface() && e.image > 0.004)
+      aPart(P.x - 70, P.y - 80, 140, 160, e.image, 'source-over', () => r.elle(peau(P.x, P.y - 22), T.g));
   };
 
   /* elle donne sa lumière : elle se dore, et il ne reste d'elle que des grains (don.js) */
@@ -402,6 +437,7 @@ export function Decor(N) {
         for (const q of N.ronds) rond(r, q, plat);
         compagnon();
         reflet(r, entre(0.86, 1, doux(-h / OEIL, 0, 1)));
+        sEffacer(r);
         seDonner(r);
       });
     },
@@ -415,16 +451,17 @@ export function Decor(N) {
           /* la lanterne éteinte, à côté d'elle qui dort : sa flamme se voit dans le verre */
           const pres = 1 - doux(Math.abs(x - N.eteinte), 14, 110);
           if (pres) halo('#ffb454', N.eteinte, EAU + 5, 12, 0.5 * pres * lum, 5);
-          halo('#ffb454', x, y, 74, 0.32 * lum, 7);
-          halo('#ffb454', x, 2 * EAU - y, 60, 0.26 * lum * reflete(), 6);
+          const [ici, la] = debout(r) === EPAVES ? [1, e.image] : [e.image, 1];
+          halo('#ffb454', x, y, 74, 0.32 * lum * ici, 7);
+          halo('#ffb454', x, 2 * EAU - y, 60, 0.26 * lum * la * reflete(), 6);
         });
       });
       /* et le rêve s'efface : la feuille est encore là, entière */
       if (e.efface) poserLe(r, g, 0, e.efface);
       dansLeCadre(g, r, eclairerLAutre);
     },
-    /* quand elle se donne, c'est nous qui la peignons (seDonner) */
-    ailleurs: () => e.don > 0,
+    /* quand elle se donne, ou que l'eau ne la montre plus, c'est nous qui la peignons (seDonner, sEffacer) */
+    ailleurs: () => e.don > 0 || efface(),
     teinte: peau,
     /* de l'autre côté, c'est son image dans l'eau qu'on voit debout, et celle de tout ce qu'elle touche */
     montre: (x, y) => [x, e.cote === EPAVES ? y : 2 * EAU - y],
@@ -441,14 +478,17 @@ export function Decor(N) {
             : scene === 'loin'
               ? [PRES * (LOIN / PRES) ** doux(depuis, 0, 3), entre(0.03, 0.16, doux(depuis, 0, 3))]
               : [pres * entre(VUE.haut, VUE.serre, bout) * (LOIN / VUE.haut) ** (1 - doux(e.jeu, 0, 4)), VUE.devant],
+        /* perchée, ou en l'air : l'œil monte avec elle, l'horizon aussi, et en bas on voit les ponts. Dans la grande lanterne, on recule pour la voir toute */
+        haut = 1.2 * Math.max(0, -P.y / K - 3),
+        vol = N.grande.aBord ? doux(N.grande.h, 1, 6) : 0,
         avance = devant * vh * aspect,
         /* et c'est autour de la flamme que l'image se retourne, comme un sablier */
         col = scene === 'eveil' ? cloche(depuis, 0.8, 3.6, 5.8, 8.6) : 0,
         c = {
           x: entre(entre(P.x + avance * entre(P.f, 1, bout), px(FIN) + avance, bout), N.eteinte, col),
-          y: -pres * OEIL * K * cos(e.roulis),
+          y: -pres * (OEIL + haut) * K * cos(e.roulis),
         };
-      viser(r, k, { ...c, vh, vif: 0.05, tout: { ...c, vh: 760 } });
+      viser(r, k, { ...c, vh: vh * (1 + 0.5 * vol), vif: 0.05, tout: { ...c, vh: 760 } });
       r.penche = e.roulis;
     },
   };

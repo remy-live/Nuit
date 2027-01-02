@@ -49,7 +49,7 @@ export const leFil = (a, b, w) => {
 export const objet = (z, faire, { ligne, pres } = {}) => {
   let boite = null; // la place qu'il prend, en mètres : [x, y, z] le plus petit, [x, y, z] le plus grand
   const dresser = (oe, l, t) => {
-    const v = Volume(oe, l);
+    const v = Volume(oe, l, ligne);
     faire(v, t);
     boite = v.boiteDe();
     if (ligne !== undefined) {
@@ -88,7 +88,8 @@ const eclairee = (l, [[x0, y0, z0], [x1, y1]]) => {
     y = borne((Y0 - l.y) / K, y0, y1);
   return lueur(l, X0 + (x - AXE) * K, Y0 - y * K, Math.max(0, z0 - PLAN) * K) > 0.004;
 };
-function Volume(oe, l) {
+/* ligne : ce qui est tout entier plus bas ne se voit pas */
+function Volume(oe, l, ligne = -Infinity) {
   const F = [],
     moi = {
       oe,
@@ -231,6 +232,7 @@ function Volume(oe, l) {
         const { g } = T;
         F.sort((a, b) => b.z - a.z);
         for (const { c, P, L, o } of F) {
+          if (P.every(p => p[1] < ligne)) continue;
           let n = normale(L[0]);
           const M = [0, 1, 2].map(k => moyenne(P, k)),
             vue = n[0] * (oe.x - M[0]) + n[1] * (oe.y - M[1]) + n[2] * (oe.z - M[2]);

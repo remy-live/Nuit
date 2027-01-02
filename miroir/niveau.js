@@ -7,10 +7,13 @@ import { Voile } from '../voile/niveau.js';
 import { Decor } from './decor.js';
 import { donne, notes, recu } from './don.js';
 import { MESURE, PREMIER } from './fete.js';
+import { Mobiles, auRas } from './mobiles.js';
 import {
-  CAISSE,
+  CAISSES,
   COMPAGNON,
   COQUE,
+  COTE,
+  ECHELLES,
   EPAVES,
   EVEIL,
   FIN,
@@ -44,8 +47,11 @@ const morceau = (u, points) => {
   };
 };
 const corpsDe = q => (q.coupe ? q.coupe.map(p => morceau(q.u, p)) : [mur(q.de, q.a)]).map(b => ({ ...b, cote: q.cote }));
-/* où elle commence, et de quel côté. envers : une fois passée de l'autre côté · caisse : devant la caisse et le sable · reflet : peu avant la fin */
-const DEPARTS = { envers: [60, NAVIRES], caisse: [85, EPAVES], reflet: [202, EPAVES] };
+/* où elle commence, et de quel côté. envers : une fois passée de l'autre côté · caisse : devant la caisse et le sable · barque, tonneau, lanterne : au pied des trois navires · reflet : peu avant la fin */
+const DEPARTS = {
+  ...{ envers: [60, NAVIRES], caisse: [85, EPAVES], barque: [126, NAVIRES], tonneau: [177, EPAVES], lanterne: [204, NAVIRES] },
+  reflet: [FIN - 21, EPAVES],
+};
 /* elle vient de tomber : elle se relève, et tout est flou */
 export function Miroir({ depart = null, veille } = {}) {
   const [debut, cote0] = DEPARTS[depart] ?? [-5, EPAVES],
@@ -57,10 +63,10 @@ export function Miroir({ depart = null, veille } = {}) {
         objets: [
           ...OBSTACLES.flatMap(corpsDe),
           { ...mur(COQUE, COQUE + 8), cote: EPAVES },
-          {
-            ...{ k: 'caisse', x: px(CAISSE.u), y: (-CAISSE.cote * K) / 2, w: CAISSE.cote * K, h: CAISSE.cote * K, d: 0.3 },
-            ...{ cote: cote0, dessin: () => {} },
-          },
+          ...CAISSES.map(({ u, h = 0, cote = cote0 }) => ({
+            ...{ k: 'caisse', x: px(u), y: -(h + COTE / 2) * K, w: COTE * K, h: COTE * K, d: 0.3 },
+            ...{ cote, dessin: () => {} },
+          })),
         ],
       },
       px(debut),
@@ -68,12 +74,13 @@ export function Miroir({ depart = null, veille } = {}) {
     ),
     { m, P } = N;
   /* scene : 'releve', elle est tombée là · 'loin', l'eau à perte de vue · 'jeu' · 'tour', le monde se retourne · 'eveil' (plan.js : EVEIL)
-     air : le temps de là-bas (fete.js)
+     air : le temps de là-bas (fete.js) ; image : l'eau la reflète, elle (1), ou elle est montée sur ce qui n'est que d'un côté (0)
      cote : de quel côté de l'eau elle est ; tours : combien de demi-tours l'image a faits ; posee : depuis quand sa lanterne est sur l'eau, ou -1 ; jeu : depuis quand elle est libre d'aller
      veille : ce qui est vrai : le navire, et elle, qui dort à son pied. C'est le lieu d'où elle vient, et où elle revient */
   const e = (N.e = {
     t: 0,
     air: 0,
+    image: 1,
     scene: 'jeu',
     depuis: 0,
     carte: 0,
@@ -88,7 +95,7 @@ export function Miroir({ depart = null, veille } = {}) {
     notes: 0,
   });
   N.veille = veille || Voile({ depart: 'reveil' });
-  N.caisse = m.corps.find(b => b.k === 'caisse');
+  N.caisses = m.corps.filter(b => b.k === 'caisse');
   /* sa lanterne éteinte, à côté d'elle qui dort : dans l'eau, c'est le reflet de la sienne */
   N.eteinte = px(FIN) + N.veille.e.lit[0] - N.veille.m.lampe.x;
   /* celui du reflet : v, son allure ; pas, sa foulée ; debout, de 0 (il court) à 1 (il attend) */
@@ -117,36 +124,44 @@ export function Miroir({ depart = null, veille } = {}) {
   };
 
   /* ── les deux côtés ── */
-  const { caisse } = N,
-    obstacles = m.corps.filter(b => b.cote !== undefined && b !== caisse),
+  const { caisses } = N,
+    obstacles = m.corps.filter(b => b.cote !== undefined && b.k !== 'caisse'),
+    mobiles = Mobiles(N, cote0),
     croise = (b, de, a) => b.x - b.w / 2 < a && b.x + b.w / 2 > de,
     sec = (de, a) => (a > px(SABLE[0]) && de < px(MARE[0])) || (a > px(MARE[1]) && de < px(SABLE[1]));
   /* l'eau reflète-t-elle ce qui va de là à là ? Pas sur du sable, ni là où l'on voit dans l'eau quelque chose qui n'est pas ici. Ce qui a un reflet est des deux côtés */
   const miroite = (de, a) => !sec(de, a) && a < px(SANS) && !obstacles.some(b => b.cote !== e.cote && croise(b, de, a));
-  N.caisseEst = cote => cote === caisse.cote || caisse.double;
-  /* la caisse est de ce côté-ci dès qu'on peut l'y pousser ; et de l'autre, tant que l'eau la reflète */
+  N.caisseEst = (c, cote) => cote === c.cote || c.double;
+  /* une caisse est de ce côté-ci dès qu'on peut l'y pousser ; et de l'autre, tant qu'elle est sur l'eau et que l'eau la reflète */
   const refleter = () => {
-    if (!N.caisseEst(e.cote)) return;
-    caisse.cote = e.cote;
-    caisse.double = miroite(caisse.x - caisse.w * 0.15, caisse.x + caisse.w * 0.15);
+    for (const c of caisses)
+      if (N.caisseEst(c, e.cote)) {
+        c.cote = e.cote;
+        c.double = auRas(c) && miroite(c.x - c.w * 0.15, c.x + c.w * 0.15);
+      }
   };
+  const echelles = ECHELLES.map(({ u, haut, bas, s }) => ({ x: px(u), y0: -haut * K, y1: -bas * K, s }));
   /* passer de l'autre côté : ce qui n'y est pas ne barre plus la route */
   const passer = cote => {
     e.cote = cote;
+    /* si elle tombe, c'est de ce côté-ci qu'elle se réveille */
+    P.sauf = [P.x, P.y];
     for (const b of obstacles) m.presenter(b, b.cote === cote);
-    m.presenter(caisse, N.caisseEst(cote));
+    for (const c of caisses) m.presenter(c, N.caisseEst(c, cote));
+    mobiles.presenter(cote);
+    m.sc.echelles = cote === NAVIRES ? echelles : [];
   };
   refleter();
   passer(cote0);
-  /* l'eau la reflète, elle, avec sa lanterne en x ? Ni perchée sur quelque chose, ni au-dessus d'une caisse qui n'est que de l'autre côté */
+  /* l'eau la reflète, elle, avec sa lanterne en x ? Ni perchée sur quelque chose, ni au-dessus d'une caisse qui n'est que de l'autre côté, ni sous ce qui bouge */
   const seReflete = x => {
     const [de, a] = [Math.min(P.x, x) - 8, Math.max(P.x, x) + 8];
-    return P.y > -3 && miroite(de, a) && (N.caisseEst(e.cote) || !croise(caisse, de, a));
+    return P.y > -3 && miroite(de, a) && !mobiles.gene(de, a) && !caisses.some(c => !N.caisseEst(c, e.cote) && croise(c, de, a));
   };
   /* où sa lanterne est attendue : sur celle qui est éteinte ; ou, quand elle s'arrête pour regarder, sur son reflet */
   let arret = 0;
   const attendre = dt => {
-    /* perchée sur la caisse ou sur le rocher, elle la garde à la main */
+    /* perchée, elle la garde à la main */
     m.sc.gardeLampe = P.y < -3;
     arret = P.sol && Math.abs(P.vx) < 5 && e.scene === 'jeu' ? arret + dt : 0;
     const devant = P.x + P.f * 9,
@@ -249,19 +264,30 @@ export function Miroir({ depart = null, veille } = {}) {
     const c = -Math.cos(e.roulis),
       pas = ecart * Math.min(1, 0.4 * dt); // on la rattrape sans que cela se voie
     ecart -= pas;
-    e.air += dt * (c > 0 ? c : c * RECUL) + pas;
+    const passe = dt * (c > 0 ? c : c * RECUL);
+    e.air += passe + pas;
+    return passe;
   };
   /* la musique mène la danse. ou : où elle en est, dans le morceau à l'endroit, en secondes, ou null quand elle se tait */
   N.entendre = ou => {
     const d = ou === null ? 0 : (ou - PREMIER - e.air) / MESURE;
     ecart = (d - Math.round(d)) * MESURE;
   };
+  /* ce qui la porte est-il aussi de l'autre côté ? Sinon, l'eau ne peut pas l'y montrer */
+  const desDeux = b => !b || (b.k === 'caisse' ? b.double : b.k === 'mobile' ? !b.seul : b.cote === undefined);
+  let reflechie = 1;
+  const seRefleter = dt => {
+    if (P.sol) reflechie = desDeux(P.sol.b) ? 1 : 0;
+    e.image += (reflechie - e.image) * Math.min(1, 7 * dt);
+    if (Math.abs(reflechie - e.image) < 0.01) e.image = reflechie;
+  };
   N.vivre = dt => {
     e.t += dt;
     e.depuis += dt;
-    couler(dt);
+    mobiles.pas(dt, couler(dt));
     const u = N.ou().x;
     marcher();
+    seRefleter(dt);
     if (e.scene !== 'tour') refleter();
     accompagner(dt, u);
     poserLanterne(dt);
@@ -287,6 +313,7 @@ export function Miroir({ depart = null, veille } = {}) {
   N.occupe = () => {
     /* elle reste penchée sur l'eau */
     if (e.scene === 'tour' || e.scene === 'eveil') return { d: 1 };
+    if (mobiles.tient()) return {};
     if (e.scene === 'loin') return e.depuis > 0.8 && e.depuis < 3.4 ? { r: 1 } : {};
     /* elle ne part pas sans sa lanterne */
     if (P.lampe) return 0;

@@ -33,10 +33,10 @@ export const BOIS = {
 export const TOILE = ['#b9a9b4', '#b1a1b0', '#a696aa', '#9a8aa3', '#8d7e9b'];
 const casse = u => u > 0.3 && u < 0.54; // là où la coque de l'épave est ouverte
 
-/* une voile gonflée, d'une vergue à la suivante : quelques laizes, chacune d'une seule teinte */
-function voile(v, pose, loin, u, H, [k1, w1], [k0, w0]) {
+/* les voiles d'un mât, gonflées, chacune d'une vergue à la suivante : quelques laizes, chacune d'une seule teinte. La même laize, de haut en bas, se peint d'un geste */
+function voiles(v, pose, loin, u, H) {
   const [n, m] = [TOILE.length, 4],
-    S = (i, j) => {
+    S = ([k1, w1], [k0, w0], i, j) => {
       const a = (i / n) * 2 - 1,
         b = j / m,
         k = entre(k1 - 0.02, k0 + 0.03, b),
@@ -44,10 +44,16 @@ function voile(v, pose, loin, u, H, [k1, w1], [k0, w0]) {
         ventre = 0.13 * H * (1 - a * a) * sin(PI * borne(b * 0.86 + 0.1, 0, 1));
       return pose([u + a * H * w * 0.42 + ventre, PONT + H * k - 0.02 * H * (1 - a * a) * b, a * H * w * 0.4 - ventre * 0.5]);
     };
-  TOILE.forEach((c, i) => {
-    const bord = k => Array.from({ length: m + 1 }, (_, j) => S(i + k, j));
-    v.face(melange(c, BRUME, loin), [...bord(0), ...bord(1).reverse()], { nu: 1 });
-  });
+  TOILE.forEach((c, i) =>
+    v.faces(
+      melange(c, BRUME, loin),
+      VERGUES.slice(1).map((bas, q) => {
+        const bord = k => Array.from({ length: m + 1 }, (_, j) => S(VERGUES[q], bas, i + k, j));
+        return [...bord(0), ...bord(1).reverse()];
+      }),
+      { nu: 1 },
+    ),
+  );
 }
 /* ce qui reste d'une voile sur une épave */
 const lambeau = (v, pose, u, H) =>
@@ -70,12 +76,17 @@ const sabords = (v, P, n, u0, pas, l, [b0, b1], c, vif) =>
       .map(u => [P(u, b0, -1.01), P(u + l, b0, -1.01), P(u + l, b1, -1.01), P(u, b1, -1.01)]),
     { avant: 5, nu: vif },
   );
-/* un mât, une vergue : deux rubans tournés vers nous, le bois et le jour qui s'y pose */
-const bois = (v, a, b, r) => {
-  v.face('#6b4a44', leFil(a, b, r));
-  v.face('#a5745c', leFil([a[0] - r * 0.3, a[1] + r * 0.3, a[2]], [b[0] - r * 0.3, b[1] + r * 0.3, b[2]], r * 0.5), {
-    avant: 0.1,
-  });
+/* des mâts, des vergues, tous ensemble. L : [d'où, où, son rayon]… Chacun, c'est deux rubans tournés vers nous : le bois, et le jour qui s'y pose */
+const bois = (v, L) => {
+  v.faces(
+    '#6b4a44',
+    L.map(([a, b, r]) => leFil(a, b, r)),
+  );
+  v.faces(
+    '#a5745c',
+    L.map(([a, b, r]) => leFil([a[0] - r * 0.3, a[1] + r * 0.3, a[2]], [b[0] - r * 0.3, b[1] + r * 0.3, b[2]], r * 0.5)),
+    { avant: 0.1 },
+  );
 };
 /* plus près que cela, on voit ses deux bords bouger l'un devant l'autre quand on marche */
 const PRES = 40;
@@ -83,6 +94,7 @@ const navire = (x, z, vif, { gite = 0, tangage = 0, cap = 0.1, cle = 1, chute } 
   objet(
     z,
     (v, air) => {
+      const coeur = [x, 1.6, z];
       const { P, pose } = coque(v, {
         ...{ L, l: LARGEUR, h: CREUX, x, z, y: EAU, gite, tangage, cap, chateau: 2.1, cle },
         tons: vif ? BOIS.navire : BOIS.epave,
@@ -93,6 +105,8 @@ const navire = (x, z, vif, { gite = 0, tangage = 0, cap = 0.1, cle = 1, chute } 
               [-1, 0.72, 0.8, 0.46, 0.8],
             ],
         ...{ pont: 1, n: pres ? 15 : 18, m: 8, lot: pres ? 3 : 2 },
+        /* d'en bas, on ne voit que le flanc qui nous regarde ; d'en haut, on voit dedans */
+        o: v.oe.y < 4.2 ? { convexe: coeur } : {},
       });
       /* sa lisse, tout du long */
       for (let i = 0; i < 24; i += 4)
@@ -112,24 +126,27 @@ const navire = (x, z, vif, { gite = 0, tangage = 0, cap = 0.1, cle = 1, chute } 
             pose([u - H * w * 0.42, PONT + H * k - p, -H * w * 0.4]),
             pose([u + H * w * 0.42, PONT + H * k + p, H * w * 0.4]),
           ];
-        bois(v, pose([u, PONT, 0]), pose([u + 0.4, PONT + H * debout, 0]), r);
-        if (vif) {
-          for (const [k, w] of VERGUES) bois(v, ...verg(k, w), 0.13);
-          for (let q = 1; q < VERGUES.length; q++)
-            voile(v, pose, borne((z - 60) / 420, 0, 0.5), u, H, VERGUES[q - 1], VERGUES[q]);
-        } else {
-          for (const [k, w] of [
-            [0.5, 0.42],
-            [0.76, 0.28],
-          ])
-            if (k < debout) bois(v, ...verg(k, w, 0.05 * u), 0.13);
-          if (debout > 0.62) lambeau(v, pose, u, H);
-        }
-        for (const cote of debout > 0.3 ? [-1, 1] : [])
-          for (const e of [-1.2, 1.2])
-            v.fil(vif ? '#8d7886' : '#6b5866', pose([u, PONT + H * debout * 0.86, 0]), pose([u + e, 6.6, cote * 3.2]), 0.03);
+        bois(v, [
+          [pose([u, PONT, 0]), pose([u + 0.4, PONT + H * debout, 0]), r],
+          ...(vif
+            ? VERGUES
+            : [
+                [0.5, 0.42, 0.05 * u],
+                [0.76, 0.28, 0.05 * u],
+              ].filter(([k]) => k < debout)
+          ).map(q => [...verg(...q), 0.13]),
+        ]);
+        if (vif) voiles(v, pose, borne((z - 60) / 420, 0, 0.5), u, H);
+        else if (debout > 0.62) lambeau(v, pose, u, H);
+        if (debout > 0.3)
+          v.faces(
+            vif ? '#8d7886' : '#6b5866',
+            [-1, 1].flatMap(cote =>
+              [-1.2, 1.2].map(e => leFil(pose([u, PONT + H * debout * 0.86, 0]), pose([u + e, 6.6, cote * 3.2]), 0.03)),
+            ),
+          );
       }
-      bois(v, pose([12.6, 6.8, 0]), pose([19, 9.8, 0]), 0.24);
+      bois(v, [[pose([12.6, 6.8, 0]), pose([19, 9.8, 0]), 0.24]]);
       if (vif) {
         /* il est pavoisé : de la pointe du beaupré à la poupe, en passant par la tête de ses mâts. Et de près, on voit danser sur le pont */
         for (const [i, L] of guirlande(PAVOIS, air).entries())
@@ -138,7 +155,12 @@ const navire = (x, z, vif, { gite = 0, tangage = 0, cap = 0.1, cle = 1, chute } 
             L.map(t => t.map(pose)),
             { nu: 1, avant: 0.6 },
           );
-        for (const [c, L] of pres ? surLePont(air, cle, PONT) : []) v.face(c, L.map(pose), { nu: 1 });
+        for (const [c, LL] of pres ? surLePont(air, cle, PONT) : [])
+          v.faces(
+            c,
+            LL.map(L => L.map(pose)),
+            { nu: 1 },
+          );
       }
       if (vif)
         for (const [a, b] of [

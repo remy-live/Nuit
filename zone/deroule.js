@@ -48,6 +48,9 @@ const BOUT_DE_LA_VILLE = [
     { nom: 'Le miroir', mot: 'Un doigt d’eau.', monter: () => Miroir() },
     { nom: 'De l’autre côté', mot: 'La mer est là.', monter: () => Miroir({ depart: 'envers' }) },
     { nom: 'La caisse et la mare', mot: 'Un reflet.', monter: () => Miroir({ depart: 'caisse' }) },
+    { nom: 'La barque', mot: 'Elle repart.', monter: () => Miroir({ depart: 'barque' }) },
+    { nom: 'Le tonneau', mot: 'À moitié dans l’eau.', monter: () => Miroir({ depart: 'tonneau' }) },
+    { nom: 'La grande lanterne', mot: 'Au-dessus de la fête.', monter: () => Miroir({ depart: 'lanterne' }) },
     { nom: 'Le reflet', mot: 'Quelqu’un dort.', monter: () => Miroir({ depart: 'reflet' }) },
     { nom: 'Le réveil', mot: 'Des pas dans le sable.', monter: () => Reveil() },
   ];

@@ -193,14 +193,44 @@ export const valseurs = (air, x, l, bas, haut) =>
     .filter(q => abs(q.en[0] - x) < l + 0.3)
     .flatMap(q => [q.corps, q.tete])
     .map(L => L.map(([u, y]) => [borne(u, x - l, x + l), y]));
-/* et sur le pont, entre les mâts. Rend des facettes : [teinte, contour], dans les mesures du navire */
-const ROBES = ['#dc6b7f', '#3f9c9a', '#e9b25c'];
-export const surLePont = (air, cle, pont) =>
-  [-5.1, -2.4, 2.5, 5].flatMap((u, j) =>
-    couple(air, cle + 2 * j, u + 0.9 * sin((2 * PI * air) / (8 * MESURE) + cle + 2 * j), pont, 1.75).flatMap(
-      ({ elle, en: [, c], corps, tete }) => [
-        [elle ? ROBES[(j + cle) % 3] : '#3a3157', corps.map(([x, y]) => [x, y, c - 2.6])],
-        ['#e3b092', tete.map(([x, y]) => [x, y, c - 2.6])],
-      ],
-    ),
+/* et au grand air. ou : pour chaque couple, [de côté, en profondeur] ; large : de combien il va et vient ; y : là où l'on danse. Rend [teinte, contours]…, dans les mesures du navire : eux, elles, puis les visages */
+const ROBES = ['#dc6b7f', '#3f9c9a', '#e9b25c'],
+  [HABIT, PEAU] = ['#3a3157', '#e3b092'];
+const auGrandAir = (air, cle, ou, large, y) => {
+  const par = new Map([HABIT, ...ROBES, PEAU].map(c => [c, []]));
+  ou.forEach(([u, z], j) => {
+    for (const { elle, en, corps, tete } of couple(
+      air,
+      cle + 2 * j,
+      u + large * sin((2 * PI * air) / (8 * MESURE) + cle + 2 * j),
+      y,
+      1.75,
+    )) {
+      const la = L => L.map(([a, b]) => [a, b, en[1] + z]);
+      par.get(elle ? ROBES[(j + cle) % 3] : HABIT).push(la(corps));
+      par.get(PEAU).push(la(tete));
+    }
+  });
+  return [...par].filter(q => q[1].length);
+};
+/* sur le pont d'un trois-mâts, entre ses mâts ; et sur celui de la poupe qu'elle traverse, derrière elle */
+export const surLePont = (air, cle, y) =>
+  auGrandAir(
+    air,
+    cle,
+    [-5.1, -2.4, 2.5, 5].map(u => [u, -2.6]),
+    0.9,
+    y,
+  );
+export const surLaPoupe = (air, y) =>
+  auGrandAir(
+    air,
+    0,
+    [
+      [0.9, 7.5],
+      [-1, 5],
+      [1.1, 2.6],
+    ],
+    0.5,
+    y - 0.1,
   );

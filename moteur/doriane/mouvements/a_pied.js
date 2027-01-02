@@ -40,9 +40,9 @@ MOUVEMENTS.libre = D => {
   D.bondir = bondir;
   const detente = () => SAUT[P.porte ? P.classe : 'rien'];
 
-  /* ce que la main levée peut prendre : une échelle, une barre, une corde. d : où elle va ; l'échelle qu'elle laisse derrière elle n'est pas ce qu'elle veut. */
+  /* ce que la main levée peut prendre : une échelle (en sautant, son dernier barreau), une barre, une corde. d : où elle va ; l'échelle qu'elle laisse derrière elle n'est pas ce qu'elle veut. */
   D.attraper = P.attraper = (d = 0) => {
-    const e = D.echelleIci(1);
+    const e = D.echelleIci(1) ?? (P.sol ? null : D.echelleEnMain());
     if (e && (e.x - P.x) * d > -2) {
       D.monterEchelle(e);
       return true;
@@ -533,14 +533,17 @@ MOUVEMENTS.libre = D => {
     D.aller((P.pl[0] - P.x) * 8, (P.pl[1] - P.y) * 8 - GRAV * dt);
   }
 
-  /* une marche : elle la monte sans y penser. Une fois le pied levé, elle la finit, même si on lâche la touche. */
+  /* une marche : elle la monte sans y penser. Une fois le pied levé, elle la finit, même si on lâche la touche.
+     Tout se compte à partir de ce qui la porte : dans une barque qui avance, un banc est une marche comme une autre. */
   function monterUneMarche({ d, dt, libre, tx, nvt, vm, vb }) {
+    /* où est la marche, à cet instant : elle a pu avancer */
+    const ou = q => (q.b && !q.b.fixe ? [q.b.x, q.b.y] : [0, 0]);
     if (!libre || (P.esc && (P.esc.t += dt) > 0.6)) P.esc = null;
     if (d && libre && !P.esc) {
       const X = P.x + d * 6.5;
       const h = D.dessusDe(X, P.y - 12, P.y + 1);
       const e = h?.b?.mou ? null : h;
-      const v = e?.b && !e.b.fixe ? e.b.B.getLinearVelocity() : null;
+      const v = e?.b && !e.b.fixe ? m.vitesse(e.b) : [0, 0];
       const haut = e ? P.y - e.y : 0;
       /* une pente n'est pas une marche : ce qui monte peu à peu, elle le suit */
       if (
@@ -548,9 +551,11 @@ MOUVEMENTS.libre = D => {
         e.ny < -0.7 &&
         haut > Math.max(1.2, 6.5 * Math.abs(e.nx / e.ny) + 0.7) &&
         haut < 11 &&
-        !(v && Math.hypot(v.x, v.y) > 2.5)
-      )
-        P.esc = { d, y: e.y, t: 0, x: P.x, b: e.b };
+        Math.hypot(v[0] - vb[0], v[1] - vb[1]) < 25
+      ) {
+        const [x, y] = ou(e);
+        P.esc = { d, y: e.y - y, t: 0, x: P.x - x, b: e.b };
+      }
     }
     const e = P.esc;
     if (!e) return;
@@ -559,8 +564,12 @@ MOUVEMENTS.libre = D => {
       return;
     }
     P.marche = 0.45;
-    if (P.y > e.y + 0.4) D.poser(P.x + e.d * 0.25, P.y - Math.min(1.7, P.y - e.y), cl(tx * (d ? nvt : e.d * 30), -vm, vm), 0);
-    else if ((P.x - e.x) * e.d < 8) D.aller(e.d * cl(Math.abs(P.vx), 42, Math.max(42, vm)), cl(vb[1], -20, 30));
+    const [x0, y0] = ou(e);
+    const y = y0 + e.y;
+    if (P.y > y + 0.4)
+      D.poser(P.x + e.d * 0.25 + vb[0] * dt, P.y - Math.min(1.7, P.y - y), vb[0] + cl(tx * (d ? nvt : e.d * 30), -vm, vm), vb[1]);
+    else if ((P.x - x0 - e.x) * e.d < 8)
+      D.aller(vb[0] + e.d * cl(Math.abs(P.vx - vb[0]), 42, Math.max(42, vm)), cl(vb[1], -20, 30));
     else P.esc = null;
   }
 

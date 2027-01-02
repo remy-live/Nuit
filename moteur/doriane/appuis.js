@@ -229,7 +229,8 @@ function Appuis(D) {
     }) ?? null;
   /* celle que ses mains levées touchent, même si ses pieds sont encore dessous */
   const echelleEnMain = () =>
-    (m.sc.echelles || []).find(e => Math.abs(P.x - e.x) < 13 && P.y - 31 > e.y0 && P.y - 31 < e.y1 + 10) ?? null;
+    (m.sc.echelles || []).find(e => !vientDeLacher(e) && Math.abs(P.x - e.x) < 13 && P.y - 31 > e.y0 && P.y - 31 < e.y1 + 10) ??
+    null;
   const barreIci = () => {
     const h = P.y - 32;
     const h0 = P.hm ?? h;

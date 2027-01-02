@@ -2,19 +2,19 @@
    Tout est dans l'espace : x de côté, y en hauteur, z en profondeur depuis le plan où elle marche (derrière elle : z > 0).
    Chaque chose a ses deux visages, celui des épaves et celui des navires. L'un est debout, l'autre dans l'eau, exactement dessous. */
 import { borne, entre, gonfler, halo, hasard, lumiere, melange, poly, polys, trait } from '../film/dessin.js';
-import { FANIONS, guirlande, valseurs } from './fete.js';
+import { FANIONS, guirlande, surLaPoupe, valseurs } from './fete.js';
 import { BOIS, TOILE } from './flotte.js';
-import { BARQUE } from './plan.js';
+import { BARQUE, PONT } from './plan.js';
 
 const { sin, PI } = Math;
 const SOMBRE = '#0f1f3a';
-/* où se posent ses points. sous : la chose est dans l'eau, la tête en bas ; net : de combien l'eau l'assombrit */
+/* où se posent ses points. oeil : la hauteur d'où on regarde ; sous : la chose est dans l'eau, la tête en bas ; net : de combien l'eau l'assombrit */
 export const Place = (oe, z0, u, sous, net = 1) => {
   const s = sous ? -1 : 1,
     P = ([x, y, z]) => [oe.X(u + x, z0 + z), oe.Y(s * y, z0 + z)],
     ton = c => (sous ? melange(c, SOMBRE, 0.24 * net) : c);
   return {
-    ...{ P, sous },
+    ...{ P, sous, oeil: oe.y },
     S: z => oe.S(z0 + z),
     /* a : transparente ; sinon elle déborde d'un rien sur ses voisines, et il n'y a pas de jour entre elles */
     face: (c, L, a) => poly(ton(c), a ? L.flatMap(P) : gonfler(L.flatMap(P), 0.07), a),
@@ -47,6 +47,21 @@ export const Place = (oe, z0, u, sous, net = 1) => {
     },
   };
 };
+/* la même chose, autrement. ou : où vont ses points ; ton : ce que deviennent ses couleurs */
+export const autrement = (v, { ou = p => p, ton = c => c }) => ({
+  ...v,
+  P: p => v.P(ou(p)),
+  face: (c, L, a) => v.face(ton(c), L.map(ou), a),
+  faces: (c, LL) =>
+    v.faces(
+      ton(c),
+      LL.map(L => L.map(ou)),
+    ),
+  vue: L => v.vue(L.map(ou)),
+  barre: (c, clair, a, b, ...r) => v.barre(ton(c), ton(clair), ou(a), ou(b), ...r),
+  fil: (c, a, b, r) => v.fil(ton(c), ou(a), ou(b), r),
+  feu: (c, a, ...r) => v.feu(c, ou(a), ...r),
+});
 const milieu = (a, b, k) => a.map((v, i) => entre(v, b[i], k));
 
 /* ── un grand mât tombé ── il est encore tenu par son pied, sur le navire de derrière, et sa vergue, plantée dans l'eau, le porte. La voile pend de la vergue jusqu'à l'eau : un mur */
@@ -122,21 +137,34 @@ const large = y => {
     [[y0, a], [y1, b]] = [GALBE[i - 1], GALBE[i]];
   return entre(a, b, borne((y - y0) / (y1 - y0), 0, 1));
 };
+const FENETRES = ['#ffc877', '#ffd894', '#ffdf9c']; // ce qui brille : des vitres, des fanaux
 const AR = -1.4, // le tableau de poupe, devant le chemin
   LONG = 22; // et le navire derrière lui
 /* plus loin vers l'avant, il est plus étroit */
 const affine = z => 1 - 0.75 * borne((z - 9) / (LONG - 9), 0, 1) ** 2;
 
-/* de l'autre côté, il est neuf : toutes ses voiles sont dehors, et ses fenêtres sont allumées. avant : son tableau, devant elle ; sinon, tout le navire derrière */
-function corps(v, air) {
+/* un navire qu'elle grimpe : son tableau n'est pas devant elle, mais juste contre elle. On la voit donc jusqu'au bout */
+export const contreElle = v => autrement(v, { ou: ([x, y, z]) => [x, y, z - AR - 0.25] });
+
+/* de l'autre côté, il est neuf : toutes ses voiles sont dehors, et ses fenêtres sont allumées. avant : son tableau, devant elle ; sinon, tout le navire derrière. mort : ni voiles ni guirlandes, et personne ; ses mâts sont cassés (arriere) */
+function corps(v, air, mort) {
   const [, t1, t2, t3, t4, t5] = BOIS.navire,
     or = '#e2b184';
+  /* son pont, et ceux qui y dansent : on ne les voit que de haut */
+  if (!v.sous && v.oeil > PONT - 0.6) {
+    const Z = [AR, 3, 9, 12, 15, 18, LONG],
+      bord = (c, k = 1) => Z.map(z => [c * k * large(PONT) * affine(z), PONT - 0.06 * Math.max(0, z), z]);
+    v.face('#a8795f', [...bord(-1), ...bord(1).reverse()]);
+    for (const k of [-0.6, -0.2, 0.2, 0.6]) v.fil('#946552', bord(k)[0], bord(k)[2], 0.02);
+    if (!mort) for (const [c, LL] of surLaPoupe(air, PONT)) v.faces(c, LL);
+  }
   /* ses mâts et ses voiles, du plus loin au plus près */
   for (const [z, bas, H, l] of [
     [14, 7.6, 17.4, 5],
     [5, 8.6, 14.2, 3.9],
   ]) {
-    v.barre('#4a3450', '#7a5560', [0, 6, z + 0.5], [0, H + 1, z + 0.5], 0.2, 0.14);
+    v.barre('#4a3450', '#7a5560', [0, 6, z + 0.5], [mort ? 0.5 : 0, mort ? entre(bas, H, 0.4) : H + 1, z + 0.5], 0.2, 0.14);
+    if (mort) continue;
     const n = TOILE.length,
       S = (i, j) => {
         const a = (i / n) * 2 - 1;
@@ -153,7 +181,7 @@ function corps(v, air) {
     for (const j of [0.58, 1]) v.barre('#4a3450', '#8a6058', S(0, j), S(n, j), 0.09);
   }
   /* ses guirlandes, de la tête du mât à ses deux bords */
-  for (const c of [-1, 1])
+  for (const c of mort ? [] : [-1, 1])
     guirlande(
       [
         [0, 15.1, 5.4],
@@ -248,7 +276,7 @@ export function poupe(v, { t, cle, avant, air = 0 }) {
         [x + 0.4 * k, a, AR - 0.02],
       ];
     v.face(t4, F(1.18, 3.5, 5.02));
-    v.face(i % 2 ? '#ffc877' : '#ffd894', F(1, 3.6, 4.92));
+    v.face(FENETRES[i % 2 ? 0 : 1], F(1, 3.6, 4.92));
     v.faces(
       '#96523f',
       valseurs(air, x, 0.385, 3.61, 4.91).map(L => L.map(([u, y]) => [u, y, AR - 0.025])),
@@ -303,6 +331,56 @@ export function poupe(v, { t, cle, avant, air = 0 }) {
       v.feu('#ffb060', [X, b + 0.8, AR], 2.1, 0.5);
     }
   v.feu('#ffb060', [0, 4.3, AR], 5.2 + 0.1 * sin(t * 1.3 + cle), 0.42, 7);
+}
+
+/* le même, ici, quand il barre la route : entier, mais éteint ; ou rompu à telle hauteur, et l'on marche sur ce qui en reste */
+const eteindre = v => ({
+  ...autrement(v, { ton: c => ([...FENETRES, '#ffcf86'].includes(c) ? '#171329' : melange(c, '#352a4c', 0.58)) }),
+  faces: () => {},
+  feu: () => {},
+});
+const ROMPU = [-3.2, -1.9, -1.6, -0.7, 0.3, 0.8, 1.7, 2.5, 3.1],
+  DENTS = [0.02, 0, -0.26, 0.07, -0.05, -0.4, 0.1, -0.1, 0.06];
+export function arriere(v, { cle, avant, rompu }) {
+  if (!rompu) return avant ? poupe(eteindre(v), { t: 0, cle, avant }) : corps(eteindre(v), 0, 1);
+  if (!avant) return carcasse(v, { cle, avant: 0 });
+  const [, t1, t2, t3, t4, t5] = BOIS.epave,
+    Y = [0, 0.8, 1.6, 2.4, 3.2];
+  v.face('#7d6070', [
+    [-3.25, rompu, AR],
+    [-3.25, rompu, 1.8],
+    [3.1, rompu, 1.8],
+    [3.1, rompu, AR],
+  ]);
+  for (let i = 1; i < Y.length; i++)
+    v.face(i % 2 ? t4 : t3, [
+      [-large(Y[i - 1]), Y[i - 1], AR],
+      [-large(Y[i]), Y[i], AR],
+      [large(Y[i]), Y[i], AR],
+      [large(Y[i - 1]), Y[i - 1], AR],
+    ]);
+  v.face(t2, [[-3.2, 3.2, AR], ...ROMPU.map((x, i) => [x, rompu + DENTS[i], AR]), [3.2, 3.2, AR]]);
+  ROMPU.slice(1).forEach((x, i) => v.fil(t1, [ROMPU[i], rompu + DENTS[i], AR], [x, rompu + DENTS[i + 1], AR], 0.03));
+  for (const y of Y.slice(1)) v.fil(t5, [-large(y), y, AR], [large(y), y, AR], 0.018);
+  for (const trou of [
+    [
+      [-1.9, 1.1],
+      [-2.1, 2],
+      [-1.2, 2.5],
+      [-0.7, 1.9],
+      [-1, 1],
+    ],
+    [
+      [1.1, 0.5],
+      [0.9, 1.3],
+      [1.6, 1.6],
+      [2.1, 0.9],
+    ],
+  ])
+    v.face(
+      '#1a1630',
+      trou.map(([x, y]) => [x, y, AR - 0.02]),
+    );
 }
 
 /* ici, il n'en reste que les membrures. Elle passe entre la première et la deuxième. avant : ce qui est devant elle ; sinon, tout le reste */
