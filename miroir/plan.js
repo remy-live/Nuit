@@ -23,19 +23,25 @@ const mat = (u, cle) => ({ quoi: 'mat', u, cle, de: u - 2, a: u + 2.1, cote: EPA
 /* un navire en travers de la route, vu de la poupe. Ici, il n'en reste que les membrures : on passe entre elles */
 const poupe = (u, cle) => ({ quoi: 'poupe', u, cle, de: u - 3.3, a: u + 3.3, cote: NAVIRES });
 /* une barque tirée au sec : elle monte dedans, marche sur le plancher, et ressort. Une caisse, non. Ici, il n'en reste rien qui dépasse.
-   Sa forme n'est dite qu'ici : elle sert au dessin comme à ses pieds. demi : sa demi-longueur ; u, de -1 (la poupe) à 1 : livet(u), la hauteur de son bord ; fond(u), celle de sa quille ; pont : là où commence, à chaque bout, le petit pont ; plancher : sa hauteur, entre les deux */
+   Sa forme n'est dite qu'ici : elle sert au dessin comme à ses pieds. demi : sa demi-longueur ; u, de -1 (la poupe) à 1 : livet(u), la hauteur de son bord ; fond(u), celle de sa quille ; pont : là où commence, à chaque bout, le petit pont ; plancher : sa hauteur, entre les deux ; banc : sa hauteur et sa largeur, contre chaque petit pont. Du plancher au banc, du banc au pont, ce sont des marches : elle les monte en marchant */
 export const BARQUE = {
-  ...{ demi: 2.05, pont: 0.66, plancher: 0.3 },
+  ...{ demi: 2.05, pont: 0.66, plancher: 0.54, banc: [0.86, 0.44] },
   livet: u => 0.98 + 0.3 * u * u + Math.max(0, 0.1 * u),
   fond: u => 0.04 + 0.2 * u * u,
 };
-/* sa coupe, là où elle marche : chaque bout, avec son pont et son étrave, puis le plancher */
-const coupeDeBarque = ({ demi, pont, plancher, livet, fond } = BARQUE) => [
+/* sa coupe, là où elle marche : chaque bout, avec son pont et son étrave ; son banc ; puis le plancher */
+const coupeDeBarque = ({ demi, pont, plancher, banc: [haut, large], livet, fond } = BARQUE) => [
   ...[-1, 1].map(s => [
     [s * demi, livet(s)],
     [s * demi * pont, livet(s * pont)],
     [s * demi * pont, 0],
     [s * demi * 0.8, fond(s)],
+  ]),
+  ...[-1, 1].map(s => [
+    [s * demi * pont, haut],
+    [s * (demi * pont - large), haut],
+    [s * (demi * pont - large), 0],
+    [s * demi * pont, 0],
   ]),
   [
     [-demi * pont, plancher],
@@ -68,7 +74,7 @@ export const COQUE = FIN + 6.4; // le navire d'où elle est tombée barre la rou
 export const SANS = 197; // passé là, elle n'a plus de reflet
 export const VEILLE = 24; // à tant de mètres d'elle, l'eau commence à montrer ce qui est vrai
 /* de l'autre côté, le temps avance. Vu d'ici, il recule, et bien plus lentement : c'est l'allure de la fête dans le reflet, et celle de la musique */
-export const RECUL = 0.55;
+export const RECUL = 0.45;
 /* le demi-tour, en secondes depuis que la lanterne touche l'eau ; passe : quand elle est de l'autre côté */
 export const TOUR = { debut: 0.25, passe: 1.7, fin: 3.1 };
 /* le dernier : sa flamme touche celle de l'autre, et elle lui donne toute sa lumière (don.js) ; la nuit tombe sur le rêve ; l'image se retourne comme un sablier, et il s'efface */

@@ -144,6 +144,7 @@ function Monde(sc) {
     b.rond = b.r > 0;
     if (b.rond) b.w = b.h = b.r * 2;
     /* contour : une forme taillée, convexe, autour de son centre */
+    b.taillee = !!b.contour;
     if (b.contour) [b.w, b.h] = [0, 1].map(i => Math.max(...b.contour.map(q => q[i])) - Math.min(...b.contour.map(q => q[i])));
     b.R = b.rond ? b.r : Math.hypot(b.w, b.h) / 2;
     b.anneaux ??= b.rond
@@ -205,6 +206,7 @@ function Monde(sc) {
     const [bits, masque] = [b.F.getFilterCategoryBits(), b.F.getFilterMaskBits()];
     const friction = b.F.getFriction();
     b.contour = contour;
+    b.taillee = true;
     [b.w, b.h] = [0, 1].map(i => Math.max(...contour.map(q => q[i])) - Math.min(...contour.map(q => q[i])));
     b.R = Math.hypot(b.w, b.h) / 2;
     b.B.destroyFixture(b.F);
@@ -245,11 +247,17 @@ function Monde(sc) {
     const v = b.B.getLinearVelocity();
     return [v.x / S, v.y / S];
   };
+  /* ce point est-il dans ce corps, à e près ? Une forme taillée ne l'occupe pas toute, sa boîte : on regarde de quel côté de chaque pan il est */
   m.contient = (b, x, y, e = 0) => {
     const dx = x - b.x,
       dy = y - b.y;
     if (b.rond) return dx * dx + dy * dy < (b.r + e) ** 2;
-    return Math.abs(dx * b.c + dy * b.s) < b.w / 2 + e && Math.abs(-dx * b.s + dy * b.c) < b.h / 2 + e;
+    const u = dx * b.c + dy * b.s,
+      v = -dx * b.s + dy * b.c;
+    if (!b.taillee) return Math.abs(u) < b.w / 2 + e && Math.abs(v) < b.h / 2 + e;
+    if (Math.abs(u) > b.w + e || Math.abs(v) > b.h + e) return false;
+    const { m_vertices: V, m_normals: N } = b.F.getShape();
+    return N.every((n, i) => n.x * (u * S - V[i].x) + n.y * (v * S - V[i].y) < e * S);
   };
   /* une sonde : la première surface rencontrée de (x0,y0) à (x1,y1). sauf : un corps qu'on ignore, ou ce qui dit lesquels */
   m.sonde = (x0, y0, x1, y1, sauf) => {

@@ -17,7 +17,7 @@ export const MORCEAUX = {
   algues: { nom: 'Weightless Descent', fichier: 'algues', force: 0.8, entree: 4, sortie: 5 },
   vagues: { nom: 'A Minor Nocturnal', fichier: 'vagues', force: 0.85, entree: 2, sortie: 4 },
   reflet: { nom: 'Lagging Reflection', fichier: 'reflet', force: 0.7, entree: 4, sortie: 6 },
-  /* le miroir : un seul air, des deux côtés. À l'endroit chez les navires, il danse ; côté épaves, il va à l'envers, presque deux fois plus lent, et plus grave. double : l'autre face ; allure : sa vitesse à elle ; debut : où il commence la première fois, pour qu'on entende d'abord son plus beau thème */
+  /* le miroir : un seul air, des deux côtés. À l'endroit chez les navires, il danse ; côté épaves, il va à l'envers, plus de deux fois plus lent, et plus grave. double : l'autre face ; allure : sa vitesse à elle ; debut : où il commence la première fois, pour qu'on entende d'abord son plus beau thème */
   lanternes: {
     nom: 'Lanterns over the Sea',
     fichier: 'lanternes',
@@ -29,7 +29,7 @@ export const MORCEAUX = {
   },
   envers: {
     ...{ nom: 'Lanterns over the Sea, à l’envers', fichier: 'lanternes-envers', force: 0.85, entree: 4, sortie: 5, repos: 3 },
-    ...{ double: 'lanternes', allure: RECUL, debut: 141 },
+    ...{ double: 'lanternes', allure: RECUL, debut: 172 },
   },
   /* pris juste avant son sommet : on découvre tout le chemin parcouru */
   sommet: { nom: 'The Final Note', fichier: 'finale', force: 0.85, entree: 3, sortie: 3, repos: Infinity },

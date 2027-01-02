@@ -484,7 +484,7 @@ export function barque(v, { avant, neuve }) {
     N = 10,
     /* sa forme, vue de dessus et de côté : u de -1 (la poupe) à 1 */
     plat = u => 0.82 * Math.sqrt(Math.max(0, 1 - Math.abs(u) ** 2.6)) * (u < 0 ? 1 : 1 - 0.25 * u),
-    { demi, pont, plancher, livet, fond } = BARQUE,
+    { demi, pont, plancher, banc, livet, fond } = BARQUE,
     P = (u, k, c) => [u * demi * entre(0.8, 1, k), entre(fond(u), livet(u), k), c * plat(u) * entre(0.45, 1, k ** 0.6)],
     U = Array.from({ length: N + 1 }, (_, i) => (i / N) * 2 - 1),
     virure = (ton, a, b, c) => v.face(ton, [...U.map(u => P(u, a, c)), ...U.map(u => P(u, b, c)).reverse()]);
@@ -541,6 +541,18 @@ export function barque(v, { avant, neuve }) {
         x = s * demi * pont,
         cote = [1, 0.5, 0].map(k => entre(plancher, livet(s * pont), k));
       v.face('#7a5b4c', [...cote.map(y => [x, y, dedans(x, y)]), ...cote.map(y => [x, y, -dedans(x, y)]).reverse()]);
+      /* le banc : son devant, puis son dessus */
+      const a = x - s * banc[1],
+        pan = (c, L) =>
+          v.face(c, [...L.map(([x, y]) => [x, y, dedans(x, y)]), ...L.map(([x, y]) => [x, y, -dedans(x, y)]).reverse()]);
+      pan('#6e5146', [
+        [a, plancher],
+        [a, banc[0]],
+      ]);
+      pan('#a17c60', [
+        [a, banc[0]],
+        [x, banc[0]],
+      ]);
       v.face('#b08a68', [
         ...bord.map(u => [u * demi, livet(u), plat(u)]),
         ...bord.map(u => [u * demi, livet(u), -plat(u)]).reverse(),
