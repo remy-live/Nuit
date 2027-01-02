@@ -3,7 +3,7 @@
    Quitté en route, il reprend là où il en était. Tant qu'il n'est pas chargé, ou s'il manque, le jeu garde ses accords. */
 
 import { cloche } from './film/dessin.js';
-import { NAVIRES, TOUR } from './miroir/plan.js';
+import { NAVIRES, RECUL, TOUR } from './miroir/plan.js';
 
 /* fichier : dans musique/ ; force : pour qu'ils s'entendent tous pareil ; entree, sortie : le temps d'arriver et de partir, en secondes */
 export const MORCEAUX = {
@@ -17,7 +17,7 @@ export const MORCEAUX = {
   algues: { nom: 'Weightless Descent', fichier: 'algues', force: 0.8, entree: 4, sortie: 5 },
   vagues: { nom: 'A Minor Nocturnal', fichier: 'vagues', force: 0.85, entree: 2, sortie: 4 },
   reflet: { nom: 'Lagging Reflection', fichier: 'reflet', force: 0.7, entree: 4, sortie: 6 },
-  /* le miroir : un seul air, des deux côtés. À l'endroit chez les navires, il danse ; côté épaves, il va à l'envers, plus lent et plus grave. double : l'autre face ; allure : sa vitesse à elle ; debut : où il commence la première fois, pour qu'on entende d'abord son plus beau thème */
+  /* le miroir : un seul air, des deux côtés. À l'endroit chez les navires, il danse ; côté épaves, il va à l'envers, presque deux fois plus lent, et plus grave. double : l'autre face ; allure : sa vitesse à elle ; debut : où il commence la première fois, pour qu'on entende d'abord son plus beau thème */
   lanternes: {
     nom: 'Lanterns over the Sea',
     fichier: 'lanternes',
@@ -29,7 +29,7 @@ export const MORCEAUX = {
   },
   envers: {
     ...{ nom: 'Lanterns over the Sea, à l’envers', fichier: 'lanternes-envers', force: 0.85, entree: 4, sortie: 5, repos: 3 },
-    ...{ double: 'lanternes', allure: 0.84, debut: 92 },
+    ...{ double: 'lanternes', allure: RECUL, debut: 141 },
   },
   /* pris juste avant son sommet : on découvre tout le chemin parcouru */
   sommet: { nom: 'The Final Note', fichier: 'finale', force: 0.85, entree: 3, sortie: 3, repos: Infinity },
@@ -195,5 +195,11 @@ export function Musique(ac, sortie) {
     for (const p of platines) if (p.morceau) tourner(p);
     return !!ici;
   }
-  return { suivre, suspendre };
+  /* où en est l'air qu'on entend, à l'endroit, en secondes ; rien s'il n'a pas deux faces */
+  const endroit = () => {
+    const { double, allure } = MORCEAUX[ici?.morceau] ?? {};
+    if (!double || !ici.son.duration || ici.son.paused) return null;
+    return allure ? (ici.son.duration - ici.son.currentTime) * allure : ici.son.currentTime;
+  };
+  return { suivre, suspendre, endroit };
 }

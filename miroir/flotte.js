@@ -3,6 +3,7 @@
 import { coque } from '../decors/choses.js';
 import { BRUME, leFil, objet } from '../decors/volume.js';
 import { borne, entre, hasard, melange } from '../film/dessin.js';
+import { FANIONS, guirlande, surLePont } from './fete.js';
 
 const { sin, PI } = Math;
 const L = 27, // ses mesures, en mètres
@@ -23,6 +24,8 @@ const VERGUES = [
   [0.42, 0.52],
   [0.12, 0.54],
 ];
+/* là où est tenue sa guirlande */
+const PAVOIS = [[19, 9.8, 0], ...[...MATS].reverse().map(([u, H]) => [u + 0.4, PONT + H, 0]), [-13, 8.6, 0]];
 export const BOIS = {
   epave: ['#8a6058', '#744550', '#623c50', '#4d3350', '#3f2d4e', '#322646'],
   navire: ['#c48a68', '#a9665a', '#8d5058', '#6c4562', '#523a5c', '#3f2d50'],
@@ -79,7 +82,7 @@ const PRES = 40;
 const navire = (x, z, vif, { gite = 0, tangage = 0, cap = 0.1, cle = 1, chute } = {}, pres = z < PRES) =>
   objet(
     z,
-    v => {
+    (v, air) => {
       const { P, pose } = coque(v, {
         ...{ L, l: LARGEUR, h: CREUX, x, z, y: EAU, gite, tangage, cap, chateau: 2.1, cle },
         tons: vif ? BOIS.navire : BOIS.epave,
@@ -127,6 +130,16 @@ const navire = (x, z, vif, { gite = 0, tangage = 0, cap = 0.1, cle = 1, chute } 
             v.fil(vif ? '#8d7886' : '#6b5866', pose([u, PONT + H * debout * 0.86, 0]), pose([u + e, 6.6, cote * 3.2]), 0.03);
       }
       bois(v, pose([12.6, 6.8, 0]), pose([19, 9.8, 0]), 0.24);
+      if (vif) {
+        /* il est pavoisé : de la pointe du beaupré à la poupe, en passant par la tête de ses mâts. Et de près, on voit danser sur le pont */
+        for (const [i, L] of guirlande(PAVOIS, air).entries())
+          v.faces(
+            melange(FANIONS[i], BRUME, borne((z - 60) / 420, 0, 0.5)),
+            L.map(t => t.map(pose)),
+            { nu: 1, avant: 0.6 },
+          );
+        for (const [c, L] of pres ? surLePont(air, cle, PONT) : []) v.face(c, L.map(pose), { nu: 1 });
+      }
       if (vif)
         for (const [a, b] of [
           [
@@ -142,7 +155,7 @@ const navire = (x, z, vif, { gite = 0, tangage = 0, cap = 0.1, cle = 1, chute } 
     },
     { ligne: 0, pres },
   );
-/* les deux visages d'un même navire, à la même place */
+/* les deux visages d'un même navire, à la même place. Celui qui danse est peint à l'heure de la fête (fete.js) */
 export const deux = ([x, z, o]) => ({ x, z, cle: o.cle ?? 1, epave: navire(x, z, false, o), navire: navire(x, z, true, o) });
 /* où est le pied du mât qui est tombé, sur son navire */
 export const piedDuMat = ([x, z, { chute }]) => [x + MATS[chute][0], PONT + EAU + MATS[chute][1] * 0.09, z];

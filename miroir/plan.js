@@ -67,6 +67,8 @@ export const FIN = 223; // là, dans l'eau, elle dort
 export const COQUE = FIN + 6.4; // le navire d'où elle est tombée barre la route
 export const SANS = 197; // passé là, elle n'a plus de reflet
 export const VEILLE = 24; // à tant de mètres d'elle, l'eau commence à montrer ce qui est vrai
+/* de l'autre côté, le temps avance. Vu d'ici, il recule, et bien plus lentement : c'est l'allure de la fête dans le reflet, et celle de la musique */
+export const RECUL = 0.55;
 /* le demi-tour, en secondes depuis que la lanterne touche l'eau ; passe : quand elle est de l'autre côté */
 export const TOUR = { debut: 0.25, passe: 1.7, fin: 3.1 };
 /* le dernier : sa flamme touche celle de l'autre, et elle lui donne toute sa lumière (don.js) ; la nuit tombe sur le rêve ; l'image se retourne comme un sablier, et il s'efface */
@@ -98,7 +100,10 @@ export const FLOTTE = [
 ];
 /* les baleines du reflet : de côté, en hauteur, au loin ; leur taille ; à quelle allure elles vont. Elles font le tour de ce qu'on voit */
 export const BALEINES = [
-  { x: 58, y: 46, z: 104, taille: 0.6, v: 1.9, a: -0.12, robe: '#456a92' },
-  { x: 74, y: 40, z: 122, taille: 0.24, v: 2, a: -0.07, robe: '#4f77a0' },
+  { x: 58, y: 46, z: 104, taille: 0.6, v: 1.6, a: -0.06, robe: '#456a92' },
+  { x: 78, y: 38, z: 116, taille: 0.25, v: 1.6, a: -0.04, robe: '#4f77a0', petit: 1 },
   { x: 176, y: 66, z: 180, taille: 0.34, v: 1.2, a: -0.05, robe: '#3f6289' },
+  { x: 214, y: 42, z: 108, taille: 0.52, v: 1.5, a: -0.06, robe: '#426790' },
+  { x: 232, y: 34, z: 112, taille: 0.22, v: 1.5, a: -0.04, robe: '#5580a8', petit: 1 },
+  { x: 330, y: 52, z: 130, taille: 0.44, v: 1.5, a: -0.05, robe: '#456a92' },
 ];

@@ -2,6 +2,7 @@
    Tout est dans l'espace : x de côté, y en hauteur, z en profondeur depuis le plan où elle marche (derrière elle : z > 0).
    Chaque chose a ses deux visages, celui des épaves et celui des navires. L'un est debout, l'autre dans l'eau, exactement dessous. */
 import { borne, entre, gonfler, halo, hasard, lumiere, melange, poly, polys, trait } from '../film/dessin.js';
+import { FANIONS, guirlande, valseurs } from './fete.js';
 import { BOIS, TOILE } from './flotte.js';
 import { BARQUE } from './plan.js';
 
@@ -127,7 +128,7 @@ const AR = -1.4, // le tableau de poupe, devant le chemin
 const affine = z => 1 - 0.75 * borne((z - 9) / (LONG - 9), 0, 1) ** 2;
 
 /* de l'autre côté, il est neuf : toutes ses voiles sont dehors, et ses fenêtres sont allumées. avant : son tableau, devant elle ; sinon, tout le navire derrière */
-function corps(v) {
+function corps(v, air) {
   const [, t1, t2, t3, t4, t5] = BOIS.navire,
     or = '#e2b184';
   /* ses mâts et ses voiles, du plus loin au plus près */
@@ -151,6 +152,17 @@ function corps(v) {
       });
     for (const j of [0.58, 1]) v.barre('#4a3450', '#8a6058', S(0, j), S(n, j), 0.09);
   }
+  /* ses guirlandes, de la tête du mât à ses deux bords */
+  for (const c of [-1, 1])
+    guirlande(
+      [
+        [0, 15.1, 5.4],
+        [c * 2.5, 7.6, AR],
+      ],
+      air,
+      0.9,
+      0.06,
+    ).forEach((L, i) => v.faces(FANIONS[i], L));
   /* ses deux flancs, avec leurs lisses et leurs sabords allumés ; on ne peint que ce qui nous regarde */
   const rangs = [0, 0.9, 2, 3.3, 4.6, 5.9];
   for (const c of [-1, 1]) {
@@ -180,10 +192,11 @@ function corps(v) {
     v.face(t5, [...bord(-1, 0.07), ...bord(1, 0.07).reverse()]);
   }
 }
-export function poupe(v, { t, cle, avant }) {
+/* air : le temps de la fête, à bord (fete.js) */
+export function poupe(v, { t, cle, avant, air = 0 }) {
   const [t0, t1, t2, t3, t4, t5] = BOIS.navire,
     or = '#e2b184';
-  if (!avant) return corps(v);
+  if (!avant) return corps(v, air);
   /* le tableau : des bordages jusqu'à la galerie */
   [
     [0, 0.8, t4],
@@ -236,6 +249,10 @@ export function poupe(v, { t, cle, avant }) {
       ];
     v.face(t4, F(1.18, 3.5, 5.02));
     v.face(i % 2 ? '#ffc877' : '#ffd894', F(1, 3.6, 4.92));
+    v.faces(
+      '#96523f',
+      valseurs(air, x, 0.385, 3.61, 4.91).map(L => L.map(([u, y]) => [u, y, AR - 0.025])),
+    );
     v.fil(t3, [x, 3.6, AR - 0.03], [x, 4.92, AR - 0.03], 0.03);
     for (const y of [4.02, 4.47]) v.fil(t3, [x - 0.39, y, AR - 0.03], [x + 0.39, y, AR - 0.03], 0.025);
   }

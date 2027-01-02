@@ -580,6 +580,7 @@ export const Son = (() => {
     if (!ac) return;
     dernier = -1;
     mene = !!musique?.suivre(choix === undefined ? musiqueDuLieu(N) : [choix], marche);
+    N.entendre?.(musique?.endroit() ?? null);
     const [moments, niveaux] = PARTITIONS[N.m.sc.nom] || [PARTOUT, niveauxPartout];
     regler({ ...niveaux(N), pluie: N.m.pluie }, h, marche);
     if (marche) {

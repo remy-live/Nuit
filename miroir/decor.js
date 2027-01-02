@@ -23,19 +23,18 @@ import {
   renverser,
   reposer,
 } from '../film/dessin.js';
-import { peindre as baleine } from '../greve/baleine.js';
 import { marin } from '../marin/marin.js';
 import { nouvelleImage } from '../monde/loin.js';
 import { aLHorizon, dansLeCadre, droit, laLune, voute } from '../monde/paysage.js';
 import { K } from '../monde/plan.js';
 import { viser } from '../monde/vue.js';
 import { grains, recu } from './don.js';
+import { bercer, danserBaleines, frappe, lampions, poissons } from './fete.js';
 import { deux, piedDuMat } from './flotte.js';
 import { Place, barque, caisse, carcasse, mat, poupe, sable } from './obstacles.js';
 import { ROC, rocher } from './rocher.js';
 import {
   AUPRES,
-  BALEINES,
   CAISSE,
   EPAVES,
   EVEIL,
@@ -57,8 +56,7 @@ const { cos, sin, PI } = Math;
 const HZ = 100, // l'image a 200 de haut
   EAU = 0.6, // la surface, à ses pieds, en pixels
   PRES = 216, // la hauteur du cadre : quand elle se relève, puis quand on découvre toute l'eau
-  LOIN = 620,
-  TOUR_DES_BALEINES = 420; // ce qu'elles parcourent avant de revenir, en mètres
+  LOIN = 620;
 const modulo = (a, n) => ((a % n) + n) % n;
 
 export function Decor(N) {
@@ -93,12 +91,12 @@ export function Decor(N) {
     f();
     g.restore();
   };
-  /* un trois-mâts du reflet : ses fanaux éclairent l'air */
+  /* un trois-mâts du reflet : il danse sur l'eau, et ses fanaux éclairent l'air, un peu plus fort à chaque mesure */
   const veiller = (oe, s, a) =>
     fantome(a, () => {
       const [X, Y] = [oe.X(s.x, s.z), oe.Y(0, s.z)],
         k = oe.S(s.z) / 2;
-      s.navire.dessin(oe, null, m.t);
+      bercer(e.air, s.cle, X, Y, 27 * k, () => s.navire.dessin(oe, null, e.air));
       eclat('#9cc4d2', X, Y + 0.2, 30 * k, 0.5 * k, 0.5);
       lumiere(() => {
         for (const [u, v, R] of [
@@ -106,34 +104,21 @@ export function Decor(N) {
           [0, 5, 34],
           [12, 7, 18],
         ])
-          halo('#ffb060', X + 2 * u * k, Y - 2 * v * k, R * k, 0.3, 6);
+          halo('#ffb060', X + 2 * u * k, Y - 2 * v * k, R * k, 0.28 + 0.12 * frappe(e.air), 6);
       });
     });
   /* transparentes, on verrait leurs plis au travers : elles sont peintes à part, puis posées d'un coup */
   const nager = (oe, a) => {
     if (a < 0.004) return;
-    const toutes = () => {
-      for (const b of BALEINES) {
-        const x = modulo(b.x + b.v * m.t * 0.35 - oe.x + TOUR_DES_BALEINES / 2, TOUR_DES_BALEINES) - TOUR_DES_BALEINES / 2,
-          X = oe.X(oe.x + x, b.z),
-          Y = oe.Y(b.y, b.z) + 1.6 * sin(m.t * 0.32 + b.x),
-          bat = sin(m.t * 0.85 + b.x);
-        if (X < -90 || X > T.W + 90) continue;
-        baleine(X, Y, b.taille, {
-          a: b.a + 0.03 * sin(m.t * 0.4 + b.x),
-          cambre: 0.3 + 0.14 * bat,
-          bat: 0.45 * bat,
-          robe: b.robe,
-        });
-      }
-    };
-    if (a > 0.996) toutes();
-    else aPart(0, -10, T.W, HZ + 10, a, 'source-over', toutes);
+    if (a > 0.996) danserBaleines(oe, e.air);
+    else aPart(0, -10, T.W, HZ + 10, a, 'source-over', () => danserBaleines(oe, e.air));
   };
   /* un monde, debout : son ciel, et ce qu'il y porte. reve : celui du reflet */
   const ciel = (oe, reve, a) => {
     voute(oe, m.t);
-    if (reve) nager(oe, a);
+    if (!reve) return;
+    lampions(oe, e.air, a, HZ);
+    nager(oe, a);
   };
   const flotter = (oe, s, reve, u) => {
     const k = reve ? vivant(u, s.rang) : 0;
@@ -185,10 +170,12 @@ export function Decor(N) {
       rect('#0c1a33', G, HZ, D - G, 320, 0.2 * net);
       chemin(oe, net);
       for (const s of flotte) renverser(oe.Y(0, s.z), () => flotter(oe, s, !reve, u));
+      poissons(oe, e.air, nage, 1);
       poly('#8fb6c6', [G, HZ - 0.3, D, HZ - 0.3, D, HZ + 0.35, G, HZ + 0.35], 0.6);
       rider(oe, net);
     });
     for (const s of flotte) flotter(oe, s, reve, u);
+    if (reve) poissons(oe, e.air, nage, 0);
   };
 
   /* ── ce qui est sur la route ── à la profondeur où elle marche */
@@ -205,7 +192,7 @@ export function Decor(N) {
   /* ce qui barre la route, d'un côté. avant : ce qui passe devant elle ; sinon, ce qui est derrière */
   const obstacle = (poser, q, cote, avant) => {
     if (q.quoi === 'poupe')
-      poser(q.u, cote, [6, 23], v => (cote === EPAVES ? carcasse : poupe)(v, { cle: q.cle, avant, t: m.t }));
+      poser(q.u, cote, [6, 23], v => (cote === EPAVES ? carcasse : poupe)(v, { cle: q.cle, avant, t: m.t, air: e.air }));
     if (q.quoi === 'barque') poser(q.u, cote, [3, 1], v => barque(v, { avant, neuve: cote === NAVIRES }));
     if (q.quoi !== 'mat' || cote !== EPAVES) return;
     const pied = piedDuMat(mats.get(q));

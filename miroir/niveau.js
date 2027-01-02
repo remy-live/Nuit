@@ -6,6 +6,7 @@ import { K } from '../monde/plan.js';
 import { Voile } from '../voile/niveau.js';
 import { Decor } from './decor.js';
 import { donne, notes, recu } from './don.js';
+import { MESURE, PREMIER } from './fete.js';
 import {
   CAISSE,
   COMPAGNON,
@@ -17,6 +18,7 @@ import {
   MARE,
   NAVIRES,
   OBSTACLES,
+  RECUL,
   ROCHER,
   SABLE,
   SANS,
@@ -66,10 +68,12 @@ export function Miroir({ depart = null, veille } = {}) {
     ),
     { m, P } = N;
   /* scene : 'releve', elle est tombée là · 'loin', l'eau à perte de vue · 'jeu' · 'tour', le monde se retourne · 'eveil' (plan.js : EVEIL)
+     air : le temps de là-bas (fete.js)
      cote : de quel côté de l'eau elle est ; tours : combien de demi-tours l'image a faits ; posee : depuis quand sa lanterne est sur l'eau, ou -1 ; jeu : depuis quand elle est libre d'aller
      veille : ce qui est vrai : le navire, et elle, qui dort à son pied. C'est le lieu d'où elle vient, et où elle revient */
   const e = (N.e = {
     t: 0,
+    air: 0,
     scene: 'jeu',
     depuis: 0,
     carte: 0,
@@ -239,9 +243,23 @@ export function Miroir({ depart = null, veille } = {}) {
       N.passe = () => N.veille;
     }
   };
+  /* le temps de là-bas, celui de la fête : il va quand elle y est, il s'arrête au passage, et vu d'ici il revient */
+  let ecart = 0; // de combien la danse est en retard sur la musique
+  const couler = dt => {
+    const c = -Math.cos(e.roulis),
+      pas = ecart * Math.min(1, 0.4 * dt); // on la rattrape sans que cela se voie
+    ecart -= pas;
+    e.air += dt * (c > 0 ? c : c * RECUL) + pas;
+  };
+  /* la musique mène la danse. ou : où elle en est, dans le morceau à l'endroit, en secondes, ou null quand elle se tait */
+  N.entendre = ou => {
+    const d = ou === null ? 0 : (ou - PREMIER - e.air) / MESURE;
+    ecart = (d - Math.round(d)) * MESURE;
+  };
   N.vivre = dt => {
     e.t += dt;
     e.depuis += dt;
+    couler(dt);
     const u = N.ou().x;
     marcher();
     if (e.scene !== 'tour') refleter();
