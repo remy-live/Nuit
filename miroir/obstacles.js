@@ -3,6 +3,7 @@
    Chaque chose a ses deux visages, celui des épaves et celui des navires. L'un est debout, l'autre dans l'eau, exactement dessous. */
 import { borne, entre, gonfler, halo, hasard, lumiere, melange, poly, trait } from '../film/dessin.js';
 import { BOIS, TOILE } from './flotte.js';
+import { BARQUE } from './plan.js';
 
 const { sin, PI } = Math;
 const SOMBRE = '#0f1f3a';
@@ -490,18 +491,13 @@ export function caisse(v, { haut, c, a = 0, usee }) {
 }
 
 /* ── une barque tirée au sec ── de l'autre côté, elle attend, ses avirons dedans. Ici, il n'en reste que quelques couples et une planche, de part et d'autre du chemin. avant : ce qui est devant elle */
-const L_BARQUE = 2.05;
 export function barque(v, { avant, neuve }) {
   const [t0, t1, t2, t3] = neuve ? ['#e4d3bb', '#3f7d86', '#2f6470', '#234c58'] : ['#8a7472', '#5d5468', '#4d4659', '#3d384b'],
     N = 10,
     /* sa forme, vue de dessus et de côté : u de -1 (la poupe) à 1 */
     plat = u => 0.82 * Math.sqrt(Math.max(0, 1 - Math.abs(u) ** 2.6)) * (u < 0 ? 1 : 1 - 0.25 * u),
-    livet = u => 0.98 + 0.3 * u * u + (u > 0 ? 0.1 * u : 0),
-    P = (u, k, c) => [
-      u * L_BARQUE * entre(0.8, 1, k),
-      entre(0.04 + 0.2 * u * u, livet(u), k),
-      c * plat(u) * entre(0.45, 1, k ** 0.6),
-    ],
+    { demi, pont, plancher, livet, fond } = BARQUE,
+    P = (u, k, c) => [u * demi * entre(0.8, 1, k), entre(fond(u), livet(u), k), c * plat(u) * entre(0.45, 1, k ** 0.6)],
     U = Array.from({ length: N + 1 }, (_, i) => (i / N) * 2 - 1),
     virure = (ton, a, b, c) => v.face(ton, [...U.map(u => P(u, a, c)), ...U.map(u => P(u, b, c)).reverse()]);
   const c = avant ? -1 : 1;
@@ -532,17 +528,36 @@ export function barque(v, { avant, neuve }) {
     return;
   }
   if (!avant) {
-    /* dedans : le bord d'en face, les bancs, les avirons */
+    /* dedans : le bord d'en face, le plancher, les avirons couchés le long du bord, et à chaque bout le petit pont */
     virure(t3, 0, 0.9, c);
-    for (const u of [-0.45, 0.15])
-      v.face('#b08a68', [
-        [u * 2 - 0.16, 0.74, 0.7],
-        [u * 2 + 0.16, 0.74, 0.7],
-        [u * 2 + 0.16, 0.74, -0.7],
-        [u * 2 - 0.16, 0.74, -0.7],
+    /* la demi-largeur de la coque, en dedans, à cet endroit et à cette hauteur */
+    const dedans = (x, y) => {
+        let [u, k] = [x / demi, 1];
+        for (let i = 0; i < 4; i++) {
+          k = borne((y - fond(u)) / (livet(u) - fond(u)), 0, 1);
+          u = borne(x / (demi * entre(0.8, 1, k)), -1, 1);
+        }
+        return 0.95 * plat(u) * entre(0.45, 1, k ** 0.6);
+      },
+      bouts = [-1, -0.5, 0, 0.5, 1].map(q => q * demi * pont),
+      lames = [-1, -0.5, 0, 0.5, 1];
+    for (const [i, q] of lames.slice(1).entries())
+      v.face(i % 2 ? '#8d6c58' : '#9b7860', [
+        ...bouts.map(x => [x, plancher, q * dedans(x, plancher)]),
+        ...bouts.map(x => [x, plancher, lames[i] * dedans(x, plancher)]).reverse(),
       ]);
-    v.barre('#8f6b4e', '#d0a67e', [-1.5, 0.95, 0.35], [1.35, 0.9, 0.5], 0.035);
     virure(t0, 0.9, 1.02, c);
+    for (const z of [0.5, 0.64]) v.barre('#8f6b4e', '#d0a67e', [-1.5, 1.02, z - 0.1], [1.4, 1.06, z], 0.032);
+    for (const s of [-1, 1]) {
+      const bord = [pont, 0.76, 0.86, 0.94, 1].map(u => s * u),
+        x = s * demi * pont,
+        cote = [1, 0.5, 0].map(k => entre(plancher, livet(s * pont), k));
+      v.face('#7a5b4c', [...cote.map(y => [x, y, dedans(x, y)]), ...cote.map(y => [x, y, -dedans(x, y)]).reverse()]);
+      v.face('#b08a68', [
+        ...bord.map(u => [u * demi, livet(u), plat(u)]),
+        ...bord.map(u => [u * demi, livet(u), -plat(u)]).reverse(),
+      ]);
+    }
     return;
   }
   virure(t3, 0, 0.24, c);

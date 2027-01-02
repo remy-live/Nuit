@@ -17,13 +17,34 @@ export const px = u => (u - LARGE[0]) * K;
 export const EPAVES = 0,
   NAVIRES = 1; // les deux côtés de l'eau
 
-/* ── ce qui barre la route ── de, a : d'où à où ; cote : de quel côté de l'eau ; haut : sa hauteur, si elle peut monter dessus */
+/* ── ce qui barre la route ── de, a : d'où à où ; cote : de quel côté de l'eau ; coupe : ses morceaux, si elle peut monter dessus ; sinon, c'est un mur */
 /* un grand mât tombé en travers, avec sa voile. Dans le reflet, il est encore debout sur son navire, juste derrière */
 const mat = (u, cle) => ({ quoi: 'mat', u, cle, de: u - 2, a: u + 2.1, cote: EPAVES });
 /* un navire en travers de la route, vu de la poupe. Ici, il n'en reste que les membrures : on passe entre elles */
 const poupe = (u, cle) => ({ quoi: 'poupe', u, cle, de: u - 3.3, a: u + 3.3, cote: NAVIRES });
-/* une barque tirée au sec. Elle l'enjambe ; une caisse, non. Ici, il n'en reste rien qui dépasse */
-const barque = u => ({ quoi: 'barque', u, de: u - 1.9, a: u + 1.9, cote: NAVIRES, haut: 0.86 });
+/* une barque tirée au sec : elle monte dedans, marche sur le plancher, et ressort. Une caisse, non. Ici, il n'en reste rien qui dépasse.
+   Sa forme n'est dite qu'ici : elle sert au dessin comme à ses pieds. demi : sa demi-longueur ; u, de -1 (la poupe) à 1 : livet(u), la hauteur de son bord ; fond(u), celle de sa quille ; pont : là où commence, à chaque bout, le petit pont ; plancher : sa hauteur, entre les deux */
+export const BARQUE = {
+  ...{ demi: 2.05, pont: 0.66, plancher: 0.3 },
+  livet: u => 0.98 + 0.3 * u * u + Math.max(0, 0.1 * u),
+  fond: u => 0.04 + 0.2 * u * u,
+};
+/* sa coupe, là où elle marche : chaque bout, avec son pont et son étrave, puis le plancher */
+const coupeDeBarque = ({ demi, pont, plancher, livet, fond } = BARQUE) => [
+  ...[-1, 1].map(s => [
+    [s * demi, livet(s)],
+    [s * demi * pont, livet(s * pont)],
+    [s * demi * pont, 0],
+    [s * demi * 0.8, fond(s)],
+  ]),
+  [
+    [-demi * pont, plancher],
+    [demi * pont, plancher],
+    [demi * pont, 0],
+    [-demi * pont, 0],
+  ],
+];
+const barque = u => ({ quoi: 'barque', u, de: u - BARQUE.demi, a: u + BARQUE.demi, cote: NAVIRES, coupe: coupeDeBarque() });
 export const OBSTACLES = [mat(48, 1), poupe(78, 2), barque(102.3), mat(114.6, 3), mat(160, 4), poupe(195, 5)];
 /* un rocher ne change pas : il est des deux côtés. Trop haut pour elle ; elle redescend par l'autre versant. [u, hauteur]… */
 export const ROCHER = [

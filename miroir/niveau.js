@@ -29,6 +29,19 @@ const VIE = 2.6, // ce que dure un rond dans l'eau, en secondes
   MUR = 220, // rien de ce qui barre la route ne se grimpe
   PRES = 3; // à combien de la lanterne éteinte il faut poser la sienne, à la fin
 const mur = (de, a, h = MUR) => ({ k: 'poutre', x: px((de + a) / 2), y: -h / 2, w: (a - de) * K, h, fixe: 1, dessin: () => {} });
+/* un morceau de sa coupe, en mètres depuis u : le même contour que celui qu'on voit */
+const morceau = (u, points) => {
+  const [x, y] = [0, 1].map(i => (Math.min(...points.map(p => p[i])) + Math.max(...points.map(p => p[i]))) / 2);
+  return {
+    k: 'poutre',
+    x: px(u + x),
+    y: -y * K,
+    contour: points.map(p => [(p[0] - x) * K, (y - p[1]) * K]),
+    fixe: 1,
+    dessin: () => {},
+  };
+};
+const corpsDe = q => (q.coupe ? q.coupe.map(p => morceau(q.u, p)) : [mur(q.de, q.a)]).map(b => ({ ...b, cote: q.cote }));
 /* où elle commence, et de quel côté. envers : une fois passée de l'autre côté · caisse : devant la caisse et le sable · reflet : peu avant la fin */
 const DEPARTS = { envers: [60, NAVIRES], caisse: [85, EPAVES], reflet: [202, EPAVES] };
 /* elle vient de tomber : elle se relève, et tout est flou */
@@ -40,7 +53,7 @@ export function Miroir({ depart = null, veille } = {}) {
         lampe: [px(debut), -6],
         rocs: [[-60, 0, ...ROCHER.flatMap(([u, v]) => [px(u), -v * K]), px(LARGE[1]) + 60, 0, px(LARGE[1]) + 60, 300, -60, 300]],
         objets: [
-          ...OBSTACLES.map(q => ({ ...mur(q.de, q.a, q.haut && q.haut * K), cote: q.cote })),
+          ...OBSTACLES.flatMap(corpsDe),
           { ...mur(COQUE, COQUE + 8), cote: EPAVES },
           {
             ...{ k: 'caisse', x: px(CAISSE.u), y: (-CAISSE.cote * K) / 2, w: CAISSE.cote * K, h: CAISSE.cote * K, d: 0.3 },
